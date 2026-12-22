@@ -1,0 +1,464 @@
+appUpdates|Автообновление через GitHub|Automatic updates via GitHub
+updateHint|Проверка каждые 6 часов. Установка при следующем запуске.|Checks every 6 hours. Installs on next launch.
+updateCheck|Проверить обновления|Check for updates
+updateChecking|Проверка…|Checking…
+updateReady|Обновление проверено. Выйдите через трей и запустите приложение снова.|Update verified. Exit via the tray and reopen the app.
+updateCurrent|Новых подписанных обновлений нет|No newer signed updates available
+updateFailed|Не удалось проверить или установить обновление|Could not verify or install the update
+servers|Серверы|Servers
+zapret|Zapret|Zapret
+settings|Настройки|Settings
+general|Основные|General
+open|Открыть|Open
+exit|Выйти|Quit
+close|Закрыть|Close
+minimize|Свернуть|Minimize
+maximize|Развернуть или восстановить|Maximize or restore
+cancel|Отмена|Cancel
+confirm|Подтвердить|Confirm
+apply|Применить|Apply
+save|Сохранить|Save
+delete|Удалить|Delete
+rename|Переименовать|Rename
+add|Добавить|Add
+edit|Изменить|Edit
+reset|Сбросить|Reset
+copy|Скопировать|Copy
+copied|Скопировано|Copied
+clear|Очистить|Clear
+paste|Из буфера|Paste
+pasteError|Буфер обмена недоступен или пуст.|Clipboard unavailable or empty.
+ok|Готово|Done
+refresh|Обновить|Refresh
+showMore|Другие действия|More actions
+search|Поиск|Search
+choose|Выбрать|Choose
+back|Назад|Back
+retry|Повторить|Try again
+all|Все|All
+preferences|Параметры|Preferences
+theme|Оформление|Appearance
+themeAuto|Как в системе|System
+lang|Язык|Language
+yes|Да|Yes
+no|Нет|No
+on|Включено|Enabled
+off|Выключено|Off
+wait|Подождите…|Please wait…
+unknown|Нет данных|No data
+ms|мс|ms
+sec|с|s
+minutes|мин|min
+hours|ч|h
+byte|Б|B
+kib|КиБ|KiB
+mib|МиБ|MiB
+gib|ГиБ|GiB
+tib|ТиБ|TiB
+mode|Режим|Mode
+mode0|Локальный|Local
+mode1|Системный|System
+mode2|TUN|TUN
+mode3|Прямой|Direct
+policy0|Все через прокси|Proxy all
+policy1|Только выбранные|Only selected
+policy2|Кроме выбранных|Except selected
+connect|Подключить|Connect
+connecting|Подключение…|Connecting…
+stopping|Отключение…|Disconnecting…
+connected|Подключено|Connected
+offline|Отключено|Disconnected
+auto|Автовыбор|Auto select
+favorites|Избранное|Favorites
+subscriptions|Подписки|Subscriptions
+traffic|Трафик|Traffic
+upload|Отправка|Upload
+total|Всего|Total
+session|Сеанс|Session
+server|Сервер|Server
+startupError|Не удалось открыть профиль или восстановить настройки. Данные оставлены без изменений.|Could not load the profile or restore settings. Existing data was preserved.
+saveError|Не удалось записать изменения. Проверьте доступ к папке профиля.|Could not save changes. Check profile folder permissions.
+operationError|Действие не выполнено. Проверьте параметры и повторите попытку.|Action failed. Check your settings and try again.
+invalid|Проверьте введённые данные.|Check the values you entered.
+writeError|Не удалось записать файл.|Could not write file.
+readError|Не удалось прочитать файл.|Could not read file.
+trayHint|Honey Clit остался в трее. Нажмите на значок, чтобы вернуться, или выберите «Выйти», чтобы закрыть программу.|Honey Clit is in the tray. Click the icon to return, or choose Quit to exit.
+toggleNavigation|Свернуть или развернуть меню|Collapse or expand navigation
+quick|Поиск сервера|Find server
+keyboard|Сочетания клавиш|Keyboard shortcuts
+restartFromTray|Открыть из трея|Restore from tray
+quitConfirm|Отключить прокси и выйти?|Disconnect the proxy and quit?
+noTraffic|График появится после подключения|Connect to see live traffic
+idleTraffic|Нет трафика за выбранный период|No traffic in this period
+liveTraffic|Активность сети|Network activity
+current|Сейчас|Now
+quickAdd|Добавить сервер|Add server
+welcome|Добавьте сервер|Add a server
+welcomeHint|Вставьте ссылку подписки или конфигурации.|Paste a subscription or server link.
+addSubscription|Добавить подписку|Add subscription
+directTitle|Прямое соединение|Direct connection
+directHint|Локальный порт без удалённого сервера|Local port without a remote server
+modeDialog|Режим подключения|Connection mode
+modeHelp0|Укажите {0} как HTTP- или SOCKS5-прокси в нужном приложении.|Set {0} as the HTTP or SOCKS5 proxy in your app.
+modeHelp1|Меняет прокси Windows. Программы, которые его игнорируют, подключатся напрямую.|Changes the Windows proxy. Apps ignoring it connect directly.
+modeHelp2|Создаёт сетевой адаптер для маршрутизации по приложениям. Требуются дополнительные права.|Creates an adapter for per-app routing. Requires additional privileges.
+modeHelp3|Открывает {0} для прямого выхода. Удалённый сервер и правила отключены.|Opens {0} for direct access without a remote server or routing rules.
+serverEmpty|Сервер не выбран|No server selected
+serverDirect|Без сервера|No remote server
+autoHint|Выбор при подключении по задержке и стабильности. Избранные получают приоритет.|Select on connect by latency and stability. Favorites get priority.
+autoTitle|Лучший сервер|Best server
+tcpHint|Время открытия TCP-соединения с сервером. Нажмите, чтобы обновить.|TCP connection time to the server. Click to refresh.
+testing|Проверка…|Testing…
+unreachable|Нет связи|Unreachable
+portCopied|Адрес локального прокси скопирован|Local proxy address copied
+copyPort|Скопировать адрес прокси|Copy proxy address
+trafficLabel|Трафик за сеанс|Session traffic
+lastSession|Прошлый сеанс|Last session
+localReady|Прокси запущен|Proxy running
+localInactive|Прокси выключен|Proxy off
+tcpFailed|Сервер не ответил|Server did not respond
+retrying|Повтор подключения…|Reconnecting…
+switching|Смена подключения…|Switching…
+autoChecking|Выбираем сервер…|Finding a server…
+loadProfile|Проверяем настройки…|Checking settings…
+directAuto|В прямом режиме сервер не используется.|Direct mode does not use a remote server.
+restoreMode|Выбрать сервер и вернуться к прокси|Choose a server and return to proxy mode
+speedTip|Текущая скорость через ядро, а не максимальная скорость канала.|Current throughput through the core, not maximum link speed.
+home|Главная|Home
+routes|Маршрутизация|Routing
+download|Загрузка|Download
+disconnect|Отключиться|Disconnect
+latency|Пинг|Ping
+light|Светлая тема|Light theme
+dark|Тёмная тема|Dark theme
+recent|Последняя минута|Last minute
+pickServer|Сменить сервер|Change server
+panel|С Е Т Е В А Я   П А Н Е Л Ь|N E T W O R K   P A N E L
+manage|У П Р А В Л Е Н И Е|M A N A G E
+connection|Подключение|Connection
+intro0|Сервер, режим и состояние сети в одном окне.|Server, mode and network status in one place.
+intro1|Выбери сервер вручную или доверь выбор приложению.|Choose a server manually or let the app decide.
+intro2|Настрой правила для приложений и адресов.|Set rules for applications and destinations.
+intro3|Встроенные стратегии, проверка доступности и служба Windows.|Built-in strategies, connectivity tests and Windows service.
+intro5|Оформление, запуск и параметры сети.|Appearance, startup and network preferences.
+intro7|Управляй источниками серверов и их обновлениями.|Manage server sources and updates.
+activeServer|Активный сервер|Active server
+autoServer|Автовыбор сервера|Automatic server selection
+enabled|Вкл.|On
+disabled|Выкл.|Off
+network|Активность сети|Network activity
+profile|Профиль|Profile
+changePolicy|Изменить профиль ›|Edit profile ›
+background|Фоновые модули|Background modules
+feedUpdate|Обновление подписок|Subscription updates
+mbps|Мбит/с|Mbps
+secondsAgo|−60 сек.|−60 sec
+setMode|Режим подключения|Connection mode
+localPort|Локальный порт|Local port
+noneFeeds|Нет подписок|No subscriptions
+today|Сегодня|Today
+yesterday|Вчера|Yesterday
+tomorrow|Завтра|Tomorrow
+lastUpdate|Последнее обновление|Last update
+serviceOn|Работает|Running
+serviceOff|Выключен|Stopped
+absent|Недоступно|Unavailable
+test|Проверить пинг|Test latency
+testDone|Проверено: {0}. Доступно: {1}.|Tested: {0}. Reachable: {1}.
+noReach|Ни один сервер не ответил на проверку TCP.|No server answered the TCP check.
+badMode|Для правил EXE нужен TUN. Измените правила или выберите TUN.|EXE rules require TUN. Change the rules or switch to TUN.
+badStart|Не удалось запустить прокси. Проверьте порт, правила и права доступа.|Could not start the proxy. Check the port, rules and permissions.
+restored|Предыдущее подключение восстановлено.|Previous connection restored.
+coreLost|Ядро остановилось.|The network core stopped.
+adminRequired|Для TUN требуются права на создание сетевого адаптера.|TUN requires permission to create a network adapter.
+busy|Дождитесь завершения операции.|Wait for the current operation to finish.
+testBusy|Идёт проверка|Testing
+restoreError|Не удалось восстановить параметры прокси Windows. Проверьте их вручную.|Could not restore Windows proxy settings. Check them manually.
+shortcutTaken|Горячая клавиша уже занята.|Shortcut already in use.
+trayText|Программа свёрнута в трей.|The app is running in the tray.
+policyStable|Стабильный|Stable
+policyFast|Низкий пинг|Low latency
+policyFav|Избранные|Favorites first
+selectionPolicy|Политика выбора|Selection policy
+serverList|Список серверов|Server list
+found|{0} найдено|{0} found
+findServer|Поиск по названию или стране|Search by name or country
+sort0|Пинг: по возрастанию|Ping: low to high
+sort1|По названию|Name
+sort2|По качеству|Quality
+sortName|Сортировка|Sort by
+headerServer|С Е Р В Е Р|S E R V E R
+headerFeed|П О Д П И С К А|S O U R C E
+headerPing|П И Н Г|P I N G
+allFeeds|Все подписки|All subscriptions
+manual|Вручную|Manual
+scope|Из видимых подписок|From visible subscriptions
+policyExplain|Учитывает доступность, пинг и стабильность соединения.|Considers availability, latency and connection stability.
+nowConnection|Текущее подключение|Current connection
+selected|Выбран|Selected
+favoriteAdd|В избранное|Add to favorites
+favoriteRemove|Убрать из избранного|Remove from favorites
+emptyServers|Нет серверов|No servers
+nothing|Ничего не найдено|No results
+adjustSearch|Измени запрос или сбрось фильтры.|Change your search or reset the filters.
+manageNode|Управление сервером|Manage server
+deleteNode|Удалить сервер?|Remove server?
+deleteNodeHint|Сервер из подписки может появиться снова после её обновления.|A server from a subscription can return after its next refresh.
+badSelection|Отключите текущий сервер перед удалением.|Disconnect the current server before removing it.
+openSubscription|Открыть подписки|Open subscriptions
+quickImport|Добавить ссылку или подписку|Add URI or subscription
+policyStableHint|Приоритет стабильности, затем задержки. У избранных небольшое преимущество.|Prefer reliable servers and lower latency with a slight bonus for favorites.
+policyFastHint|Выбрать доступный сервер с низкой задержкой с учётом её колебаний.|Prefer low latency and small variations in response time.
+policyFavHint|Сначала проверить доступность избранных, затем выбрать лучший из доступных.|Give reachable favorites priority, then choose by quality.
+clearFilter|Сбросить фильтр|Clear filter
+myFeeds|Мои подписки|My subscriptions
+updateAll|Обновить все|Refresh all
+autoUpdate|Автообновление|Auto refresh
+interval|Интервал|Interval
+every|Каждые {0} ч|Every {0} h
+nextCheck|Следующая проверка|Next check
+keep|При сбое серверы остаются доступны.|Servers stay available if a refresh fails.
+kept|Сохранена последняя рабочая версия|Last working version retained
+history|История обновлений|Update history
+hidden|Адреса подписок скрыты в общем списке.|Subscription links are hidden in this list.
+updating|Обновление…|Refreshing…
+failed|Ошибка обновления|Update failed
+active|Актуальна|Up to date
+expired|Истекла|Expired
+expires|До {0}|Expires {0}
+updated|Обновлена|Updated
+sourceError|Источник недоступен|Source unavailable
+badFormat|Нет совместимых серверов|No compatible servers
+timeout|Превышено время ожидания|Request timed out
+openServers|Открыть серверы ›|Open servers ›
+used|Трафик: {0} из {1}|Traffic: {0} of {1}
+duplicates|Новых серверов нет|No new servers
+accepted|Принято серверов: {0}. Пропущено строк: {1}.|Servers accepted: {0}. Lines skipped: {1}.
+serverOne|{0} сервер|{0} server
+serverFew|{0} сервера|{0} servers
+serverMany|{0} серверов|{0} servers
+feedAdded|Подписка добавлена|Subscription added
+feedDelete|Удалить подписку?|Remove subscription?
+feedDeleteInfo|Серверы других подписок и ручные настройки сохранятся.|Other subscriptions and manually added servers will be kept.
+feedName|Название подписки|Subscription name
+addDialog|Добавление серверов|Add servers
+pasteHint|Вставьте HTTPS-ссылку на подписку, URI сервера или список конфигураций.|Paste an HTTPS subscription link, server URI or configurations.
+optionalName|Название группы (необязательно)|Group name (optional)
+duplicateName|Это имя уже занято. Выберите другое.|Name already in use. Choose another.
+emptyHistory|Обновлений пока нет|No updates yet
+refreshAllResult|Обновлено: {0} из {1}.|Updated {0} of {1}.
+incompatible|Не удалось импортировать. Проверьте ссылку и формат.|Could not import. Check the URL and format.
+feedActions|Действия с подпиской|Subscription actions
+custom|Другой интервал|Custom interval
+hoursHint|Интервал в часах, от 1 до 720|Interval in hours, 1–720
+ruleText|По одному в строке: домен, IP, CIDR или EXE. Для правил EXE требуется TUN.|One per line: domain, IP, CIDR or EXE. EXE rules require TUN.
+pickExe|Добавить EXE|Add EXE
+processes|Процессы|Processes
+importFile|Из файла|Import
+exportFile|В файл|Export
+ruleWarning|Правила действуют только на трафик ядра. Прямой режим игнорирует список.|Rules only apply to traffic reaching the core. Direct mode ignores this list.
+ruleError|Проверьте правила. Включающий список не может быть пустым.|Check your rules. An inclusion list cannot be empty.
+run|Запустить|Start
+stop|Остановить|Stop
+restart|Перезапустить|Restart
+serviceFail|Проверьте состояние службы и права управления.|Check service state and permissions.
+conflict|TUN и WinDivert могут обрабатывать один поток. Проверьте маршруты перед совместным запуском.|TUN and WinDivert can handle the same traffic. Check routes before using both.
+startWindows|Запуск с Windows|Start with Windows
+minimized|Запуск в трее|Start hidden
+closeTray|Сворачивать и закрывать в трей|Minimize and close to tray
+autoconnect|Подключаться при запуске|Connect on startup
+reconnect|Переподключение при сбое|Reconnect on failure
+accent|Цвет акцента|Accent color
+shortcut|Горячая клавиша подключения|Connection shortcut
+access|Не удалось изменить настройку. Проверьте права доступа.|Could not change setting. Check permissions.
+net|Сеть|Network
+netHint|Сетевые параметры вступят в силу при следующем подключении.|Network parameters take effect on the next connection.
+tcpTimeout|Тайм-аут, мс|Timeout, ms
+parallel|Параллельных TCP-проверок|Concurrent TCP checks
+check|Проверка соединения, с|Health check, s
+shortcutsHelp|Ctrl + K — серверы · Ctrl + I — импорт · Ctrl + Enter — подключить или отключить|Ctrl + K — servers · Ctrl + I — import · Ctrl + Enter — connect or disconnect
+MTU|MTU|MTU
+limit|Лимит: {0}|Limit: {0}
+remaining|Осталось {0}|{0} remaining
+onlyDown|Провайдер сообщил только загрузку. Остаток рассчитан по этому счётчику.|Provider supplied only downloads. Remaining data is based on this counter.
+onlyUp|Провайдер сообщил только отдачу. Остаток рассчитан по этому счётчику.|Provider supplied only uploads. Remaining data is based on this counter.
+currentTraffic|По данным провайдера|Provider traffic
+noQuota|Провайдер не указал лимит|No limit reported by provider
+refreshQuota|Обновите подписку для получения лимита|Refresh to fetch quota
+motion|Анимации интерфейса|Interface animations
+noLTE|Исключать LTE из автовыбора|Exclude LTE from auto selection
+noEligible|Нет подходящих серверов. Проверьте скрытые подписки и фильтр LTE.|No eligible servers. Check hidden feeds and the LTE filter.
+hideFeed|Скрыть|Hide
+unhideFeed|Показать|Show
+hiddenFeed|Скрыта из списка|Hidden from list
+keepActive|Подписка скрыта. Текущий сеанс сохранён до отключения.|Subscription hidden. The current session will remain until disconnected.
+recover|Обновлять подписки и менять сервер при сбое|Refresh feeds and switch server on failure
+recoveryHint|При потере связи дважды проверяем выход через сервер с помощью gstatic.com и cloudflare.com. После сбоя запрашиваем свежие списки видимых подписок и выбираем другой сервер. Возможны прямые запросы к провайдеру.|Check internet access through the server using gstatic.com and cloudflare.com. After two failures refresh visible subscriptions and choose another server. Requests to your provider may use a direct connection.
+recovered|Подписки проверены. Выход через сервер подтверждён.|Feeds checked. Internet access through the server verified.
+noAlternative|Другого доступного сервера нет. Проверим ещё раз позже.|No other reachable server. Will retry later.
+modeUse0|Для одного приложения|For one app
+modeUse1|Для браузера и повседневных задач|For browsers and everyday use
+modeUse2|Для игр и отдельных процессов|For games and per-app routing
+modeUse3|Для проверки без прокси|For testing without a proxy
+modeGuide0|Выбери этот режим, если в программе есть настройка прокси. Укажи в ней HTTP или SOCKS5 и адрес {0}. Число после двоеточия — порт на этом ПК. Открывать его на роутере не нужно. Другие программы работают как раньше.|Choose this when an app has a proxy setting. Enter {0} as its HTTP or SOCKS5 proxy. The number after the colon is a port on this PC. No router changes are needed. Other apps keep their usual connection.
+modeGuide1|Рекомендуем для начала. Honey Clit временно задаст прокси Windows. Браузеры и приложения, которые учитывают эту настройку, будут использовать сервер. Игры, UDP и программы со своими настройками могут идти напрямую.|Recommended for getting started. Honey Clit temporarily sets the Windows proxy. Compatible browsers and apps use your server. Games, UDP and apps with their own settings may connect directly.
+modeGuide2|Создаёт виртуальный сетевой адаптер. Подходит для приложений без настроек прокси и правил по EXE. Нужны права администратора. Возможны конфликты с другими VPN и Zapret. Проверь правила до подключения.|Creates a virtual adapter for apps without proxy settings and for EXE rules. Requires admin rights. Other VPNs or Zapret may interfere. Check your rules before connecting.
+modeGuide3|Программа слушает {0}, но выходит в интернет без удалённого сервера. Полезно для сравнения скорости и поиска неисправности. Внешний IP останется обычным. Правила маршрутизации отключены.|The app listens on {0} and connects without a remote server. Useful for comparing speed and troubleshooting. Your regular public IP is visible. Routing rules are disabled.
+modeSafety|Ни один режим не гарантирует анонимность. При обрыве возможен прямой трафик. Используй доверенный сервер и HTTPS.|No mode guarantees anonymity. Traffic may go direct after a failure. Use a trusted server and HTTPS.
+pingScale|TCP до сервера. Меньше 80 мс — отлично, до 149 — хорошо, до 299 — медленно, от 300 или без ответа — плохо.|TCP to the server. Below 80 ms is excellent, up to 149 good, up to 299 slow. 300 or above or no response is poor.
+rate|Скорость|Speed
+volume|Объём|Volume
+accumulate|Накопление|Cumulative
+chartHelp|Синяя линия — загрузка, зелёная — отдача. Скорость показана в Мбит/с. Накопление показывает объём с начала выбранного отрезка. Наведи курсор на график, чтобы увидеть значения.|Blue shows downloads and green shows uploads. Speed is in Mbps. Cumulative shows bytes since the start of the selected interval. Hover over the graph for values.
+newFeedName|Имя из подписки|Subscription name
+hiddenHint|Скрытые источники не участвуют в автоподключении. Активный сеанс сохраняется.|Hidden sources are ignored for automatic connection. The active session is retained.
+noVisible|Все подписки скрыты. Открой раздел «Подписки», чтобы показать серверы.|All subscriptions are hidden. Show a subscription to see its servers.
+noConnectivity|Не удалось проверить выход в интернет через сервер.|Unable to verify internet access through the server.
+switchHelp|При включении работает даже при отключённых анимациях Windows.|When enabled, animations work even if Windows animations are off.
+flowTrial|Подбор стратегии|Strategy test
+flowTargets|Проверяем Discord и YouTube без системного прокси. Сравним до трёх стратегий, прошедших две проверки подряд.|Testing Discord and YouTube without the system proxy. Up to three strategies that pass two rounds will be compared.
+flowDirect|Проверка напрямую…|Checking the direct connection…
+flowBaseline|До запуска Zapret доступно {0} из {1} сайтов.|Before Zapret, {0} of {1} sites were reachable.
+flowResult|Лучший результат — {0} · {1} мс|Best result — {0} · {1} ms
+flowReady|Готов к запуску|Ready to start
+flowHeading|Модуль Flowseal {0}|Flowseal module {0}
+flowInfo|Помогает открыть Discord и YouTube. Работает для всего компьютера и не меняет внешний IP. Все файлы уже в приложении.|Helps access Discord and YouTube. Works system-wide and keeps your public IP. All files are included.
+flowStart|Установить и запустить|Install and start
+flowApply|Применить и запустить|Apply and start
+flowApplyNow|Применить и перезапустить|Apply and restart
+flowRemove|Удалить службу|Remove service
+flowChosen|Выбрана {0}. Для запуска примени настройки.|Selected {0}. Apply settings to start.
+flowStrategy|Стратегия|Strategy
+flowAutoStart|Запускать службу с Windows|Start service with Windows
+flowAutomatic|Подобрать автоматически|Find best strategy
+flowNeedStop|Для подбора отключи прокси Honey Clit и останови Zapret. Службу можно запустить после теста.|Disconnect Honey Clit and stop Zapret for the test. Start the service afterwards.
+flowAskTest|Запустим по очереди до {0} встроенных стратегий с WinDivert и проверим HTTPS на discord.com и youtube.com. Во время теста меняется обработка трафика на всём ПК. Можно отменить в любой момент. Служба не устанавливается.|Up to {0} built-in strategies will run one at a time with WinDivert. HTTPS is tested on discord.com and youtube.com. This affects traffic on the whole PC during testing. Cancel at any time. No Zapret service is installed.
+flowAskStart|Стратегия {0}. Windows запросит права администратора. Установим службу Zapret и запустим WinDivert для всего компьютера. Служба продолжит работу после закрытия приложения. Её можно остановить или удалить здесь.|Strategy {0}. Windows will request administrator access. The Zapret service and WinDivert run system-wide. The service stays active after closing the app. You can stop or remove it here.
+flowAskDelete|Остановить и удалить только службу Zapret и файлы, установленные Honey Clit? Настройки профиля сохранятся. Общий драйвер WinDivert может оставаться в памяти до перезагрузки.|Stop and remove only the Zapret service and files installed by Honey Clit? Profile settings are retained. The shared WinDivert driver may remain loaded until reboot.
+flowAskStop|Остановить Zapret для всего компьютера? Если включён запуск с Windows, служба снова запустится при перезагрузке.|Stop Zapret on this computer? If automatic startup is enabled it will restart at the next boot.
+flowLocked|Обнаружена другая установка Zapret. Её файлы и служба останутся без изменений. Для встроенной версии сначала убери конфликтующую установку её штатными средствами.|Another installation of Zapret was found. Its files and service will remain unchanged. Use its own controls to remove the conflicting installation first.
+flowActive|Уже запущен другой экземпляр Zapret или идёт проверка. Заверши его перед запуском.|Another Zapret instance or test is running. Stop it before continuing.
+flowBFE|Служба фильтрации Windows (BFE) не запущена. Без неё WinDivert не сможет работать.|The Windows Base Filtering Engine (BFE) is stopped. WinDivert needs it to run.
+flowInvalid|Не удалось проверить пакет или списки. Проверь порты и правила, при необходимости верни встроенный IPSet.|Could not validate package or lists. Check ports and rules, or use the bundled IPSet.
+flowFailed|Служба не запустилась. Проверь доступ к WinDivert и наличие других сетевых фильтров.|The service did not start. Check access to WinDivert and other network filters.
+flowRestored|Новая стратегия не запустилась. Предыдущая служба восстановлена.|The new strategy failed. The previous service is running again.
+flowNeedAdmin|Требуются права администратора в той же учётной записи Windows.|Administrator access under the same Windows account is required.
+flowCanceled|Действие отменено.|Action canceled.
+flowNoMatch|Ни одна стратегия не прошла обе проверки. Проверь доступ в интернет. Настройки не изменены.|No strategy passed both checks. Check internet access. Settings are unchanged.
+flowTimeout|Служба не успела ответить. Обнови состояние.|The service timed out. Refresh its status.
+flowInUse|Изменение выполнено. Часть файлов ещё используется Windows. Для их освобождения может понадобиться перезагрузка.|Change applied. Some files remain in use by Windows. You may need to restart.
+flowIncomplete|Не удалось восстановить службу. Проверь состояние и повторно примени выбранную стратегию.|Service rollback failed. Check its state and apply the chosen strategy again.
+flowPending|Изменения вступят в силу после применения.|Apply to activate your changes.
+flowDefaults|Вернуть исходные параметры?|Restore default settings?
+flowReset|Порты, стратегия и списки вернутся к встроенным значениям. Для изменения работающей службы понадобится применить настройки.|Restore built-in ports, strategy and lists. Apply settings to update the running service.
+flowFilters|Фильтры трафика|Traffic filters
+flowGame|Игровой фильтр|Game filter
+flowGameHelp|Включай для голосового чата или игр. Сузь диапазон до нужных портов, если фильтр мешает другим приложениям.|For voice or games. Use narrower port ranges if filtering affects other apps.
+flowPorts|Порты игр|Game ports
+flowPortsHelp|Числа от 1 до 65535 и диапазоны через запятую. Например, 443,5000-5100.|Numbers from 1 to 65535 and comma-separated ranges, e.g. 443,5000-5100.
+flowIp|Фильтр IPSet|IPSet filter
+flowIpHelp|Выбирает IP-адреса для правил IPSet. «Все адреса» может повлиять на другие приложения.|Selects the addresses for IPSet rules. All addresses may affect unrelated applications.
+flowIpBuilt|Список из пакета|Bundled list
+flowIpUser|Обновлённый список|Updated list
+flowIpAll|Все адреса|All addresses
+flowWsHelp|Профиль для веб-соединений YouTube. При проблемах попробуй другую стратегию или отключи этот фильтр.|YouTube web connection profile. Try another strategy or disable this filter if needed.
+flowCustom|Свои правила|Custom rules
+flowInclude|Добавить домены|Include domains
+flowExclude|Исключить домены|Exclude domains
+flowExcludeIP|Исключить IP и сети|Exclude IPs and networks
+flowRulesHelp|По одной записи в строке. Домены указывай без протокола и пути, сети — в формате CIDR.|One entry per line. Use domains without a protocol or path, and CIDR for networks.
+flowData|Шаблоны UDP|UDP templates
+flowOriginal|По умолчанию|Default
+flowAbout|О модуле|About the module
+flowPreflight|Проверка перед запуском|Preflight checks
+flowPackage|Пакет проверен · {0} стратегий|Verified bundle · {0} strategies
+flowSystem|Служба фильтрации Windows|Windows filtering service
+flowDriver|WinDivert · в комплекте|WinDivert · included
+flowDraft|Выбери стратегию или запусти подбор. Windows запросит подтверждение при первом запуске.|Choose a strategy or run a test. Windows requests approval when starting for the first time.
+flowTools|Списки и обновления|Lists and updates
+flowUpdates|Проверять версию при запуске|Check version on startup
+flowLatest|Проверить версию|Check version
+flowUpToDate|Установлена актуальная версия Flowseal {0}.|Flowseal {0} is up to date.
+flowNew|На GitHub доступна версия Flowseal {0}. Встроенная версия {1} сохранена.|Flowseal {0} is available on GitHub. Built-in version {1} was retained.
+flowUpdateIp|Обновить IPSet|Refresh IPSet
+flowUseIp|Использовать проверенный список из {0} сетей с GitHub Flowseal? Применение настроек переключит IPSet на него.|Use the validated list of {0} networks from Flowseal on GitHub? Applying settings will switch IPSet to this list.
+flowHosts|Посмотреть hosts|Preview hosts
+flowHostsHelp|Список Flowseal для ручной проверки. Системный файл hosts остаётся без изменений. Перед использованием проверь адреса.|Flowseal list for manual review. The system hosts file is unchanged. Check addresses before using them.
+flowListError|Не удалось получить или проверить данные GitHub. Текущие настройки сохранены.|Could not fetch or verify GitHub data. Current settings are retained.
+flowBackup|Сохранить настройки|Export settings
+flowImport|Загрузить настройки|Import settings
+flowLicense|Лицензия|License
+flowSaved|Настройки сохранены в профиле.|Settings saved to your profile.
+flowSize|Списки слишком длинные. Сократи их и повтори попытку.|Lists are too long. Shorten them and try again.
+flowExternal|Внешняя служба|External service
+flowPortError|Проверь диапазоны портов. Допустимы числа от 1 до 65535, запятые и дефисы.|Check the port ranges. Use numbers from 1 to 65535, commas and hyphens.
+flowWS|YouTube WS|YouTube WS
+flowDiscord|Discord|Discord
+flowGameData|Игры|Games
+verifyBackup|Проверяем запасной сервер…|Testing fallback server…
+retrySoon|Ожидаем сеть|Waiting for network
+connectionLost|Нет интернета|No internet
+feedsHidden|Все скрыты|All hidden
+lteHelp|Серверы с пометкой LTE можно выбрать вручную. При автоподключении и восстановлении они будут пропущены.|LTE servers remain available manually. They are skipped on automatic connection and recovery.
+noLTEshort|Исключать LTE|Exclude LTE
+hiddenSources|Подписки скрыты|Subscriptions hidden
+hoverTraffic|{0} с назад|{0} s ago
+serverColumn|СЕРВЕР|SERVER
+feedColumn|ПОДПИСКА|SOURCE
+pingColumn|ПИНГ|PING
+hiddenState|Скрыта|Hidden
+flowCompatibility|Совместимость с ПК|PC compatibility
+flowDNS|DNS на активном адаптере|DNS on an active adapter
+flowDNSHint|Проверь подключение и адреса DNS в параметрах сети Windows.|Check your connection and DNS settings in Windows.
+flowProxy|Системный прокси|System proxy
+flowProxyHint|Прокси может изменить результат подбора. Для сравнения проверь доступность без него.|A proxy may affect test results. Compare connectivity without it.
+flowTimestampHint|Некоторые стратегии Flowseal используют метки времени TCP. При отключённых метках подбери другую стратегию.|Some Flowseal strategies use TCP timestamps. Try another strategy if timestamps are disabled.
+flowNoChange|Проверка читает настройки этого компьютера. Службы, параметры TCP и DNS остаются без изменений.|This check reads local settings only. Services, TCP settings and DNS stay unchanged.
+feedPing|Минимальный пинг среди проверенных серверов подписки.|Lowest latency among the tested servers in this subscription.
+flowMissing|Не найден файл модуля или обновлённый список IPSet. Верни встроенный список и проверь целостность сборки.|A module file or the updated IPSet is missing. Restore the bundled list and check the build.
+flowBlocked|Windows заблокировала компонент Zapret. Оставь защиту включённой и проверь сведения о блокировке в Windows.|Windows blocked a Zapret component. Keep protection enabled and check the block details in Windows.
+flowDisabled|Служба отключена в Windows. Проверь системные ограничения и доступ к запуску служб.|Windows has disabled the service. Check system policy and permission to start services.
+flowPendingDelete|Служба ожидает удаления. Закрой окно «Службы» Windows, затем обнови состояние.|The service is marked for deletion. Close the Windows Services console and refresh its status.
+modeBadge0|Вручную|Manual
+modeBadge1|Рекомендуем|Recommended
+modeBadge2|Нужны права|Admin required
+modeBadge3|Обычный IP|Regular IP
+flowNetworkTimeout|GitHub не ответил после двух попыток. Настройки и списки остались прежними.|GitHub timed out twice. Your settings and lists are unchanged.
+chartHelpDark|Серебристая линия — загрузка, зелёный пунктир — отдача. Скорость измеряется в Мбит/с. Накопление показывает объём за выбранный период. Наведи курсор на график, чтобы увидеть значения.|Silver shows downloads and the dashed green line shows uploads. Speed is in Mbps. Cumulative shows bytes for the selected period. Hover over the chart for values.
+PowerOn|Подключено|Connected
+PowerSlow|Высокий пинг|High latency
+PowerLost|Связь потеряна|Connection lost
+warp|Cloudflare WARP|Cloudflare WARP
+intro4|Профили AmneziaWG для сети Cloudflare.|AmneziaWG profiles for the Cloudflare network.
+warpProfiles|Мои профили|My profiles
+warpCreate|Создать профиль|Create profile
+warpTerms|Условия Cloudflare ↗|Cloudflare terms ↗
+warpAccept|Принимаю и создаю|Accept and create
+warpConsent|Будет зарегистрировано новое устройство WARP. Cloudflare получит открытый ключ, ваш IP и подтверждение согласия с условиями. Закрытый ключ останется на компьютере. Регистрация через сторонний клиент может быть недоступна.|Register a new WARP device. Cloudflare receives the public key, your IP and acceptance of its terms. The private key stays on your computer. Registration via a third-party client may be unavailable.
+warpImport|Импортировать .conf|Import .conf
+warpNew|Новый профиль|New profile
+warpHint|Ключи защищены Windows. Для импорта нужен доверенный профиль WARP с полным туннелем. Правила приложений задаются в маршрутизации.|Windows protects your keys. Import a trusted full-tunnel WARP profile. Set app rules in Routing.
+warpWait|Обработка…|Working…
+warpEmpty|Пока нет профилей|No profiles yet
+warpStart|Создайте подключение или выберите готовый файл. WARP подключается вручную и не участвует в автовыборе серверов.|Create a profile or choose a file. WARP is selected manually and excluded from automatic server selection.
+warpSaved|Сохранён|Saved
+warpFile|Импорт|Imported
+warpInvalid|Проверьте файл. Нужен профиль WARP с одним узлом, полным туннелем и поддерживаемыми параметрами AWG.|Use a single-peer full-tunnel WARP file with supported AWG options.
+warpLimit|Cloudflare ограничил регистрацию. Попробуйте позже.|Registration rate limited. Try again later.
+warpRegistration|Cloudflare не подтвердил регистрацию. Можно импортировать готовый .conf.|Cloudflare registration was not confirmed. You can import a .conf file.
+warpIPv6|Cloudflare не выдал адрес IPv6.|Cloudflare did not supply an IPv6 address.
+warpDuplicate|Этот профиль уже добавлен.|This profile already exists.
+warpReady|Профиль сохранён. Нажмите «Подключить» для проверки связи.|Profile saved. Connect to verify the tunnel.
+warpFailed|Не удалось запустить WARP или подтвердить связь через туннель.|Could not start WARP or verify tunnel connectivity.
+warpCheck|Проверка WARP доступна при подключённом туннеле.|Connect this tunnel to measure WARP latency.
+warpEdit|Параметры WARP|WARP settings
+warpAddress|Адрес WARP и порт UDP|WARP endpoint and UDP port
+warpFallback|Пробовать резервные порты|Try fallback ports
+warpManual|WARP выбирается вручную. Для автовыбора перейдите в «Серверы».|WARP is manual. For automatic selection go to Servers.
+warpHandshake|WARP не ответил на рукопожатие. Проверьте адрес и порт в параметрах профиля.|No WARP handshake. Check the profile endpoint and port.
+warpPath|WARP ответил, но проверка доступа к сети не прошла.|WARP replied but connectivity failed.
+warpHttps|Туннель запущен, но HTTPS через него не работает. Проверьте DNS.|Tunnel started but HTTPS failed. Check DNS.
+warpEndpointError|Адрес WARP не разрешён или недоступен в DNS.|Unsupported WARP address or DNS lookup failed.
+warpRestoreFailed|Предыдущее подключение восстановить не удалось.|Could not restore the previous connection.
+warpSend|Windows не смогла отправить данные WARP по UDP.|Windows could not send WARP UDP traffic.
+warpNoReply|Нет ответа от узла WARP по UDP. Проверьте сеть и параметры профиля.|The WARP endpoint did not reply over UDP. Check the network and profile settings.
