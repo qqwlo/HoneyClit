@@ -1,0 +1,282 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Sockets;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using System.Threading;
+using System.Collections.Generic;
+using System.Text;
+using System.Security.Cryptography;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+using Map=System.Collections.Generic.Dictionary<string,object>;
+
+class ProxyBackup {
+ public string Server,Own;
+ public int Enabled;
+ const string PathKey=@"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
+ [DllImport("wininet.dll")]static extern bool InternetSetOption(IntPtr h,int option,IntPtr data,int len);
+ static void Notify(){foreach(int i in new[]{39,37})InternetSetOption(IntPtr.Zero,i,IntPtr.Zero,0);}
+ public static void Apply(int port){
+  using(var k=Registry.CurrentUser.OpenSubKey(PathKey,true)){
+   if(!String.IsNullOrEmpty(k.GetValue("AutoConfigURL") as string))throw new InvalidOperationException();
+   var b=new ProxyBackup{Server=k.GetValue("ProxyServer") as string,Enabled=(int)k.GetValue("ProxyEnable",-1),Own="127.0.0.1:"+port};
+   Store.Save(b,"restore");
+   k.SetValue("ProxyServer",b.Own);k.SetValue("ProxyEnable",1);Notify();
+  }
+ }
+ public static void Restore(){
+  string path=Path.Combine(Store.Dir,"restore");
+  if(!File.Exists(path))return;
+  var b=Store.Read<ProxyBackup>("restore");
+  using(var k=Registry.CurrentUser.OpenSubKey(PathKey,true)){
+   if((string)k.GetValue("ProxyServer")==b.Own){
+    if(b.Server==null)k.DeleteValue("ProxyServer",false);else k.SetValue("ProxyServer",b.Server);
+    if(b.Enabled==-1)k.DeleteValue("ProxyEnable",false);else k.SetValue("ProxyEnable",b.Enabled);
+    Notify();
+   }
+  }
+  File.Delete(path);
+ }
+}
+partial class Engine {
+ public Process Core;
+ public int Api;
+ string secret;
+ bool ownsProxy;
+ public bool Live {get{return Core!=null&&!Core.HasExited&&(warp==null||warp.Live);}}
+ static string Base=AppDomain.CurrentDomain.BaseDirectory;
+ static void Verify(string file,string hash){
+  using(var sha=SHA256.Create())using(var stream=File.OpenRead(Base+file))
+   if(BitConverter.ToString(sha.ComputeHash(stream)).Replace("-","")!=hash)throw new InvalidDataException();
+ }
+ // Keep read-only handles open from verification through the lifetime of the child.
+ sealed class CoreFiles:IDisposable {
+  FileStream program,library;
+  public CoreFiles(){
+   try{
+    program=File.OpenRead(Base+"sing-box.exe");
+    library=File.OpenRead(Base+"libcronet.dll");
+    Verify();
+   }catch{Dispose();throw;}
+  }
+  public void Dispose(){if(library!=null)library.Dispose();if(program!=null)program.Dispose();}
+ }
+ CoreFiles files;
+ static void Verify(){
+  Verify("sing-box.exe","60B7336156E510111D69EBE58A82D3CEF4F96450EE1C4AA65927BD2C4BF4F663");
+  Verify("libcronet.dll","605AF9EFEB8DAEAB3926F6C3F34E0F075EDF31645E2952BE2E2A5DCA13A97FC2");
+ }
+ public static Map Config(State s,Node n,int api,string key){
+  bool tun=s.Mode==2;
+  var inbound=tun?new Map{{"type","tun"},{"address",new[]{"172.25.0.1/30","fdfe:1234::1/126"}},{"auto_route",true},{"strict_route",true},{"mtu",s.Mtu}}:
+   new Map{{"type","mixed"},{"listen","127.0.0.1"},{"listen_port",s.Port}};
+  var via=s.Mode==3?new Map{{"type","direct"}}:n.IsWarp?WarpOutbound(1,"preflight"):new Map(n.Config);via["tag"]="via";via["connect_timeout"]=s.Timeout+"ms";
+  var rules=new List<Map>();
+  if(tun)rules.Add(new Map{{"port",53},{"action","hijack-dns"}});
+  if(s.Policy!=0&&s.Mode!=3){
+   if(tun)rules.Add(new Map{{"action","sniff"},{"timeout","300ms"}});
+   foreach(var group in RouteRule.Parse(s.Rules).GroupBy(item=>item.Field)){
+    if(group.First().IsProgram&&!tun)throw new InvalidOperationException();
+    rules.Add(new Map{{group.Key,group.Select(item=>item.Value).ToArray()},{"action","route"},{"outbound",s.Policy==1?"via":"local"}});
+   }
+  }
+  var cfg=new Map{{"log",new{disabled=true}},{"inbounds",new[]{inbound}},{"outbounds",new[]{via,new Map{{"type","direct"},{"tag","local"}}}},
+   {"route",new Map{{"auto_detect_interface",tun},{"rules",rules},{"final",s.Policy==1?"local":"via"},{"default_domain_resolver","os"}}},
+   {"dns",new{servers=new object[]{new{type="local",tag="os"}}}},
+   {"experimental",new{clash_api=new{external_controller="127.0.0.1:"+api,secret=key}}}};
+  if(tun)cfg["dns"]=new{servers=new object[]{new{type="https",tag="secure",server="1.1.1.1",detour="via"},new{type="local",tag="os"}},final="secure"};
+  return cfg;
+ }
+ static Process Launch(string command,string json){
+  var info=new ProcessStartInfo(Base+"sing-box.exe",command+" -c stdin"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardError=true,RedirectStandardOutput=true,WorkingDirectory=Base};
+  var p=Process.Start(info);p.BeginErrorReadLine();p.BeginOutputReadLine();
+  try{var data=Encoding.UTF8.GetBytes(json);p.StandardInput.BaseStream.Write(data,0,data.Length);p.StandardInput.Close();return p;}
+  catch{if(!p.HasExited)p.Kill();p.Dispose();throw;}
+ }
+ public static void Check(object config){
+  using(var locked=new CoreFiles())
+  using(var p=Launch("check",Store.Json(config))){
+   if(!p.WaitForExit(15000)){p.Kill();throw new TimeoutException();}
+   if(p.ExitCode!=0)throw new FormatException();
+  }
+ }
+ public static void Validate(IEnumerable<Map> configs){
+  var all=configs.Select((x,i)=>{var m=new Map(x);m["tag"]="n"+i;return m;}).ToArray();
+  if(all.Length==0)throw new FormatException();
+  Check(new{outbounds=all});
+ }
+ internal static readonly string[] ConnectivityTargets={"https://www.gstatic.com/generate_204","https://cp.cloudflare.com/generate_204"};
+ // A null result means the controller cannot run this check. Do not equate
+ // an unsupported, unauthenticated or malformed response to an internet outage.
+ internal Task<bool?> Internet(CancellationToken token,params string[] targets){
+  return TestPath("via",token,targets);
+ }
+ internal async Task<bool?> TestPath(string outbound,CancellationToken token,params string[] targets){
+  if(targets.Length==0)targets=ConnectivityTargets;
+  int tested=0;
+  var process=Core;
+  if(process==null||!Live)return null;
+  using(var h=new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false})
+  using(var c=new HttpClient(h){Timeout=TimeSpan.FromSeconds(6),MaxResponseContentBufferSize=4096}){
+   c.DefaultRequestHeaders.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",secret);
+   foreach(string target in targets){
+    token.ThrowIfCancellationRequested();
+    try{
+     if(process!=Core||!Live)return null;
+     if(!target.StartsWith("https://",StringComparison.OrdinalIgnoreCase))throw new FormatException();
+     var url="http://127.0.0.1:"+Api+"/proxies/"+Uri.EscapeDataString(outbound)+"/delay?timeout=4200&url="+Uri.EscapeDataString(target);
+     using(var result=await c.GetAsync(url,token)){
+      if(process!=Core)return null;
+      if(result.IsSuccessStatusCode){
+       var data=Store.Parse<Map>(await result.Content.ReadAsStringAsync());
+       if(data.ContainsKey("delay")&&Convert.ToInt32(data["delay"])>=0)return true;
+       return null;
+      }
+      if(result.StatusCode==HttpStatusCode.GatewayTimeout||result.StatusCode==HttpStatusCode.ServiceUnavailable||
+        result.StatusCode==HttpStatusCode.BadGateway) tested++;
+      else return null;
+     }
+    }catch(Exception){token.ThrowIfCancellationRequested();}
+   }
+   return tested==targets.Length?(bool?)false:null;
+  }
+ }
+ HttpClient counters;
+ [System.Runtime.Serialization.DataContract]
+ sealed class TrafficTotals {
+  [System.Runtime.Serialization.DataMember(Name="downloadTotal",IsRequired=true)] public long Download{get;set;}
+  [System.Runtime.Serialization.DataMember(Name="uploadTotal",IsRequired=true)] public long Upload{get;set;}
+ }
+ public async Task<long[]> Totals(){
+  var client=counters;
+  if(client==null)throw new InvalidOperationException();
+  // Decode just the counters, never materialize the full per-connection object graph on the UI thread.
+  byte[] data=await client.GetByteArrayAsync("http://127.0.0.1:"+Api+"/connections").ConfigureAwait(false);
+  using(var stream=new MemoryStream(data,false)){
+   var serializer=new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(TrafficTotals));
+   var totals=(TrafficTotals)serializer.ReadObject(stream);
+   return new[]{totals.Download,totals.Upload};
+  }
+ }
+ [DllImport("kernel32.dll")]static extern IntPtr CreateJobObject(IntPtr attr,string name);
+ [DllImport("kernel32.dll")]static extern bool AssignProcessToJobObject(IntPtr job,IntPtr process);
+ [DllImport("kernel32.dll")]static extern bool SetInformationJobObject(IntPtr job,int type,byte[] buf,int size);
+ Microsoft.Win32.SafeHandles.SafeFileHandle job;
+ internal static Microsoft.Win32.SafeHandles.SafeFileHandle AttachChild(Process p){
+  var handle=new Microsoft.Win32.SafeHandles.SafeFileHandle(CreateJobObject(IntPtr.Zero,null),true);
+  // x64 JOBOBJECT_EXTENDED_LIMIT_INFORMATION. KILL_ON_JOB_CLOSE ends only our child.
+  var buf=new byte[144];BitConverter.GetBytes(0x2000).CopyTo(buf,16);
+  if(handle.IsInvalid||!SetInformationJobObject(handle.DangerousGetHandle(),9,buf,buf.Length)||
+     !AssignProcessToJobObject(handle.DangerousGetHandle(),p.Handle)){
+   handle.Dispose();
+   if(!p.HasExited)p.Kill();
+   throw new IOException();
+  }
+  return handle;
+ }
+ static int FreePort(){
+  var l=new TcpListener(IPAddress.Loopback,0);
+  try{l.Start();return ((IPEndPoint)l.LocalEndpoint).Port;}
+  finally{l.Stop();}
+ }
+ void Prepare(){
+  if(Core!=null)throw new InvalidOperationException();
+  Api=FreePort();secret=Guid.NewGuid().ToString("N");
+ }
+ public async Task Start(State s,Node n,Action exited,CancellationToken token=default(CancellationToken)){
+  // A handshake can succeed even when the subsequent HTTPS check stalls.
+  // Retry once with a fresh socket before exposing the system proxy.
+  for(int attempt=0;;attempt++){
+   try{await StartOnce(s,n,exited,token);return;}
+   catch(IOException error){
+    Stop();
+    if(error.Message!="https"||attempt!=0||n==null||!n.IsWarp||!n.WarpFallback)throw;
+    token.ThrowIfCancellationRequested();
+   }
+  }
+ }
+ async Task StartOnce(State s,Node n,Action exited,CancellationToken token){
+  Prepare();
+  var config=Config(s,n,Api,secret);
+  if(s.Mode!=3&&n.IsWarp){
+   string pass=Guid.NewGuid().ToString("N");
+   WarpReply info=null;
+   foreach(string candidate in WarpOptions.Candidates(n)){
+    token.ThrowIfCancellationRequested();
+    warp=new WarpProcess();
+    info=await warp.Run(new{Action="start",Config=candidate,Password=pass,Generated=!String.IsNullOrEmpty(n.WarpVersion)&&WarpOptions.Read(candidate,"I1","")==""},token);
+    if(info.Error!="handshake"&&info.Error!="noReply"&&info.Error!="path")break;
+    warp.Dispose();warp=null;
+   }
+   if(info==null||info.Error!=""||info.Port<1)throw new IOException(info==null?"invalid":info.Error);
+   ((Map[])config["outbounds"])[0]=WarpOutbound(info.Port,pass);
+   if(s.Mode==2)((Map[])config["inbounds"])[0]["route_exclude_address"]=new[]{info.IP+(info.IP.Contains(":")?"/128":"/32")};
+   var child=warp;
+   child.Process.Exited+=(o,e)=>{if(warp==child)exited();};
+   child.Process.EnableRaisingEvents=true;
+  }
+  await LaunchCore(config,exited,token);
+  if(warp!=null&&!await MeasureWarp(n,token))throw new IOException("https");
+  if(s.Mode==1){ownsProxy=true;ProxyBackup.Apply(s.Port);}
+ }
+ // A separate controller without inbounds validates alternatives while the
+ // user's current proxy and OS routes remain untouched.
+ internal Task StartCandidates(Node[] nodes,int timeout,CancellationToken token){
+  Prepare();
+  var cfg=Config(new State{Mode=3},null,Api,secret);
+  cfg.Remove("inbounds");
+  cfg["outbounds"]=nodes.Select((node,i)=>{
+   var profile=new Map(node.Config);profile["tag"]="candidate"+i;profile["connect_timeout"]=timeout+"ms";return profile;
+  }).ToArray();
+  cfg["route"]=new{auto_detect_interface=true,final="candidate0",default_domain_resolver="os"};
+  return LaunchCore(cfg,()=>{},token);
+ }
+ // In TUN mode UseProxy=false alone still follows the broken adapter.
+ // Keep a short-lived, authenticated loopback listener for the feed fetch only.
+ internal async Task<IWebProxy> StartRefreshPath(CancellationToken token){
+  Prepare();
+  int port=FreePort();while(port==Api)port=FreePort();
+  string password=Guid.NewGuid().ToString("N");
+  var cfg=Config(new State{Mode=3},null,Api,secret);
+  cfg["inbounds"]=new[]{new{type="http",listen="127.0.0.1",listen_port=port,
+    users=new[]{new{username="refresh",password=password}}}};
+  cfg["route"]=new{auto_detect_interface=true,final="local",default_domain_resolver="os"};
+  await LaunchCore(cfg,()=>{},token);
+  return new WebProxy("http://127.0.0.1:"+port){Credentials=new NetworkCredential("refresh",password)};
+ }
+ async Task LaunchCore(Map config,Action exited,CancellationToken token){
+  var locked=await Task.Run(()=>new CoreFiles(),token);
+  if(token.IsCancellationRequested){locked.Dispose();token.ThrowIfCancellationRequested();}
+  files=locked;
+  counters=new HttpClient(new HttpClientHandler{UseProxy=false,AllowAutoRedirect=false,UseCookies=false}){
+   Timeout=TimeSpan.FromSeconds(2),MaxResponseContentBufferSize=2000000};
+  counters.DefaultRequestHeaders.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",secret);
+  var p=Core=Launch("run",Store.Json(config));
+  job=AttachChild(p);
+  p.Exited+=(o,e)=>{if(Core==p)exited();};p.EnableRaisingEvents=true;
+  var wait=Stopwatch.StartNew();
+  while(wait.ElapsedMilliseconds<5500&&Live){
+   await Task.Delay(80,token);
+   try{await Totals();}catch{continue;}
+   if(!Live)break;
+   token.ThrowIfCancellationRequested();
+   return;
+  }
+  throw new IOException();
+ }
+ public void Stop(){
+  var p=Core;Core=null;
+  try{
+   if(p!=null)using(p) {
+    try{if(!p.HasExited){p.Kill();p.WaitForExit(2500);}}catch(InvalidOperationException){}
+   }
+  }finally{
+   if(counters!=null){counters.Dispose();counters=null;}
+   if(files!=null){files.Dispose();files=null;}
+   var helper=warp;warp=null;if(helper!=null)helper.Dispose();if(job!=null)job.Dispose();job=null;if(ownsProxy){ProxyBackup.Restore();ownsProxy=false;}}
+ }
+}

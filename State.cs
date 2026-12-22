@@ -1,0 +1,272 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Sockets;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using System.Threading;
+using System.Collections.Generic;
+using System.Text;
+using System.Security.Cryptography;
+using System.Web.Script.Serialization;
+using Map=System.Collections.Generic.Dictionary<string,object>;
+public class SourceLabel {public string Group,Tag;}
+public class Node {
+ public Map Config;
+ internal string CachedTag,CachedCountry;
+ public string WarpConfig;
+ public bool WarpIPv6,WarpFallback;
+ public string WarpVersion="";
+ [ScriptIgnore] public bool IsWarp {get{return !string.IsNullOrEmpty(WarpConfig);}}
+ public string Alias="", Group="";
+ public bool Star;
+ static readonly System.Text.RegularExpressions.Regex LteMark=new System.Text.RegularExpressions.Regex(
+    @"(?<![A-Z])LTE(?![A-Z])",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+ public List<SourceLabel> Labels=new List<SourceLabel>();
+ public bool MarkedLte(Func<string,bool> visible){
+  return LteMark.IsMatch(Alias??"")||LteMark.IsMatch(Convert.ToString(Config["tag"]))||
+      Labels.Any(x=>visible(x.Group)&&LteMark.IsMatch(x.Tag));
+ }
+ public void SetTag(string group,string tag){
+  var label=Labels.FirstOrDefault(x=>x.Group==group);
+  if(label==null)Labels.Add(new SourceLabel{Group=group,Tag=tag});
+  else label.Tag=tag;
+ }
+ public void ShowLabel(Func<string,bool> visible){
+  var label=Labels.FirstOrDefault(x=>x.Group==Group&&visible(x.Group))??Labels.FirstOrDefault(x=>visible(x.Group));
+  if(label!=null)Config["tag"]=label.Tag;
+ }
+ // Old profiles have just Group. A repeated endpoint belongs to each of its sources.
+ public List<string> OtherGroups=new List<string>();
+ public bool InGroup(string name){return Group==name||OtherGroups.Contains(name);}
+ public void Associate(string name){if(!InGroup(name))OtherGroups.Add(name);}
+ public bool Detach(string name){
+  Labels.RemoveAll(l=>l.Group==name);
+  if(Group!=name){OtherGroups.Remove(name);return false;}
+  if(OtherGroups.Count==0)return true;
+  Group=OtherGroups[0];OtherGroups.RemoveAt(0);return false;
+ }
+ public DateTime TestedUtc;
+ public int Good,Bad,Last,Mean,Jitter;
+ [ScriptIgnore] public string Name { get {return Alias.Length>0?Alias:(string)Config["tag"];} }
+ [ScriptIgnore] public string Key {get {return Store.Json(Config.Where(x=>x.Key!="tag").OrderBy(x=>x.Key).ToDictionary(x=>x.Key,x=>x.Value));}}
+ [ScriptIgnore] public int Score {get {return Last<=0?int.MaxValue:Mean+Jitter+1000*Bad/Math.Max(1,Good+Bad)-(Star?30:0);}}
+ static void Observe(Task t){
+  t.ContinueWith(f=>{var ignored=f.Exception;},CancellationToken.None,TaskContinuationOptions.OnlyOnFaulted,TaskScheduler.Default);
+ }
+ public async Task Probe(int timeout,CancellationToken cancel=default(CancellationToken)) {
+  cancel.ThrowIfCancellationRequested();
+  if(IsWarp)return;
+  int ms=0;
+  try {
+   using(var c=new TcpClient(((string)Config["server"]).Contains(":")?AddressFamily.InterNetworkV6:AddressFamily.InterNetwork)){
+    var sw=Stopwatch.StartNew();
+    var t=c.ConnectAsync((string)Config["server"],Convert.ToInt32(Config["server_port"]));
+    using(var timer=CancellationTokenSource.CreateLinkedTokenSource(cancel)){
+     var delay=Task.Delay(timeout,timer.Token);
+     if(await Task.WhenAny(t,delay)==t){timer.Cancel();await t;ms=Math.Max(1,(int)sw.ElapsedMilliseconds);}
+     else Observe(t);
+    }
+   }
+  } catch{}
+  cancel.ThrowIfCancellationRequested();
+  RecordDelay(ms);
+ }
+ public void RecordDelay(int ms){
+  TestedUtc=DateTime.UtcNow;
+  if(Good+Bad>=32){Good/=2;Bad/=2;}
+  Last=ms;
+  if(ms==0)Bad++;
+  else {if(Good++==0)Mean=ms;Jitter=(2*Jitter+Math.Abs(ms-Mean))/3;Mean=(2*Mean+ms)/3;}
+ }
+}
+public class Feed {
+ public string Name,Url,Info="";
+ public DateTime Updated;
+ public int Skipped;
+ public bool Hidden,Named;
+ public string Title="";
+ public DateTime Attempt;
+ public string Failure="";
+ public long Limit,Used,Expires;
+ public bool HasDownload,HasUpload;
+ public bool HasUsage(){return HasDownload||HasUpload;}
+ public long Remaining(){return Math.Max(0,Limit-Used);}
+ public void ReadTraffic(IEnumerable<string> headers){
+  var fields=new Dictionary<string,long>(StringComparer.OrdinalIgnoreCase);
+  foreach(var value in headers)foreach(var part in value.Split(';')){
+   var kv=part.Split('=');long v;
+   if(kv.Length==2&&long.TryParse(kv[1].Trim(),System.Globalization.NumberStyles.None,
+     System.Globalization.CultureInfo.InvariantCulture,out v)&&v>=0)fields[kv[0].Trim()]=v;
+  }
+  long download,upload;
+  HasDownload=fields.TryGetValue("download",out download);
+  HasUpload=fields.TryGetValue("upload",out upload);
+  Used=(long)Math.Min((decimal)long.MaxValue,(decimal)upload+download);
+  fields.TryGetValue("total",out Limit);
+  if(!fields.TryGetValue("expire",out Expires)||Expires>=253402214400L)Expires=0;
+ }
+}
+public class FeedEvent {public string Name,Error;public DateTime At;}
+public class HistoryEntry {
+ public DateTime StartUtc;
+ public int Mode;
+ public long Seconds,Down,Up;
+}
+public class State {
+ public bool AppUpdates=true;
+ public List<Node> Nodes=new List<Node>();
+ public List<Feed> Feeds=new List<Feed>();
+ public List<HistoryEntry> History=new List<HistoryEntry>();
+ public bool ReduceMotion,CloseHint,ExcludeLte=true,Recover;
+ public int AnimationMode=1,GraphPeriod=60;
+ public bool Cumulative;
+ public string FlowSettings="";
+ public bool FlowUpdates;
+ public int PreferredHours=24,SelectionPolicy;
+ public List<FeedEvent> FeedEvents=new List<FeedEvent>();
+ public int Sort,LastProxyMode;
+ public double WindowWidth,WindowHeight;
+ public bool Maximized;
+ public int Hotkey,Selected,Mode,Theme,Lang,Policy,Port=2080,Mtu=1500,Timeout=4000,Hours=24,Parallel=4,Check=60;
+ public bool Auto,Min,Tray=true,Connect,Retry=true;
+ public string Rules="",Accent="#F6B942";
+ public long Down,Up;
+ [ScriptIgnore] public Node Active {get{return Nodes.ElementAtOrDefault(Selected);}}
+ public bool GroupVisible(string g){return string.IsNullOrEmpty(g)||!Feeds.Any(f=>f.Name==g&&f.Hidden);}
+ public bool Visible(Node n){return n!=null&&(GroupVisible(n.Group)||n.OtherGroups.Any(GroupVisible));}
+ public bool Eligible(Node n){return Visible(n)&&!n.IsWarp&&(!ExcludeLte||!n.MarkedLte(GroupVisible));}
+ public void EnsureVisible(){
+  foreach(var n in Nodes)n.ShowLabel(GroupVisible);
+  if(!Visible(Active))Selected=Nodes.FindIndex(Visible);
+ }
+ public void Normalize(){
+  if(AnimationMode<0||AnimationMode>2)AnimationMode=1;
+  if(ReduceMotion)AnimationMode=2;
+  if(GraphPeriod!=30&&GraphPeriod!=60&&GraphPeriod!=300)GraphPeriod=60;
+  if(Nodes==null||Feeds==null||Nodes.Any(n=>n==null||n.Config==null||!n.Config.ContainsKey("tag")||!n.Config.ContainsKey("server")||!n.Config.ContainsKey("type")))throw new InvalidDataException();
+  if(FeedEvents==null)FeedEvents=new List<FeedEvent>();
+  if(SelectionPolicy<0||SelectionPolicy>2)SelectionPolicy=0;
+  if(Hours>0)PreferredHours=Hours;
+  if(History==null)History=new List<HistoryEntry>();
+  foreach(var node in Nodes){
+   if(node.IsWarp&&string.IsNullOrEmpty(node.WarpVersion)){
+    var legacy=System.Text.RegularExpressions.Regex.Match(Convert.ToString(node.Config["tag"]),@"^WARP · AWG (2\.0|3\.0|3\.1) · ");
+    if(legacy.Success){node.WarpVersion=legacy.Groups[1].Value;node.WarpFallback=true;}
+   }
+   if(node.OtherGroups==null)node.OtherGroups=new List<string>();
+   if(node.Alias==null)node.Alias="";
+   if(node.Group==null)node.Group="";
+   if(node.Labels==null)node.Labels=new List<SourceLabel>();
+   node.Labels.RemoveAll(x=>x==null||x.Tag==null||!node.InGroup(x.Group));
+   if(!node.Labels.Any(x=>x.Group==node.Group))node.SetTag(node.Group,Convert.ToString(node.Config["tag"]));
+  }
+  if(Selected<0||Selected>=Nodes.Count)Selected=0;
+  if(Mode<0||Mode>3)Mode=0;
+  if(LastProxyMode<0||LastProxyMode>2)LastProxyMode=0;
+  if(Policy<0||Policy>2)Policy=0;
+  if(Theme<0||Theme>2)Theme=0;
+  if(Lang<0||Lang>2)Lang=0;
+  if(Hotkey<0||Hotkey>4)Hotkey=0;
+  if(Sort<0||Sort>2)Sort=0;
+  if(Parallel<1||Parallel>16)Parallel=4;
+  if(Port<1024||Port>65535)Port=2080;
+  if(Mtu<1280||Mtu>9000)Mtu=1500;
+  if(Timeout<500||Timeout>60000)Timeout=4000;
+  if(Hours<0||Hours>720)Hours=24;
+  if(Check<15||Check>3600)Check=60;
+  Rules=Rules??"";EnsureVisible();
+ }
+ public int Merge(List<Map> configs,string group){
+  if(configs==null||configs.Count==0)throw new FormatException();
+  var old=Active;
+  var previous=Nodes.GroupBy(n=>n.Key).ToDictionary(g=>g.Key,g=>g.First());
+  int added=0;
+  var keep=new HashSet<Node>();
+  foreach(var config in configs){
+   var node=new Node{Config=config,Group=group};
+   node.SetTag(group,Convert.ToString(config["tag"]));
+   string key=node.Key;
+   Node existing;
+   if(previous.TryGetValue(key,out existing)){
+    if(existing.Group==group)existing.Config=config;
+    existing.Associate(group);existing.SetTag(group,Convert.ToString(config["tag"]));keep.Add(existing);
+   }else{
+    previous.Add(key,node);Nodes.Add(node);keep.Add(node);added++;
+   }
+  }
+  if(group!="")Nodes.RemoveAll(n=>!keep.Contains(n)&&n.Detach(group));
+  Selected=Math.Max(0,Nodes.IndexOf(old));EnsureVisible();
+  return added;
+ }
+}
+static class Store {
+#if PORTABLE
+ public static string Dir=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data");
+ public static void CheckPortable(){
+  try{
+   Directory.CreateDirectory(Dir);
+   if((File.GetAttributes(Dir)&FileAttributes.ReparsePoint)!=0)throw new IOException();
+   using(var probe=new FileStream(Path.Combine(Dir,Guid.NewGuid().ToString("N")),FileMode.CreateNew,FileAccess.Write,FileShare.None,4096,FileOptions.DeleteOnClose)){}
+  }catch(Exception){
+   System.Windows.MessageBox.Show("Распакуйте Portable в личную папку с правом записи. Папка Data не должна быть ссылкой.",App.Product);
+   throw;
+  }
+ }
+#else
+ public static string Dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"HoneyClit");
+#endif
+ public static string Json(object o){return new JavaScriptSerializer{MaxJsonLength=16777216}.Serialize(o);}
+ public static T Parse<T>(string s){return new JavaScriptSerializer{MaxJsonLength=16777216}.Deserialize<T>(s);}
+ public static void Save(object o,string name="state"){
+  Directory.CreateDirectory(Dir);
+  string f=Path.Combine(Dir,name);
+  var b=ProtectedData.Protect(Encoding.UTF8.GetBytes(Json(o)),null,DataProtectionScope.CurrentUser);
+  File.WriteAllBytes(f+".new",b);
+  if(File.Exists(f))File.Replace(f+".new",f,null);else File.Move(f+".new",f);
+ }
+ public static T Read<T>(string name="state") where T:new(){
+  string f=Path.Combine(Dir,name);
+  return File.Exists(f)?Parse<T>(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(f),null,DataProtectionScope.CurrentUser))):new T();
+ }
+ public static bool IsSubscription(string raw){
+  Uri u;
+  return raw!=null&&raw.IndexOfAny(new[]{'\r','\n'})<0&&Uri.TryCreate(raw.Trim(),UriKind.Absolute,out u)&&u.Scheme=="https"&&u.UserInfo==""&&(u.AbsolutePath!="/"||u.Query!="");
+ }
+ internal static string ProviderTitle(string raw){
+  if(string.IsNullOrWhiteSpace(raw)||raw.Length>512)return "";
+  string title=raw.Trim();
+  var utf8=new UTF8Encoding(false,true);
+  try{
+   if(title.StartsWith("base64:",StringComparison.OrdinalIgnoreCase)){
+    string data=title.Substring(7).Trim().Replace('-','+').Replace('_','/');
+    title=utf8.GetString(Convert.FromBase64String(data.PadRight((data.Length+3)/4*4,'=')));
+   }else if(title.Any(c=>c>=128)&&title.All(c=>c<=255)){
+    try{title=utf8.GetString(Encoding.GetEncoding(28591).GetBytes(title));}catch(DecoderFallbackException){}
+   }
+  }catch(FormatException){return "";}catch(DecoderFallbackException){return "";}
+  if(title.Length>80||title.Any(char.IsControl)||title.Contains("://")||title.Contains("@")||title.Contains("?")||
+     title.Contains("/")||title.Contains("\\")||title.Contains("\uFFFD"))return "";
+  return title.Trim();
+ }
+ public static Task<string> Download(Feed f,CancellationToken token=default(CancellationToken)){return Fetch(f,token,false);}
+ public static async Task<string> Fetch(Feed f,CancellationToken token,bool direct,IWebProxy proxy=null){
+  var uri=new Uri(f.Url);
+  if(uri.Scheme!="https"||uri.UserInfo!="")throw new FormatException();
+  using(var h=new HttpClientHandler{UseProxy=proxy!=null||!direct,Proxy=proxy,SslProtocols=System.Security.Authentication.SslProtocols.Tls12,AllowAutoRedirect=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate})
+  using(var c=new HttpClient(h){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=1500000}){
+   c.DefaultRequestHeaders.UserAgent.ParseAdd("HoneyClit/0.3");
+   using(var response=await c.GetAsync(uri,token)){
+    if(!response.IsSuccessStatusCode)throw new WebException("HTTP "+(int)response.StatusCode);
+    IEnumerable<string> values;
+    if(response.Headers.TryGetValues("profile-title",out values)||response.Content.Headers.TryGetValues("profile-title",out values))
+     f.Title=ProviderTitle(values.FirstOrDefault());
+    if(response.Headers.TryGetValues("subscription-userinfo",out values)||response.Content.Headers.TryGetValues("subscription-userinfo",out values))
+     f.ReadTraffic(values);
+    return await response.Content.ReadAsStringAsync();
+   }
+  }
+ }
+}
