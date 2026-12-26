@@ -93,15 +93,18 @@ partial class Shell
             if(original!=null)list.Add(original);
         }
         if(list.Count==0)return null;
+        return await VerifyCandidates(list.ToArray(),token,true);
+    }
+    async Task<Node> VerifyCandidates(Node[] candidates,CancellationToken token,bool recovery)
+    {
         phase="verifyBackup";RefreshPage();
-        var candidates=list.ToArray();
         var controller=new Engine();
         try{
             await controller.StartCandidates(candidates,s.Timeout,token);
-            int batch=Math.Min(3,s.Parallel);
+            int batch=Math.Max(1,Math.Min(3,s.Parallel));
             for(int offset=0;offset<candidates.Length;offset+=batch){
                 token.ThrowIfCancellationRequested();
-                if(!s.Recover)throw new OperationCanceledException();
+                if(recovery&&!s.Recover)throw new OperationCanceledException();
                 var steps=Enumerable.Range(offset,Math.Min(batch,candidates.Length-offset)).ToArray();
                 var results=await Task.WhenAll(steps.Select(i=>CheckPath(controller,"candidate"+i,token)));
                 token.ThrowIfCancellationRequested();
@@ -140,13 +143,15 @@ partial class Shell
                 }
                 return;
             }
-            await node.Probe(s.Timeout,lifetime.Token);
+            if(!UsesQuic(node))await node.Probe(s.Timeout,lifetime.Token);
             if(run!=running||Busy||closing)return;
             bool? verified=null;
-            if(s.Recover)verified=await CheckPath(engine,"via",lifetime.Token);
+            if(UsesQuic(node)){
+                await ProbeProtocol(node,lifetime.Token);verified=node.Last>0;
+            }else if(s.Recover||run.Mode==2||linkFailed)verified=await CheckPath(engine,"via",lifetime.Token);
             if(run!=running||Busy||closing)return;
-            bool ok=verified??node.Last>0;
-            linkFailed=verified==false;
+            bool ok=verified??(!s.Recover&&run.Mode!=2&&!linkFailed&&node.Last>0);
+            linkFailed=!ok;
             RefreshPage();
             if(ok){failures=0;return;}
             failures++;
@@ -154,9 +159,9 @@ partial class Shell
                 await Task.Delay(3500,lifetime.Token);
                 if(run!=running||Busy||closing||!s.Recover||updating||Testing)return;
                 bool? second=await CheckPath(engine,"via",lifetime.Token);
-                if(!second.HasValue)await node.Probe(s.Timeout,lifetime.Token);
+
                 if(run!=running||Busy||closing||!s.Recover||updating||Testing)return;
-                if(second??node.Last>0){failures=0;linkFailed=false;RefreshPage();return;}
+                if(second==true){failures=0;linkFailed=false;RefreshPage();return;}
                 nextRecovery=DateTime.UtcNow.AddSeconds(60);
                 await StartSession(Snapshot(),node,true,true,true);
             }

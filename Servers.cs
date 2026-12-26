@@ -36,7 +36,7 @@ partial class Shell
         var f=s.Feeds.FirstOrDefault(x=>x.Name==group);
         return f==null?SafeLabel(group,string.IsNullOrEmpty(group)?T("manual"):T("subscriptions")):FeedName(f);
     }
-    string SourceOf(Node n){return s.Visible(n)?SourceName(s.GroupVisible(n.Group)?n.Group:n.OtherGroups.FirstOrDefault(s.GroupVisible)):T("hiddenFeed");}
+    string SourceOf(Node n){return n.IsWarp?"Amnezia":s.Visible(n)?SourceName(s.GroupVisible(n.Group)?n.Group:n.OtherGroups.FirstOrDefault(s.GroupVisible)):T("hiddenFeed");}
     static string PingTone(Node n){
         if(n==null||n.Good+n.Bad==0)return "Hint";
         return n.Last<=0||n.Last>=300?"Danger":n.Last<80?"Good":n.Last<150?"Yellow":"Orange";
@@ -165,7 +165,7 @@ partial class Shell
     {
         OpenDialog(T("manageNode"),V(Gap(Heading(DisplayTitle(n)),10,0,0,8),
             Option(T("choose"),"check",()=>{Dismiss();ChooseNode(n);}),
-            Option(T("test"),"signal",async()=>{Dismiss();await ProbeSingle(n);},Latency(n)),
+            n.IsWarp?Option(T("warpEdit"),"settings",()=>{Dismiss();WarpEdit(n);}):Option(T("test"),"signal",async()=>{Dismiss();await ProbeSingle(n);},Latency(n)),
             Option(T(n.Star?"favoriteRemove":"favoriteAdd"),"star",()=>{Dismiss();Star(n);}),
             Option(T("rename"),"edit",()=>EditName(T("rename"),DisplayTitle(n),v=>{if(SafeLabel(v,"")=="")return false;n.Alias=v;return true;})),
             Option(T("delete"),"delete",()=>{
@@ -180,7 +180,7 @@ partial class Shell
     {
         var groups=new List<string>{null};
         groups.AddRange(s.Feeds.Where(f=>!f.Hidden).Select(f=>f.Name));
-        if(s.Nodes.Any(n=>!n.IsWarp&&n.InGroup("")))groups.Add("");
+        if(s.Nodes.Any(n=>n.InGroup("")))groups.Add("");
         SelectDialog(T("subscriptions"),groups.Select(g=>g==null?T("allFeeds"):SourceName(g)).ToArray(),
             groups.IndexOf(filter),i=>{filter=groups[i];RenderList();});
     }
@@ -203,9 +203,10 @@ partial class Shell
         groupButton.Content=Txt(filter==null?"":SourceName(filter)+" ×",12,"AccentInk",true);
         groupButton.ToolTip=T("clearFilter");
         Relabel(sortButton,T("sort"+s.Sort));
-        var found=s.Nodes.Where(n=>!n.IsWarp&&s.Visible(n)&&(!stars||n.Star)&&(filter==null||n.InGroup(filter))&&
-            (query==""||(DisplayTitle(n)+" "+Countries.Search(Code(n))+" "+Protocol(n)+" "+SourceOf(n))
-            .IndexOf(query.Trim(),StringComparison.OrdinalIgnoreCase)>=0));
+        var term=query.Trim();
+        var found=s.Nodes.Where(n=>s.Visible(n)&&(!stars||n.Star)&&(filter==null||n.InGroup(filter))&&
+            (term==""||(DisplayTitle(n)+" "+Countries.Search(Code(n))+" "+Protocol(n)+" "+SourceOf(n))
+            .IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0));
         var data=(s.Sort==1?found.OrderBy(n=>DisplayTitle(n)):s.Sort==2?found.OrderBy(n=>n.Score):
             found.OrderBy(n=>n.Last>0?n.Last:int.MaxValue)).ToArray();
         serverFound.Text=T("found",data.Length);
@@ -214,8 +215,8 @@ partial class Shell
         if(n0!=null&&data.Contains(n0))nodeList.SelectedItem=n0;
         ShowIf(serverEmpty,data.Length==0);
         if(data.Length==0){
-            bool empty=!s.Nodes.Any(n=>!n.IsWarp);
-            bool hidden=!empty&&!s.Nodes.Any(n=>!n.IsWarp&&s.Visible(n));
+            bool empty=s.Nodes.Count==0;
+            bool hidden=!empty&&!s.Nodes.Any(s.Visible);
             serverEmpty.Content=EmptyBox("servers",T(empty?"emptyServers":hidden?"hiddenSources":"nothing"),T(empty?"welcomeHint":hidden?"noVisible":"adjustSearch"),
                 Btn(T(empty?"addSubscription":hidden?"subscriptions":"reset"),()=>{if(empty)ImportDialog();else if(hidden)Navigate(Subscriptions);else OpenServers(null);},null,"Primary"));
         }

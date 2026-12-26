@@ -64,6 +64,7 @@ partial class Shell
             AssertCheck(!s.Eligible(lte)&&s.Visible(lte)&&!s.Visible(s.Nodes[2]),"LTE original label and hidden source");
             ChooseNode(lte);
             AssertCheck(s.Active==lte,"manual LTE allowed");
+            pathOverride=(a,b,c)=>Task.FromResult<bool?>(true);
             await Toggle(true);
             AssertCheck(Online&&current==original&&lte.Good==0&&s.Nodes[2].Good==0,"startup excludes LTE even with manual selection");
             int healthChecks=0,probes=0;
@@ -138,6 +139,24 @@ partial class Shell
             await Toggle();await Task.Delay(320);
             AssertCheck(Online&&!interrupted&&powerTone=="PowerOn"&&powerInk.Color==Ink("PowerOn").Color,"reconnect fades to green");
             await Toggle();
+            pathOverride=(a,b,c)=>Task.FromResult<bool?>(false);
+            await Toggle(false);
+            AssertCheck(!Online&&!engine.Live,"unverified session stays offline");
+            s.Merge(Import.Parse(node(1,"first")+"\n"+node(2,"second")),"main");
+            s.Auto=true;
+            int attempts=0,backups=0;
+            pathOverride=(core,tag,ct)=>{
+                if(tag=="via")return Task.FromResult<bool?>(++attempts>1);
+                backups++;return Task.FromResult<bool?>(true);
+            };
+            await Toggle();
+            AssertCheck(Online&&attempts==2&&backups==1&&!rejected.ContainsKey(current.Key),"auto retries another endpoint after HTTPS failure");
+            await Toggle();
+            s.Merge(Import.Parse(node(2,"responsive")+"\nhy2://pass@127.0.0.1:443?sni=example.org#slow"),"main");
+            pathOverride=async(core,tag,ct)=>{await Task.Delay(20000,ct);return true;};
+            var elapsed=System.Diagnostics.Stopwatch.StartNew();
+            var ready=await StartupCandidates(CancellationToken.None);
+            AssertCheck(ready.Length==1&&!UsesQuic(ready[0])&&elapsed.ElapsedMilliseconds>=5700&&elapsed.ElapsedMilliseconds<9000&&!Testing,"slow probe canceled after six seconds, responsive candidate kept");
         }finally{
             if(Online||engine.Live)StopSession();
             foreach(var listener in endpoints)listener.Stop();

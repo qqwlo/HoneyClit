@@ -72,28 +72,55 @@ partial class Engine {
  }
  public static Map Config(State s,Node n,int api,string key){
   bool tun=s.Mode==2;
-  var inbound=tun?new Map{{"type","tun"},{"address",new[]{"172.25.0.1/30","fdfe:1234::1/126"}},{"auto_route",true},{"strict_route",true},{"mtu",s.Mtu}}:
-   new Map{{"type","mixed"},{"listen","127.0.0.1"},{"listen_port",s.Port}};
+  var mixed=new Map{{"type","mixed"},{"listen","127.0.0.1"},{"listen_port",s.Port}};
+  var inbound=tun?new Map{{"type","tun"},{"address",new[]{"172.25.0.1/30","fdfe:1234::1/126"}},{"auto_route",true},{"strict_route",true},{"mtu",s.Mtu}}:mixed;
   var via=s.Mode==3?new Map{{"type","direct"}}:n.IsWarp?WarpOutbound(1,"preflight"):new Map(n.Config);via["tag"]="via";via["connect_timeout"]=s.Timeout+"ms";
   var rules=new List<Map>();
-  if(tun)rules.Add(new Map{{"port",53},{"action","hijack-dns"}});
+  var dnsRules=new List<Map>();
+  bool domainRules=false,programRules=false,domainsOnly=false;
+  if(tun){
+   inbound["dns_mode"]="hijack";
+   rules.Add(new Map{{"port",53},{"action","hijack-dns"}});
+  }
   if(s.Policy!=0&&s.Mode!=3){
-   if(tun)rules.Add(new Map{{"action","sniff"},{"timeout","300ms"}});
-   foreach(var group in RouteRule.Parse(s.Rules).GroupBy(item=>item.Field)){
+   var parsed=RouteRule.Parse(s.Rules);
+   domainRules=parsed.Any(x=>x.Field=="domain_suffix");
+   programRules=parsed.Any(x=>x.IsProgram);
+   domainsOnly=s.Policy==1&&domainRules&&parsed.All(x=>x.Field=="domain_suffix");
+   if(tun&&domainRules)rules.Add(new Map{{"action","sniff"},{"timeout","300ms"}});
+   foreach(var group in parsed.GroupBy(item=>item.MatchField)){
     if(group.First().IsProgram&&!tun)throw new InvalidOperationException();
-    rules.Add(new Map{{group.Key,group.Select(item=>item.Value).ToArray()},{"action","route"},{"outbound",s.Policy==1?"via":"local"}});
+    var values=group.Select(item=>item.MatchValue).ToArray();
+    rules.Add(new Map{{group.Key,values},{"action","route"},{"outbound",s.Policy==1?"via":"local"}});
+    if(tun&&group.Key!="ip_cidr")
+     dnsRules.Add(new Map{{group.Key,values},{"action","route"},{"server",s.Policy==1?"secure":"outside"}});
    }
   }
   var cfg=new Map{{"log",new{disabled=true}},{"inbounds",new[]{inbound}},{"outbounds",new[]{via,new Map{{"type","direct"},{"tag","local"}}}},
    {"route",new Map{{"auto_detect_interface",tun},{"rules",rules},{"final",s.Policy==1?"local":"via"},{"default_domain_resolver","os"}}},
    {"dns",new{servers=new object[]{new{type="local",tag="os"}}}},
    {"experimental",new{clash_api=new{external_controller="127.0.0.1:"+api,secret=key}}}};
-  if(tun)cfg["dns"]=new{servers=new object[]{new{type="https",tag="secure",server="1.1.1.1",detour="via"},new{type="local",tag="os"}},final="secure"};
+  if(tun){
+   // Windows can attribute shared DNS lookups to svchost rather than the calling app.
+   // Keep ambiguous queries inside the tunnel when selecting applications or IPs.
+   if(programRules){
+    ((Map)cfg["route"])["find_process"]=true;
+    // Clients can cache the old system proxy across a mode switch.
+    // Keep loopback in the same core, subject to the same process rules.
+    cfg["inbounds"]=new[]{inbound,mixed};
+   }
+   cfg["dns"]=new{servers=new object[]{
+     new{type="https",tag="secure",server="1.1.1.1",detour="via"},
+     new{type="https",tag="outside",server="1.0.0.1"},
+     new{type="local",tag="os"}},
+     rules=dnsRules,reverse_mapping=domainRules,final=domainsOnly?"outside":"secure"};
+  }
   return cfg;
  }
  static Process Launch(string command,string json){
   var info=new ProcessStartInfo(Base+"sing-box.exe",command+" -c stdin"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardError=true,RedirectStandardOutput=true,WorkingDirectory=Base};
-  var p=Process.Start(info);p.BeginErrorReadLine();p.BeginOutputReadLine();
+  var p=Process.Start(info);
+  p.BeginErrorReadLine();p.BeginOutputReadLine();
   try{var data=Encoding.UTF8.GetBytes(json);p.StandardInput.BaseStream.Write(data,0,data.Length);p.StandardInput.Close();return p;}
   catch{if(!p.HasExited)p.Kill();p.Dispose();throw;}
  }
@@ -197,6 +224,14 @@ partial class Engine {
     if(error.Message!="https"||attempt!=0||n==null||!n.IsWarp||!n.WarpFallback)throw;
     token.ThrowIfCancellationRequested();
    }
+   catch{Stop();throw;}
+  }
+ }
+ internal bool FlowPaused {get;private set;}
+ internal void FlowApplied(){
+  if(FlowPaused&&FlowService.SupportsTun(FlowService.Image)){
+   FlowPaused=false;
+   FlowService.ResumeAfterTun();
   }
  }
  async Task StartOnce(State s,Node n,Action exited,CancellationToken token){
@@ -219,9 +254,23 @@ partial class Engine {
    child.Process.Exited+=(o,e)=>{if(warp==child)exited();};
    child.Process.EnableRaisingEvents=true;
   }
+  if(s.Mode==2){
+   if(!FlowService.Admin())throw new IOException("tunAdmin");
+   FlowPaused=await Task.Run(()=>FlowService.PrepareForTun(),token);
+   if(token.IsCancellationRequested){Stop();token.ThrowIfCancellationRequested();}
+  }
   await LaunchCore(config,exited,token);
+  if(s.Mode==2)await WaitForTun(config,token);
   if(warp!=null&&!await MeasureWarp(n,token))throw new IOException("https");
-  if(s.Mode==1){ownsProxy=true;ProxyBackup.Apply(s.Port);}
+ }
+ // The Windows interface list used for process matching lags behind the API.
+ internal async Task WaitForTun(Map config,CancellationToken token){
+  if(((Map)config["route"]).ContainsKey("find_process"))await Task.Delay(4200,token);
+  if(!Live)throw new IOException();
+ }
+ public void EnableSystemProxy(int port){
+  if(!Live)throw new IOException();
+  ownsProxy=true;ProxyBackup.Apply(port);
  }
  // A separate controller without inbounds validates alternatives while the
  // user's current proxy and OS routes remain untouched.
@@ -269,6 +318,15 @@ partial class Engine {
   throw new IOException();
  }
  public void Stop(){
+  try{StopCore();}
+  finally{
+   if(FlowPaused){
+    FlowPaused=false;
+    if(!FlowService.ResumeAfterTun())throw new IOException("flowResume");
+   }
+  }
+ }
+ void StopCore(){
   var p=Core;Core=null;
   try{
    if(p!=null)using(p) {

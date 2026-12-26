@@ -1,21 +1,179 @@
-# 1.01 (beta)
+**v1.13-beta — Не опубликовано / Unreleased**
 
-## Русский
+### Русский
 
-- Появились автообновления через GitHub и ручная проверка в настройках. Отдельные пакеты для установленного клиента и Portable сохраняют выбранную версию и данные профиля.
-- Клиент проверяет подпись до сохранения обновления и повторно перед заменой файлов. При ошибке замены пытается вернуть предыдущие файлы.
-- Если GitHub ограничивает запросы к API, бета-клиент проверяет ленту релизов этого же репозитория.
-- Номер версии отображается внизу боковой панели и в настройках. В узком окне подпись занимает две строки.
-- Опубликованы исходники клиента, интерфейса и установщика. В руководстве — тёмные скриншоты на двух языках.
+- В разделе «Маршрутизация» режим подключения и правила теперь применяются вместе. Редактор показывает номер ошибочной строки и число приложений, доменов и подсетей.
+- В «Кастомизации» можно выбрать тему, цвет акцента, фон карточки сервера и компактное меню. Сброс оформления сохраняет правила и подписки.
+- График и счётчики используют общие данные. Клиент читает каталог флагов один раз за запуск.
+- При сбое HTTPS автовыбор проверяет до трёх запасных серверов. История изменений открывается по нажатию на номер версии.
 
-С версии 1.0 (тег v0.3.1-beta.1) нужен один ручной переход. Завершите работу через трей, установите Setup поверх прежней версии или перенесите свою папку Data в новую распакованную Portable.
+### English
 
-## English
+- Routing now applies the connection mode and rules together. The editor shows the invalid line number and counts apps, domains and subnets.
+- Customization includes themes, accent colors, server card backgrounds and an icon-only sidebar. Resetting appearance keeps your rules and subscriptions.
+- The chart and counters share the same data. The client reads the flag archive index once per run.
+- If the HTTPS check fails, automatic selection checks up to three fallback servers. Click the version number to open the changelog.
 
-- Automatic GitHub updates and manual checks in Settings. Separate installed and portable packages retain your edition and profile.
-- The client checks the signature before staging an update and again before replacing files. It attempts to restore previous files if replacement fails.
-- The beta client falls back to the repository release feed when GitHub rate-limits the API.
-- The sidebar and Settings now show the version. The compact sidebar wraps it onto two lines.
-- Desktop, UI and installer sources are available alongside a bilingual guide with dark screenshots.
+**v1.12-beta — Не опубликовано / Unreleased**
 
-Upgrading from 1.0 (tag v0.3.1-beta.1) requires one manual install. Exit from the tray, then run Setup over your installation or transfer your own Data folder to the newly extracted Portable edition.
+### Русский
+
+- Для российских серверов на главной странице добавлена отдельная иллюстрация в светлой и AMOLED-темах.
+
+### English
+
+- Russian servers now have a custom illustration on the home screen in both light and AMOLED themes.
+
+**v1.11-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- На карточке активного сервера флаг занимает правую часть фона и плавно исчезает у текста. В светлой теме у маленьких флагов появилась тонкая рамка.
+
+### English
+
+- The active server card shows a blurred flag on the right that fades toward the text. Small flags have a thin outline in the light theme.
+
+**v1.10-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- Если первый сервер при автовыборе не проходит проверку HTTPS, приложение проверяет до трёх запасных серверов и повторяет подключение.
+- Первичный поиск при автовыборе ограничен шестью секундами. Серверы с недавними сбоями проверяются в последнюю очередь.
+
+### English
+
+- If the first automatically selected server fails the HTTPS check, the client checks up to three alternatives and retries the connection.
+- The initial automatic scan stops after six seconds. Servers with recent failures rank last.
+
+**v1.09-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- В светлой и AMOLED-темах кнопки, переключатели и графики теперь серые. Цвет ободка кнопки питания показывает состояние подключения.
+- Пункты меню расположены по центру боковой панели. Если высоты окна не хватает, меню прокручивается отдельно.
+- Флаг активного сервера отображается под наклоном и плавно исчезает при отключении.
+
+### English
+
+- Light and AMOLED themes now use gray buttons, switches and charts. The power button ring indicates connection status.
+- The sidebar menu is vertically centered and scrolls independently in short windows.
+- The active server flag appears at an angle and fades out on disconnect.
+
+**v1.08-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- Исправлен сбой при закрытии меню трея. Потеря фокуса могла повторно закрыть то же окно.
+- На главной странице выровнены отступы в карточке «Маршрутизация». В поиске серверов и при добавлении подписки текст начинается на одной линии с подсказкой.
+- Из настроек убран раздел «Сеть». Клиент продолжает использовать сохранённые значения.
+
+### English
+
+- Fixed a crash when the tray menu lost focus while closing.
+- Adjusted spacing in the Routing card. Typed text now aligns with placeholders in server search and subscription fields.
+- Removed the Network section from Settings. The client keeps using saved values.
+
+**v1.07-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- Исправлена ошибка синтаксиса фильтра WinDivert, из-за которой служба Zapret не запускалась при включении TUN. Добавлена проверка компиляции фильтров всех 24 стратегий.
+
+### English
+
+- Fixed a WinDivert filter syntax error that prevented Zapret from starting with TUN. Added filter compilation tests for all 24 strategies.
+
+**v1.06-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- При первом подключении TUN клиент автоматически обновляет фильтр работающей встроенной службы Zapret. Фильтр исключает адреса виртуального адаптера Honey Clit. При ошибке запуска клиент возвращает прежнюю конфигурацию.
+
+### English
+
+- On the first TUN connection, the client automatically updates the running built-in Zapret service to exclude the Honey Clit adapter addresses. If the service fails to start, the client restores its previous configuration.
+
+**v1.05-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- Исправлен конфликт TUN и встроенного Zapret, из-за которого зависали HTTPS-запросы. Honey Clit приостанавливает работающую службу Zapret на время TUN и запускает её после отключения.
+
+### English
+
+- Fixed HTTPS requests hanging when TUN and built-in Zapret ran together. Honey Clit pauses the running Zapret service while TUN is active and restarts it on disconnect.
+
+**v1.04-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- В TUN с правилами EXE локальный прокси остаётся доступен приложениям, которые запомнили его адрес. Оба пути используют одни правила маршрутизации.
+- В окне «Процессы» вместе с дочерними процессами можно добавить запущенные EXE из того же пакета WindowsApps.
+
+### English
+
+- TUN with EXE rules keeps the local proxy available to apps that cached its address. Both paths use the same routing rules.
+- The process picker can include running executables from the same WindowsApps package along with child processes.
+
+**v1.03-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- На главной странице за карточкой активного сервера появляется флаг его страны. Фон меняется при смене страны и исчезает при отключении.
+
+### English
+
+- The active server card on Home shows its country flag in the background. The flag changes with the country and disappears on disconnect.
+
+**v1.02-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- В разделе подписок можно выбрать ссылки, JSON или YAML. В автоматическом режиме клиент запрашивает другой формат при ошибке разбора или HTTP 406.
+- Добавлен импорт ссылок Hysteria2, JSON Xray и sing-box, простых списков Clash YAML.
+- Перед включением системного прокси клиент проверяет HTTPS через выбранный сервер.
+- В TUN клиент ждёт обновления списка интерфейсов для правил по процессам. В списке приложений можно добавить запущенные дочерние процессы.
+- Импорт WireGuard принимает повторяющиеся Address и AllowedIPs, а также PresharedKey. Удалена регистрация через недокументированный API Cloudflare.
+- История изменений открывается при первом показе окна новой версии и по нажатию на номер версии.
+- Добавлен импорт клиентских ключей AmneziaWG и WireGuard из vpn:// и файлов .vpn, .json и .conf. Серверы доступны на главной, в общем списке и в трее.
+- Клиент распознаёт отказ провайдера в Base64 и прекращает повторные запросы.
+- В TUN правила EXE теперь учитывают разный регистр букв в имени и пути. Полный путь ограничивает правило указанной папкой.
+
+### English
+
+- Subscriptions now offer links, JSON and YAML. Auto mode retries another format after a parse error or HTTP 406.
+- Added Hysteria2 links, Xray and sing-box JSON, and simple Clash YAML lists.
+- The client checks HTTPS through the selected server before enabling the system proxy.
+- TUN waits for the interface list to refresh when using process rules. The app picker can include running child processes.
+- WireGuard imports now accept repeated Address and AllowedIPs entries and PresharedKey. Removed registration through an undocumented Cloudflare API.
+- The changelog opens on the first visible launch of each version and when you click the version number.
+- Import AmneziaWG and WireGuard client keys from vpn:// links and .vpn, .json or .conf files. Select servers on Home, in Servers or from the tray.
+- The client stops retrying when it detects a Base64-encoded provider refusal.
+- TUN matches executable names and paths case-insensitively. Full paths still restrict the rule to the specified folder.
+
+**v1.01-beta — 22.12.2026**
+
+### Русский
+
+- Добавлены автоматическая и ручная проверка обновлений через GitHub для обеих версий.
+- Клиент проверяет подпись пакета и пытается восстановить файлы при сбое замены.
+- Номер версии виден в боковой панели и настройках.
+
+### English
+
+- Added automatic and manual GitHub update checks for both editions.
+- The client verifies package signatures and attempts rollback if replacement fails.
+- The sidebar and Settings show the version.
+
+**v0.3.1-beta.1 — 21.12.2026**
+
+### Русский
+
+- Первая бета для Windows x64 вышла в виде установщика и архива Portable.
+- Добавлены подписки, выбор сервера, профили WARP и маршрутизация приложений через TUN.
+
+### English
+
+- Released the first Windows x64 beta as an installer and a portable archive.
+- Added subscriptions, server selection, WARP profiles and per-app routing in TUN mode.

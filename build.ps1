@@ -1,4 +1,4 @@
-param([string]$Test = '', [switch]$Package, [switch]$Dev, [ValidateSet("dev","minimal","warp","warp2","warp3","smooth","silk","installer","portable")][string]$DevFolder = "dev")
+param([string]$Test = '', [switch]$Package, [switch]$Dev, [ValidateSet("dev","minimal","warp","warp2","warp3","smooth","silk","neutral","installer","portable")][string]$DevFolder = "dev")
 $ErrorActionPreference='Stop'
 if (($Dev -and $Package) -or ($Test -and ($Dev -or $Package))) {throw 'Choose exactly one build target'}
 Set-Location $PSScriptRoot
@@ -29,7 +29,21 @@ $flags = @('/resource:Vendor\Flowseal-2.0.0.zip,Flow.zip','/resource:Vendor\LICE
     "/lib:$framework\WPF",'/r:PresentationCore.dll','/r:PresentationFramework.dll','/r:WindowsBase.dll','/r:System.Xaml.dll',
     '/r:System.Web.Extensions.dll','/r:System.Security.dll','/r:System.ServiceProcess.dll','/r:System.Net.Http.dll','/r:System.Runtime.Serialization.dll',
     '/resource:UI\Theme.xaml,Theme.xaml','/resource:UI\Strings.txt,Strings.txt','/resource:Honey.ico,Honey.ico','/resource:UI\Honey.Light.ico,Honey.Light.ico','/r:System.IO.Compression.dll','/resource:UI\Countries.txt,Countries.txt','/resource:UI\Flags.zip,Flags.zip')
-$flags += @('/resource:packaging\update.pub,UpdateKey')
+$flags += @('/resource:packaging\update.pub,UpdateKey','/resource:history.json,history.json')
+# Package only the two artwork regions from the supplied UI sheet.
+Add-Type -AssemblyName System.Drawing
+$sheet=[Drawing.Bitmap]::new((Resolve-Path UI/RussiaTemplate.png).Path)
+try {
+    foreach($theme in 'Light','Dark'){
+        $y=if($theme -eq 'Light'){187}else{917}
+        $region=[Drawing.Rectangle]::new(527,$y,193,172)
+        $sprite=$sheet.Clone($region,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        $name="Russia.$theme.png"
+        try {$sprite.Save((Join-Path $PSScriptRoot "build\$name"),[Drawing.Imaging.ImageFormat]::Png)}
+        finally {$sprite.Dispose()}
+        $flags+="/resource:build\$name,$name"
+    }
+} finally {$sheet.Dispose()}
 $sources = @(Get-ChildItem *.cs,UI\*.cs,Views\*.cs -File | ForEach-Object { $_.FullName })
 if ($Test) {
     if ($Test -notmatch '^\w+$') { throw 'Invalid test name' }

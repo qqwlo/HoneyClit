@@ -10,14 +10,14 @@ using System.Windows.Threading;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:AssemblyTitle("Honey Clit")]
 [assembly:AssemblyProduct("Honey Clit")]
-[assembly:AssemblyVersion("1.1.0.0")]
-[assembly:AssemblyFileVersion("1.1.0.0")]
-[assembly:AssemblyInformationalVersion("1.01-beta")]
+[assembly:AssemblyVersion("1.13.0.0")]
+[assembly:AssemblyFileVersion("1.13.0.0")]
+[assembly:AssemblyInformationalVersion("1.13-beta")]
 
 static class App
 {
     internal const string Product="Honey Clit";
-    internal const string Version="1.01-beta";
+    internal const string Version="1.13-beta";
     internal static string DisplayVersion {get{return Version.Replace("-beta"," (beta)");}}
     internal static readonly string Executable=Assembly.GetExecutingAssembly().Location;
     const string LockName=@"Local\HoneyClit.Instance";
@@ -30,7 +30,7 @@ static class App
         using(var gate=new Mutex(false,LockName))
         {
             try{if(!gate.WaitOne(3500))return;}catch(AbandonedMutexException){}
-            try{ProxyBackup.Restore();}catch{}
+            try{FlowService.ResumeAfterTun();ProxyBackup.Restore();}catch{}
             finally{gate.ReleaseMutex();}
         }
     }
@@ -65,6 +65,7 @@ static class App
 #if PORTABLE
                 Store.CheckPortable();
 #endif
+                FlowService.ResumeAfterTun();
                 ProxyBackup.Restore();
                 if(Updates.Apply()){restart=true;return;}
                 var profile=Store.Read<State>();

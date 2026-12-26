@@ -70,6 +70,26 @@ partial class Shell
         catch(Exception){if(Online&&!closing)Notify(T("operationError"),true);}
     }
 
+    static bool UsesQuic(Node n){return (string)n.Config["type"]=="hysteria2";}
+    async Task ProbeProtocol(Node n,CancellationToken cancel,Engine pool=null,int index=0)
+    {
+        if(!UsesQuic(n)){await n.Probe(s.Timeout,cancel);return;}
+        bool active=n==current&&Online;
+        Engine temp=null;
+        try{
+            if(!active&&pool==null){
+                temp=pool=new Engine();
+                await pool.StartCandidates(new[]{n},s.Timeout,cancel);
+            }
+            var timer=Stopwatch.StartNew();
+            bool? ok=await CheckPath(active?engine:pool,active?"via":"candidate"+index,cancel);
+            cancel.ThrowIfCancellationRequested();
+            n.RecordDelay(ok==true?Math.Max(1,(int)timer.ElapsedMilliseconds):0);
+        }catch(OperationCanceledException){throw;}
+        catch{n.RecordDelay(0);}
+        finally{if(temp!=null)temp.Stop();}
+    }
+
     async Task ProbeAll(CancellationToken token,string group=null)
     {
         if(Testing||s.Nodes.Count==0)return;
@@ -77,22 +97,34 @@ partial class Shell
         var cancel=probe.Token;
         var list=s.Nodes.Where(n=>!n.IsWarp&&(group==null||n.InGroup(group))&&(Busy?s.Eligible(n):s.Visible(n))).ToArray();count=list.Length;completed=0;
         RefreshPage();
+        Engine pool=null;
         try{
+            var quic=list.Where(UsesQuic).ToArray();
+            if(quic.Length>0){
+                pool=new Engine();
+                await pool.StartCandidates(quic,s.Timeout,cancel);
+            }
             int next=0;
             Func<Task> worker=async()=>{
                 while(next<list.Length){
                     cancel.ThrowIfCancellationRequested();
                     var n=list[next++];
-                    await n.Probe(s.Timeout,cancel);
+                    await ProbeProtocol(n,cancel,pool,UsesQuic(n)?Array.IndexOf(quic,n):0);
                     completed++;
                     if(closing)return;
                     if(page==Servers)UpdateProbe(n);
-                    if(page==Home)RenderMetrics(false);
+                    if(page==Home&&!Motion.Suspended&&phase=="autoChecking"){
+                        homeSummary.Text=TestProgressText;
+                        homeSummary.ToolTip=homeSummary.Text;
+                    }
                 }
             };
             await Task.WhenAll(Enumerable.Range(0,Math.Min(count,s.Parallel)).Select(i=>worker()));
             if(!Busy&&!closing)Notify(T("testDone",completed,list.Count(n=>n.Last>0)));
-        }finally{
+        }catch(OperationCanceledException){throw;}
+        catch{if(!closing)Notify(T("badStart"),true);}
+        finally{
+            if(pool!=null)pool.Stop();
             probe.Dispose();probe=null;
             if(!closing){Save();RefreshPage();}
         }
@@ -110,7 +142,7 @@ partial class Shell
             if(n.IsWarp){
                 if(n!=current||!Online){Notify(T("warpCheck"));return;}
                 await engine.MeasureWarp(n,probe.Token);linkFailed=n.Last==0;
-            }else await n.Probe(s.Timeout,probe.Token);
+            }else await ProbeProtocol(n,probe.Token);
             if(!closing){completed=1;Save();}
         }catch(OperationCanceledException){}
         finally{probe.Dispose();probe=null;if(!closing)RefreshPage();}
@@ -122,7 +154,20 @@ partial class Shell
         if(Testing){probe.Cancel();return;}
         try{await ProbeAll(lifetime.Token);}catch(OperationCanceledException){}
     }
-    Node Best(){return Ranked().FirstOrDefault();}
+    async Task<Node[]> StartupCandidates(CancellationToken token)
+    {
+        var started=DateTime.UtcNow;
+        using(var scan=CancellationTokenSource.CreateLinkedTokenSource(token)){
+            scan.CancelAfter(6000);
+            try{await ProbeAll(scan.Token);}
+            catch(OperationCanceledException){token.ThrowIfCancellationRequested();}
+        }
+        token.ThrowIfCancellationRequested();
+        var now=DateTime.UtcNow;
+        foreach(var key in rejected.Keys.Where(k=>rejected[k]<=now).ToArray())rejected.Remove(key);
+        return Ranked().Where(n=>n.TestedUtc>=started)
+            .OrderBy(n=>rejected.ContainsKey(n.Key)).GroupBy(n=>n.Key).Select(g=>g.First()).ToArray();
+    }
     void SetLteFilter(bool enabled)
     {
         if(Busy)return;
@@ -156,9 +201,13 @@ partial class Shell
     async void Change(State desired,Node node,bool reselect)
     {
         if(Busy||closing)return;
-        if(desired.Mode!=3&&desired.Policy!=0&&desired.Mode!=2&&RouteRule.Parse(desired.Rules).Any(r=>r.IsProgram)){
-            Notify(T("badMode"),true);return;
-        }
+        try{
+            if(desired.Mode!=3&&desired.Policy!=0){
+                var rules=RouteRule.Parse(desired.Rules);
+                if(desired.Policy==1&&rules.Count==0){Notify(T("routeEmpty"),true);return;}
+                if(desired.Mode!=2&&rules.Any(r=>r.IsProgram)){Notify(T("badMode"),true);return;}
+            }
+        }catch(FormatException){Notify(T("ruleError"),true);return;}
         if(!Online){
             CancelRetry();interrupted=false;Commit(desired,node);Save();RefreshPage();return;
         }
@@ -184,7 +233,7 @@ partial class Shell
     async Task StartSession(State desired,Node node,bool reselect,bool recovering=false,bool automatic=false)
     {
         if(Busy||closing)return;
-        if(Testing||updating||flowTesting){Notify(T("busy"),true);return;}
+        if(Testing||updating||serviceBusy||flowTesting){Notify(T("busy"),true);return;}
         if(desired.Mode!=3&&node==null&&!recovering){Notify(T("serverEmpty"),true);return;}
         CancelRetry();
         operation=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
@@ -193,6 +242,7 @@ partial class Shell
         bool rollback=false,failed=false,retry=false;
         bool leavingWarp=previousNode!=null&&previousNode.IsWarp&&node!=null&&!node.IsWarp&&desired.Mode!=3&&!desired.Auto;
         var requested=node;
+        Node[] candidates=null;
         string errorKey=node!=null&&node.IsWarp?"warpFailed":"badStart";
         try{
             phase="connecting";RefreshPage();
@@ -203,8 +253,10 @@ partial class Shell
             }else{
                 if(!recovering){
                     if(reselect&&desired.Auto||automatic&&(!s.Nodes.Contains(node)||!s.Eligible(node))){
-                        phase="autoChecking";await ProbeAll(token);node=Best();
-                    }else if(!leavingWarp){
+                        phase="autoChecking";
+                        candidates=await StartupCandidates(token);
+                        node=candidates.FirstOrDefault();
+                    }else if(!leavingWarp&&!UsesQuic(node)){
                         await node.Probe(s.Timeout,token);
                         if(node.Last==0)node=null;
                     }
@@ -236,29 +288,39 @@ partial class Shell
                 phase="switching";RefreshPage();await ReadStats();
                 token.ThrowIfCancellationRequested();
                 StopSession();rollback=true;
-                if(leavingWarp){
+                if(leavingWarp&&!UsesQuic(node)){
                     await node.Probe(s.Timeout,token);
                     if(node.Last==0){errorKey="tcpFailed";throw new InvalidOperationException();}
                 }
             }
-            if(desired.Mode==1&&!isolated&&(watcher==null||watcher.HasExited))
+            if((desired.Mode==1||desired.Mode==2)&&!isolated&&(watcher==null||watcher.HasExited))
                 watcher=Process.Start(App.Executable,"--watch "+Process.GetCurrentProcess().Id);
-            await LaunchSession(desired,node,token);
-            if(leavingWarp&&!recovering&&await CheckPath(engine,"via",token)!=true){
-                errorKey="noConnectivity";throw new InvalidOperationException();
+            phase="connecting";RefreshPage();
+            bool retryPath=false;
+            try{await LaunchSession(desired,node,token);}
+            catch(System.IO.IOException e){
+                if(e.Message!="pathUnavailable"||candidates==null||candidates.Length<2||recovering)throw;
+                StopSession();
+                retryPath=true;
             }
-            if(recovering){
-                if(await CheckPath(engine,"via",token)!=true){
-                    rejected[node.Key]=DateTime.UtcNow.AddSeconds(90);StopSession();throw new InvalidOperationException();
-                }
-                Notify(T("recovered"));
+            if(retryPath){
+                token.ThrowIfCancellationRequested();
+                node=await VerifyCandidates(candidates.Skip(1).Take(3).ToArray(),token,false);
+                token.ThrowIfCancellationRequested();
+                if(node==null)throw new System.IO.IOException("pathUnavailable");
+                phase="connecting";RefreshPage();
+                await LaunchSession(desired,node,token);
             }
+            if(engine.FlowPaused)Notify(T("tunPauseError"),true);
+            else if(recovering)Notify(T("recovered"));
             token.ThrowIfCancellationRequested();
             Commit(desired,node);rollback=false;
             nextRecovery=DateTime.MinValue;
         }catch(OperationCanceledException){
             if(!Online||running==desired)StopSession();
         }catch(Exception error){
+            if(error.Message=="pathUnavailable")errorKey="noConnectivity";
+            if(error.Message=="tunAdmin"||error.Message=="tunConflict"||error.Message=="flowResume")errorKey=error.Message;
             if(node!=null&&node.IsWarp){
                 switch(error.Message){
                     case "send":errorKey="warpSend";break;
@@ -297,7 +359,19 @@ partial class Shell
         if(isolated&&cfg.Mode!=0&&cfg.Mode!=3)throw new InvalidOperationException();
         await engine.Start(cfg,node,()=>{if(!closing)Dispatcher.BeginInvoke(new Action(Lost));},cancel);
         cancel.ThrowIfCancellationRequested();
+        if(cfg.Mode==3||!node.IsWarp){
+            var watch=Stopwatch.StartNew();
+            var verified=await CheckPath(engine,"via",cancel);
+            if(node!=null&&UsesQuic(node))node.RecordDelay(verified==true?Math.Max(1,(int)watch.ElapsedMilliseconds):0);
+            cancel.ThrowIfCancellationRequested();
+            if(verified!=true&&!(isolated&&verified==null)){
+                if(node!=null)rejected[node.Key]=DateTime.UtcNow.AddSeconds(90);
+                throw new System.IO.IOException("pathUnavailable");
+            }
+        }
         if(!engine.Live)throw new InvalidOperationException();
+        if(cfg.Mode==1)engine.EnableSystemProxy(cfg.Port);
+        if(node!=null)rejected.Remove(node.Key);
         running=cfg;current=node;failures=0;linkFailed=interrupted=false;
         samples.Add(new TrafficPoint{Time=0});
         clock.Restart();health.Interval=TimeSpan.FromSeconds(s.Check);health.Start();
@@ -312,7 +386,7 @@ partial class Shell
     {
         pulse.Stop();health.Stop();
         running=null;current=null;linkFailed=false;clock.Reset();samples.Clear();down=up=stamp=0;rx=tx=0;
-        try{engine.Stop();}catch{Notify(T("restoreError"),true);}
+        try{engine.Stop();}catch(Exception e){Notify(T(e.Message=="flowResume"?"flowResume":"restoreError"),true);}
     }
     void StopWork()
     {

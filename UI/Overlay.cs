@@ -50,7 +50,7 @@ partial class Shell
 #endif
         if(closing||toast==null)return;
         HideToast();
-        toast.Child=After(Icons.Make(error?"warning":"checkCircle",20,error?"Danger":"Good"),
+        toast.Child=After(Icons.Make(error?"warning":"checkCircle",20,error?"Danger":"Muted"),
             Between(Txt(message,13.5,"Text",true,true),IconBtn("close",T("close"),()=>HideToast(),28,15)));
         AutomationProperties.SetName(toast,message);
         ShowIf(toast,true);Motion.Enter(toast,0,12);
@@ -85,6 +85,10 @@ partial class Shell
     void Dismiss(bool restore=true)
     {
         if(!dialogOpen)return;
+        if(restore&&historyBlur!=null&&Motion.Enabled){
+            FadeHistory();
+            return;
+        }
         dialogOpen=false;
         var action=dialogDismiss;dialogDismiss=null;
         ShowIf(overlay,false);dialog.Child=null;
@@ -92,6 +96,7 @@ partial class Shell
         KeyboardNavigation.SetTabNavigation(workspace,KeyboardNavigationMode.Continue);
         if(restore&&focusBefore!=null){Keyboard.Focus(focusBefore);focusBefore=null;}
         if(action!=null)action();
+        if(historyPending&&restore)Dispatcher.BeginInvoke(new Action(ShowPendingHistory));
     }
 
     FrameworkElement Actions(Button accept)
@@ -120,7 +125,7 @@ partial class Shell
     }
 
     Button Option(string titleText,string icon,Action click,string subtitle=null,bool active=false,bool danger=false,
-                  string tag=null,string tone="Good")
+                  string tag=null,string tone="Muted")
     {
         var caption=Txt(titleText,14,danger?"Danger":"Text",true);
         FrameworkElement header=tag==null?(FrameworkElement)caption:Between(caption,Badge(tag,tone,tone+"Tint"),8);

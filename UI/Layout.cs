@@ -63,7 +63,7 @@ partial class Shell
     }
     static TextBlock Txt(string text,double size=14,string token="Text",bool strong=false,bool wrap=false)
     {
-        var t=new TextBlock{Text=text,FontSize=size,FontWeight=strong?FontWeights.Bold:FontWeights.Normal,
+        var t=new TextBlock{Text=text,FontSize=size,FontWeight=strong?(size>=20?FontWeights.Bold:FontWeights.SemiBold):FontWeights.Normal,
             VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis,
             TextWrapping=wrap?TextWrapping.Wrap:TextWrapping.NoWrap,FontFamily=size>=20?Design.Display:Design.Face};
         if(token!=null)t.Foreground=Ink(token);
@@ -138,9 +138,10 @@ partial class Shell
         if(icon!=null)
         {
             var glyph=At(grid,Gap(Icons.Make(icon,17,"Muted"),12));
+            glyph.IsHitTestVisible=false;
             glyph.HorizontalAlignment=HorizontalAlignment.Left;
         }
-        var text=At(grid,Gap(Txt(hint,13.5,"Hint",false,box.AcceptsReturn),icon==null?15:39,0,8));
+        var text=At(grid,Gap(Txt(hint,box.FontSize,"Hint",false,box.AcceptsReturn),icon==null?15:38,0,8));
         text.IsHitTestVisible=false;
         if(box.AcceptsReturn){text.VerticalAlignment=VerticalAlignment.Top;text.Margin=new Thickness(15,12,12,0);}
         ShowIf(text,box.Text.Length==0);
@@ -185,6 +186,7 @@ partial class Shell
             int k=i;
             var b=Btn(labels[k],()=>{select(k);change(k);},icons==null?null:icons[k],"Flat");
             b.Height=33;b.FontSize=13;b.BorderThickness=new Thickness(1);
+            if(equal)b.Padding=Pad(3,0);
             layout.ColumnDefinitions.Add(new ColumnDefinition{Width=equal?Len(-1):Len(0)});
             At(layout,b,k);buttons.Add(b);
         }

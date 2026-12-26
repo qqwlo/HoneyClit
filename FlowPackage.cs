@@ -90,6 +90,10 @@ sealed class FlowPackage
         }
     }
 
+    // Exclude the local side of Honey Clit's TUN on both packet directions.
+    // The physical interface can change without reinstalling the service.
+    // WinDivert does not accept negation of grouped expressions.
+    internal const string TunFilter=@"--wf-raw-filter=""(ip and ip.SrcAddr != 172.25.0.1 and ip.DstAddr != 172.25.0.1) or (ipv6 and ipv6.SrcAddr != fdfe:1234::1 and ipv6.DstAddr != fdfe:1234::1)""";
     public string Arguments(FlowOptions options)
     {
         options.Validate(this);
@@ -102,7 +106,7 @@ sealed class FlowPackage
             .Replace("%YoutubeWSOptions%",ws).Replace("%YoutubeWSProfile%",rule);
         if(value.Contains("%")||value.IndexOfAny(new[]{'\r','\n','|','&','^','>','<'})>=0||value.Length>14500)
             throw new InvalidDataException();
-        return "--chdir "+value;
+        return "--chdir "+TunFilter+" "+value;
     }
 
     public static string Exe(string root){return Path.Combine(root,"bin","winws2.exe");}

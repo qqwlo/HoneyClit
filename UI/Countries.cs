@@ -15,12 +15,17 @@ static class Countries
 {
     static readonly Dictionary<string,string[]> Names=new Dictionary<string,string[]>();
     static readonly Dictionary<string,string> Aliases=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-    static readonly Dictionary<string,BitmapSource> Images=new Dictionary<string,BitmapSource>();
+    // The archive is an embedded resource. Index it once and decode only visible flags.
+    static readonly Lazy<ZipArchive> Flags=new Lazy<ZipArchive>(()=>
+        new ZipArchive(typeof(Countries).Assembly.GetManifestResourceStream("Flags.zip"),ZipArchiveMode.Read));
+    static readonly Dictionary<string,ImageBrush> Images=new Dictionary<string,ImageBrush>();
+    static readonly SolidColorBrush Rim=new SolidColorBrush(Color.FromArgb(48,0,0,0));
     static readonly Regex WordsInName=new Regex(@"[\p{L}]+");
     static readonly Regex TaggedCode=new Regex(@"(?:^|[\s\[\(\-·|/])([A-Z]{2})(?=$|[\s\]\)\-\d·|/])");
     static readonly Regex Flag=new Regex(@"(\uD83C[\uDDE6-\uDDFF]){2}");
     static Countries()
     {
+        Rim.Freeze();
         using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("Countries.txt"),Encoding.UTF8)){
             string line;
             while((line=reader.ReadLine())!=null){
@@ -69,24 +74,31 @@ static class Countries
         return n.CachedCountry;}
     public static string Name(string code){return Names.ContainsKey(code)?Names[code][Words.Russian?1:2]:"";}
     public static string Search(string code){return Names.ContainsKey(code)?string.Join(" ",Names[code]):"";}
+    internal static ImageBrush FlagBrush(string code)
+    {
+        if(string.IsNullOrEmpty(code)||!Names.ContainsKey(code))return null;
+        ImageBrush brush;
+        if(Images.TryGetValue(code,out brush))return brush;
+        var entry=Flags.Value.GetEntry(code.ToLowerInvariant()+".png");
+        if(entry==null)return null;
+        using(var stream=entry.Open())
+        using(var bytes=new MemoryStream((int)entry.Length)){
+            stream.CopyTo(bytes,4096);bytes.Position=0;
+            var image=new BitmapImage();
+            image.BeginInit();image.StreamSource=bytes;image.CacheOption=BitmapCacheOption.OnLoad;image.EndInit();
+            image.Freeze();
+            brush=new ImageBrush(image){Stretch=Stretch.Fill};
+            brush.Freeze();
+            return Images[code]=brush;
+        }
+    }
     public static FrameworkElement FlagImage(string code,double width)
     {
-        if(!Names.ContainsKey(code))return Icons.Make("globe",width*.8,"Muted");
-        BitmapSource bitmap;
-        if(!Images.TryGetValue(code,out bitmap)){
-            using(var zip=new ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("Flags.zip"),ZipArchiveMode.Read))
-            using(var stream=zip.GetEntry(code.ToLowerInvariant()+".png").Open()){
-                using(var bytes=new MemoryStream()){
-                    stream.CopyTo(bytes);bytes.Position=0;
-                    var image=new BitmapImage();
-                    image.BeginInit();image.StreamSource=bytes;image.CacheOption=BitmapCacheOption.OnLoad;image.EndInit();
-                    image.Freeze();bitmap=image;
-                }
-                Images[code]=bitmap;
-            }
-        }
+        var brush=FlagBrush(code);
+        if(brush==null)return Icons.Make("globe",width*.8,"Muted");
         var b=new Border{Width=width,Height=Math.Round(width*.68),CornerRadius=new CornerRadius(width*.13),
-            Background=new ImageBrush(bitmap){Stretch=Stretch.Fill},VerticalAlignment=VerticalAlignment.Center,ToolTip=Name(code)};
+            BorderThickness=new Thickness(Design.Dark?0:.65),BorderBrush=Rim,
+            Background=brush,VerticalAlignment=VerticalAlignment.Center,ToolTip=Name(code)};
         System.Windows.Automation.AutomationProperties.SetName(b,Name(code));
         RenderOptions.SetBitmapScalingMode(b,BitmapScalingMode.HighQuality);
         return b;

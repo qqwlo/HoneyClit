@@ -10,14 +10,18 @@ using Forms=System.Windows.Forms;
 partial class Shell
 {
     Window trayPanel;
-    static readonly Brush trayInk=TrayColor("#F0F5F3"),trayMuted=TrayColor("#A4B1AD"),
-        trayGreen=TrayColor("#89E3BD"),trayOrange=TrayColor("#FFB16A"),trayRed=TrayColor("#FF969B"),
-        trayLine=TrayColor("#343A39"),trayHover=TrayColor("#27312E");
-    static Brush TrayColor(string value){
-        var b=new SolidColorBrush(Design.ColorOf(value));b.Freeze();return b;
+    static readonly Brush trayInk=Design.TrayBrush("Text"),trayMuted=Design.TrayBrush("Muted"),
+        trayGreen=Design.TrayBrush("Good"),trayOrange=Design.TrayBrush("Orange"),trayRed=Design.TrayBrush("Danger"),
+        trayLine=Design.TrayBrush("Line"),trayHover=Design.TrayBrush("UpTint");
+    void CloseTrayPanel(){
+        var host=trayPanel;
+        if(host==null)return;
+        // Close can synchronously raise Deactivated before Closed.
+        trayPanel=null;
+        host.Close();
     }
-    void CloseTrayPanel(){if(trayPanel!=null)trayPanel.Close();}
     void ShowTrayPanel(){
+        if(closing||Dispatcher.HasShutdownStarted)return;
         if(trayPanel!=null){CloseTrayPanel();return;}
         var point=Forms.Cursor.Position;
         var area=Forms.Screen.FromPoint(point).WorkingArea;
@@ -25,10 +29,15 @@ partial class Shell
             ShowActivated=!isolated,ShowInTaskbar=false,Topmost=true,AllowsTransparency=true,Background=Brushes.Transparent,
             SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.Manual,
             FontFamily=Design.Face,UseLayoutRounding=true,Title=App.Product};
-        host.Deactivated+=(o,e)=>{if(trayPanel==host)host.Close();};
-        host.Closed+=(o,e)=>{if(trayPanel==host)trayPanel=null;};
+        host.Closing+=(o,e)=>{if(trayPanel==host)trayPanel=null;};
+        host.Deactivated+=(o,e)=>{
+            if(trayPanel!=host||Dispatcher.HasShutdownStarted)return;
+            Dispatcher.BeginInvoke(new Action(()=>{
+                if(trayPanel==host&&!host.IsActive)CloseTrayPanel();
+            }));
+        };
         host.PreviewKeyDown+=(o,e)=>{
-            if(e.Key==Key.Escape){e.Handled=true;host.Close();}
+            if(e.Key==Key.Escape){e.Handled=true;if(trayPanel==host)CloseTrayPanel();}
             else if((e.Key==Key.Down||e.Key==Key.Up)&&!(Keyboard.FocusedElement is ListBoxItem)){
                 e.Handled=true;
                 var focused=Keyboard.FocusedElement as UIElement;
@@ -37,6 +46,7 @@ partial class Shell
         };
         var source=HwndSource.FromHwnd(new WindowInteropHelper(host).EnsureHandle());
         Action position=()=>{
+            if(trayPanel!=host||source==null||source.IsDisposed||source.CompositionTarget==null)return;
             if(isolated){host.Left=-8000;host.Top=80;return;}
             var transform=source.CompositionTarget.TransformFromDevice;
             var anchor=transform.Transform(new Point(point.X,point.Y));
@@ -48,14 +58,15 @@ partial class Shell
         };
         host.SizeChanged+=(o,e)=>position();
         host.Content=TrayContent(0);
-        position();host.Show();if(isolated)return;
+        position();host.Show();if(isolated||trayPanel!=host)return;
         host.Activate();
-        host.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        if(trayPanel==host)host.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }
     void TrayPage(int id){
-        if(trayPanel==null)return;
-        trayPanel.Content=TrayContent(id);
-        if(!isolated)trayPanel.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        var host=trayPanel;
+        if(host==null)return;
+        host.Content=TrayContent(id);
+        if(!isolated&&trayPanel==host)host.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
     }
     void TrayOpen(int target){CloseTrayPanel();Reveal();Navigate(target);}
     async void TrayConnect(Node node){
@@ -103,12 +114,12 @@ partial class Shell
                 CloseTrayPanel();
                 if(!Online&&!Busy&&!RetryPending&&s.Active==null&&s.Mode!=3)Reveal();
                 ToggleRequest();
-            },trayGreen,Online&&selected!=null?Latency(selected):null);
-            action.Background=TrayColor("#19352B");action.IsEnabled=!Busy||CanCancel;
+            },trayInk,Online&&selected!=null?Latency(selected):null);
+            action.Background=Design.TrayBrush("Line");action.IsEnabled=!Busy||CanCancel;
             list.Children.Add(action);
             list.Children.Add(TrayRule());
             list.Children.Add(TrayRow("servers",T("servers"),()=>TrayPage(1),null,null,true));
-            list.Children.Add(TrayRow("warp",T("warp"),()=>TrayPage(2),trayOrange,Online&&current!=null&&current.IsWarp?"●":null,true));
+            list.Children.Add(TrayRow("warp",T("warp"),()=>TrayPage(2),trayInk,Online&&current!=null&&current.IsWarp?"●":null,true));
             list.Children.Add(TrayRow("routes",T("mode"),()=>TrayPage(3),null,T("mode"+s.Mode),true));
             list.Children.Add(TrayRow("subscriptions",T("profile"),()=>TrayPage(4),null,T("policy"+s.Policy),true));
             list.Children.Add(TrayRule());
@@ -123,11 +134,11 @@ partial class Shell
                 var nodes=s.Nodes.Where(n=>n.IsWarp==(id==2)&&s.Visible(n)).OrderByDescending(n=>n==selected).ThenByDescending(n=>n.Star).ToList();
                 var items=new ItemList<Node>(n=>{
                     var row=After(Icons.Make(n==selected?"check":n.Star?"star":n.IsWarp?"warp":"servers",16),
-                        Between(TrayText(DisplayTitle(n),n==selected?trayGreen:trayInk,13,true),TrayText(Latency(n),trayMuted,12)),10);
-                    row.Height=36;row.SetValue(TextBlock.ForegroundProperty,n==selected?trayGreen:trayMuted);
+                        Between(TrayText(DisplayTitle(n),n==selected&&Online?trayGreen:trayInk,13,true),TrayText(Latency(n),trayMuted,12)),10);
+                    row.Height=36;row.SetValue(TextBlock.ForegroundProperty,n==selected&&Online?trayGreen:trayMuted);
                     return Gap(row,10,0,10);
                 },T(id==1?"servers":"warp"));
-                items.Resources["Hover"]=trayHover;items.Resources["Tint"]=TrayColor("#234437");
+                items.Resources["Hover"]=trayHover;items.Resources["Tint"]=Design.TrayBrush("Divider");
                 items.Activate=TrayConnect;
                 items.Padding=new Thickness(0);items.Height=Math.Min(7,nodes.Count)*38+4;
                 items.ItemsSource=nodes;items.IsEnabled=!Busy&&!registering;
@@ -140,16 +151,16 @@ partial class Shell
                         CloseTrayPanel();
                         if(id==3)ChangeMode(k);
                         else{var d=Snapshot();d.Policy=k;Change(d,s.Active,false);}
-                    },active?trayGreen:null);
+                    },active?trayInk:null);
                     item.IsEnabled=!Busy;list.Children.Add(item);
                 }
             }
             list.Children.Add(TrayRule());
-            list.Children.Add(TrayRow("external",T("open")+" · "+T(Sections[target]),()=>TrayOpen(target),trayGreen));
+            list.Children.Add(TrayRow("external",T("open")+" · "+T(Sections[target]),()=>TrayOpen(target),trayInk));
         }
         int order=0;
         foreach(var b in list.Children.OfType<Button>())Motion.RevealItem(b,order++,true);
-        var panel=new Border{Width=316,Background=Design.Shade("#1C2120","#101312",.18),BorderBrush=trayLine,
+        var panel=new Border{Width=316,Background=Design.TraySurface,BorderBrush=trayLine,
             BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(18),Padding=new Thickness(10),Child=list};
         panel.Resources["Hover"]=trayHover;
         KeyboardNavigation.SetTabNavigation(panel,KeyboardNavigationMode.Cycle);

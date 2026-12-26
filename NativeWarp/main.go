@@ -13,7 +13,7 @@ import (
 	s "github.com/sagernet/sing/protocol/socks/socks5"
 	"io"
 	"net"
-	"net/http"
+
 	"net/netip"
 	"os"
 	"strings"
@@ -22,8 +22,8 @@ import (
 )
 
 type command struct {
-	Action, Config, Password, Version string
-	Consent, IPv6, Generated          bool
+	Action, Config, Password string
+	Generated                bool
 }
 type response struct {
 	Error, Config, Host, IP string
@@ -46,17 +46,13 @@ func run(cmd command, enc *json.Encoder) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 22*time.Second)
 	defer cancel()
 	switch cmd.Action {
-	case "create":
-		if !cmd.Consent {
-			return invalid
+	case "import":
+		clear, err := clientConfig(cmd.Config)
+		if err != nil {
+			return err
 		}
-		client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-		var e error
-		cmd.Config, e = register(ctx, client, cmd.Version, cmd.IPv6)
-		if e != nil {
-			return e
-		}
-	case "import", "start":
+		cmd.Config = clear
+	case "start":
 	default:
 		return invalid
 	}
@@ -105,7 +101,8 @@ func run(cmd command, enc *json.Encoder) error {
 			}
 			return errors.New("handshake")
 		}
-		return errors.New("path")
+		// The peer authenticated but this particular destination is unavailable.
+		// Leave the final connectivity decision to the client HTTPS checks.
 	}
 	listener, e := net.Listen("tcp4", "127.0.0.1:0")
 	if e != nil {

@@ -31,7 +31,7 @@ partial class Engine
         public async Task<WarpReply> Run(object request,CancellationToken cancel){
             var file=Base+"HoneyWarp.exe";
             using(var guard=File.Open(file,FileMode.Open,FileAccess.Read,FileShare.Read)){
-                await Task.Run(()=>Verify("HoneyWarp.exe","EA45DAF59DF5A64B573E48F3F17A1DB2BBAEF039715DEBD76DF991858AE1B320"));
+                await Task.Run(()=>Verify("HoneyWarp.exe","C9D0CD852EDDEB4D76605E7F98B2C4817BCBEF7DCD5FB759D791C051DB43B55A"));
                 cancel.ThrowIfCancellationRequested();
                 Process=System.Diagnostics.Process.Start(new ProcessStartInfo(file){
                     WorkingDirectory=Base,CreateNoWindow=true,UseShellExecute=false,

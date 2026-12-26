@@ -8,6 +8,7 @@ using System.Windows.Media;
 partial class Shell
 {
     Border homeFlag,powerRing;
+    CountryBackdrop homeBackdrop;
     string powerTone;
     SolidColorBrush powerInk;
     TextBlock rxValue,txValue,pingValue,homeName,homeSummary;
@@ -36,7 +37,7 @@ partial class Shell
             var caption=T("mode"+i)+"  ·  "+T("modeUse"+i);
             panel.Children.Add(Option(caption,new[]{"monitor","globe","routes","right"}[i],
                 ()=>{Dismiss();ChangeMode(id);},T("modeGuide"+i,LocalAddress),s.Mode==i,false,
-                T("modeBadge"+i),new[]{"Blue","Good","Warning","Danger"}[i]));
+                T("modeBadge"+i),new[]{"Blue","Muted","Warning","Danger"}[i]));
             panel.Children.Add(Line(4));
         }
         panel.Children.Add(Gap(Detail(T("modeSafety")),10,6,10,4));
@@ -51,20 +52,18 @@ partial class Shell
         var hero=Cols(-1.63,1,-1);
         var heroFrame=new Border{Child=hero};
         At(body,Card(heroFrame,0,0));
-        var active=At(hero,Gap(Rows(0,-1,0),0,0,24));
+        var activeHost=At(hero,new Grid());
+        homeBackdrop=At(activeHost,new CountryBackdrop());
+        var active=At(activeHost,Gap(Rows(0,-1,0),0,0,24));
         At(hero,new Border{Background=Ink("Divider")},1);
         var options=At(hero,Gap(Rows(0,-1,1,-1),24,0,0,12),2);
         At(options,Heading(T("auto")));
         connectionChip=new ContentControl{Focusable=false};
         At(active,Between(Heading(T("activeServer")),connectionChip));
         powerTone=null;
-        powerInk=new SolidColorBrush(Ink("AccentInk").Color);
-        var power=new Grid();
-        At(power,Surface(null,0,60,"Surface","Line"));
-        powerRing=At(power,new Border{CornerRadius=new CornerRadius(60),BorderBrush=powerInk,
-            BorderThickness=new Thickness(1.3),Opacity=0,IsHitTestVisible=false});
-        At(power,new Border{CornerRadius=new CornerRadius(60),Background=powerInk,Opacity=.09,IsHitTestVisible=false});
-        At(power,Icons.Make("power",26));
+        powerInk=new SolidColorBrush(Ink("PowerIdle").Color);
+        var power=new PowerFace(powerInk);
+        powerRing=power.Ring;
         powerButton=ButtonBox(power,ToggleRequest,"Flat",T("connect"));
         powerButton.HorizontalContentAlignment=HorizontalAlignment.Stretch;powerButton.VerticalContentAlignment=VerticalAlignment.Stretch;
         powerButton.Tag="power";powerButton.Foreground=powerInk;
@@ -74,6 +73,11 @@ partial class Shell
         homeFlag=new Border();
         var identity=At(active,After(powerButton,V(homeName,Gap(After(homeFlag,homeSummary,7),0,5)),15),0,1);
         identity.VerticalAlignment=VerticalAlignment.Center;
+        identity.HorizontalAlignment=HorizontalAlignment.Left;
+        activeHost.SizeChanged+=(o,e)=>{
+            identity.MaxWidth=Math.Max(0,activeHost.ActualWidth*.72);
+            homeBackdrop.Width=Math.Min(activeHost.ActualWidth*.52,activeHost.ActualHeight*1.65);
+        };
         connectButton=Btn("",ToggleRequest,null,"Primary");connectButton.MinWidth=144;
         serverButton=Btn(T("pickServer")+"  ›",PickServer);serverButton.MinWidth=164;
         At(active,H(connectButton,Gap(serverButton,12)),0,2);
@@ -117,7 +121,7 @@ partial class Shell
         At(side,Card(routing,0,0));
         nextServiceQuery=DateTime.MinValue;
         serviceText=Txt("…",13,"Muted",true);
-        var status=ButtonBox(Between(After(Icons.Make("zapret",20,"Good"),Txt(T("zapret"),14,"Text",true)),serviceText),
+        var status=ButtonBox(Between(After(Icons.Make("zapret",20,"Muted"),Txt(T("zapret"),14,"Text",true)),serviceText),
             ()=>Navigate(Zapret),"Flat",T("zapret"));
         status.HorizontalContentAlignment=HorizontalAlignment.Stretch;status.Padding=new Thickness(0);
         At(side,Card(status,22,0),0,2);
@@ -134,6 +138,7 @@ partial class Shell
             side.RowDefinitions[1].Height=Len(tight?10:15);
             side.RowDefinitions[2].Height=Len(tight?48:62);
             heroFrame.Padding=Pad(narrow?15:24,tight?10:17);
+            homeBackdrop.Margin=new Thickness(0,-heroFrame.Padding.Top,0,-heroFrame.Padding.Bottom);
             options.Margin=new Thickness(narrow?14:24,0,0,tight?0:12);
             active.Margin=new Thickness(0,0,narrow?14:24,0);
             powerButton.Width=powerButton.Height=tight?48:66;
@@ -165,8 +170,10 @@ partial class Shell
         var inner=Cols(18,9,-1.17,6,-1);
         At(inner,MiniIcon(icon));At(inner,l,2);At(inner,value,4);
         var b=At(grid,ButtonBox(inner,action,"Flat",label),0,row);
-        b.HorizontalContentAlignment=HorizontalAlignment.Stretch;b.Padding=new Thickness(0);b.Height=double.NaN;
-        b.VerticalAlignment=VerticalAlignment.Stretch;
+        b.Tag="routeRow";b.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+        b.Padding=new Thickness(10,4,10,4);b.Margin=new Thickness(-5,5,-5,5);
+        b.Height=double.NaN;b.MinHeight=36;b.MaxHeight=62;
+        b.VerticalAlignment=VerticalAlignment.Center;
         l.ToolTip=label;
         return value;
     }
@@ -190,7 +197,7 @@ partial class Shell
         if(tone==powerTone)return;
         if(tone==null||powerTone==null)Motion.Fade(powerRing,powerRing.Opacity,tone==null?0:1,210);
         powerTone=tone;
-        var color=Ink(tone??"AccentInk").Color;
+        var color=Ink(tone??"PowerIdle").Color;
         Motion.Tint(powerInk,SolidColorBrush.ColorProperty,color);
 
     }
@@ -208,6 +215,7 @@ partial class Shell
         homeName.ToolTip=homeName.Text;
         var code=n==null||s.Auto&&!Online?null:Code(n);
         if((string)homeFlag.Tag!=code){homeFlag.Tag=code;homeFlag.Child=code==null?null:Countries.FlagImage(code,22);}
+        homeBackdrop.SetCountry(Online&&!Busy&&!RetryPending&&!direct&&!SignalMissing?code:null,s.FlagStyle);
         if((string)connectButton.Tag!=action){connectButton.Tag=action;Relabel(connectButton,action,"power");}
         serverButton.IsEnabled=!Busy;
         powerButton.IsEnabled=connectButton.IsEnabled=!Busy||CanCancel;
@@ -232,7 +240,7 @@ partial class Shell
             var status=await System.Threading.Tasks.Task.Run(()=>FlowService.Status());
             if(closing)return;
             bool on=status==System.ServiceProcess.ServiceControllerStatus.Running;
-            serviceText.Text=(on?"●  ":"")+T(status==null?"flowReady":on?"serviceOn":status==System.ServiceProcess.ServiceControllerStatus.Stopped?"serviceOff":"wait");
+            serviceText.Text=engine.FlowPaused?T("tunPaused"):(on?"●  ":"")+T(status==null?"flowReady":on?"serviceOn":status==System.ServiceProcess.ServiceControllerStatus.Stopped?"serviceOff":"wait");
             serviceText.Foreground=Ink(on?"Good":"Muted");
             nextServiceQuery=DateTime.UtcNow.AddSeconds(2);
         }finally{serviceQuery=false;}
@@ -252,17 +260,17 @@ partial class Shell
     }
     void RenderMetrics(bool animate)
     {
-        if(page!=Home||chart==null)return;
+        if(page!=Home||chart==null||Motion.Suspended)return;
         var n=DisplayNode;
         UpdatePowerIndicator();
         homeSummary.Text=phase=="autoChecking"&&Busy?TestProgressText:
             (n==null?s.Mode==3?LocalAddress:T("welcomeHint"):Region(n))+(Online?" · "+T("session")+" "+Words.Time(clock.Elapsed):"");
         homeSummary.ToolTip=homeSummary.Text;
-        if(s.Cumulative&&samples.Count>0){
-            var total=TrafficChart.WindowSamples(samples,s.GraphPeriod,true).Last();
+        var total=chart.Plot(samples,s.GraphPeriod,Online,animate,s.Cumulative);
+        if(s.Cumulative){
             rxValue.Text=Words.Size(total.Down);txValue.Text=Words.Size(total.Up);
         }else{
-            rxValue.Text=s.Cumulative?Words.Size(0):Rate(rx);txValue.Text=s.Cumulative?Words.Size(0):Rate(tx);
+            rxValue.Text=Rate(rx);txValue.Text=Rate(tx);
         }
         ShowIf((TextBlock)rxValue.Tag,!s.Cumulative);
         ShowIf((TextBlock)txValue.Tag,!s.Cumulative);
@@ -274,6 +282,5 @@ partial class Shell
         string label=T(s.Cumulative?"volume":"rate")+" · "+s.GraphPeriod+" "+T("sec")+" ▾";
         if((string)graphChoice.Tag!=label){graphChoice.Tag=label;Relabel(graphChoice,label);}
         graphStart.Text="−"+s.GraphPeriod+" "+T("sec");
-        if(!Motion.Suspended)chart.Plot(samples,s.GraphPeriod,Online,animate,s.Cumulative);
     }
 }

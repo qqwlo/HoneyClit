@@ -1,0 +1,182 @@
+[
+  {
+    "version": "1.13-beta",
+    "date": "",
+    "ru": [
+      "В разделе «Маршрутизация» режим подключения и правила теперь применяются вместе. Редактор показывает номер ошибочной строки и число приложений, доменов и подсетей.",
+      "В «Кастомизации» можно выбрать тему, цвет акцента, фон карточки сервера и компактное меню. Сброс оформления сохраняет правила и подписки.",
+      "График и счётчики используют общие данные. Клиент читает каталог флагов один раз за запуск.",
+      "При сбое HTTPS автовыбор проверяет до трёх запасных серверов. История изменений открывается по нажатию на номер версии."
+    ],
+    "en": [
+      "Routing now applies the connection mode and rules together. The editor shows the invalid line number and counts apps, domains and subnets.",
+      "Customization includes themes, accent colors, server card backgrounds and an icon-only sidebar. Resetting appearance keeps your rules and subscriptions.",
+      "The chart and counters share the same data. The client reads the flag archive index once per run.",
+      "If the HTTPS check fails, automatic selection checks up to three fallback servers. Click the version number to open the changelog."
+    ]
+  },
+  {
+    "version": "1.12-beta",
+    "date": "",
+    "ru": [
+      "Для российских серверов на главной странице добавлена отдельная иллюстрация в светлой и AMOLED-темах."
+    ],
+    "en": [
+      "Russian servers now have a custom illustration on the home screen in both light and AMOLED themes."
+    ]
+  },
+  {
+    "version": "1.11-beta",
+    "date": "",
+    "ru": [
+      "На карточке активного сервера флаг занимает правую часть фона и плавно исчезает у текста. В светлой теме у маленьких флагов появилась тонкая рамка."
+    ],
+    "en": [
+      "The active server card shows a blurred flag on the right that fades toward the text. Small flags have a thin outline in the light theme."
+    ]
+  },
+  {
+    "version": "1.10-beta",
+    "date": "",
+    "ru": [
+      "Если первый сервер при автовыборе не проходит проверку HTTPS, приложение проверяет до трёх запасных серверов и повторяет подключение.",
+      "Первичный поиск при автовыборе ограничен шестью секундами. Серверы с недавними сбоями проверяются в последнюю очередь."
+    ],
+    "en": [
+      "If the first automatically selected server fails the HTTPS check, the client checks up to three alternatives and retries the connection.",
+      "The initial automatic scan stops after six seconds. Servers with recent failures rank last."
+    ]
+  },
+  {
+    "version": "1.09-beta",
+    "date": "",
+    "ru": [
+      "В светлой и AMOLED-темах кнопки, переключатели и графики теперь серые. Цвет ободка кнопки питания показывает состояние подключения.",
+      "Пункты меню расположены по центру боковой панели. Если высоты окна не хватает, меню прокручивается отдельно.",
+      "Флаг активного сервера отображается под наклоном и плавно исчезает при отключении."
+    ],
+    "en": [
+      "Light and AMOLED themes now use gray buttons, switches and charts. The power button ring indicates connection status.",
+      "The sidebar menu is vertically centered and scrolls independently in short windows.",
+      "The active server flag appears at an angle and fades out on disconnect."
+    ]
+  },
+  {
+    "version": "1.08-beta",
+    "date": "",
+    "ru": [
+      "Исправлен сбой при закрытии меню трея. Потеря фокуса могла повторно закрыть то же окно.",
+      "На главной странице выровнены отступы в карточке «Маршрутизация». В поиске серверов и при добавлении подписки текст начинается на одной линии с подсказкой.",
+      "Из настроек убран раздел «Сеть». Клиент продолжает использовать сохранённые значения."
+    ],
+    "en": [
+      "Fixed a crash when the tray menu lost focus while closing.",
+      "Adjusted spacing in the Routing card. Typed text now aligns with placeholders in server search and subscription fields.",
+      "Removed the Network section from Settings. The client keeps using saved values."
+    ]
+  },
+  {
+    "version": "1.07-beta",
+    "date": "",
+    "ru": [
+      "Исправлена ошибка синтаксиса фильтра WinDivert, из-за которой служба Zapret не запускалась при включении TUN. Добавлена проверка компиляции фильтров всех 24 стратегий."
+    ],
+    "en": [
+      "Fixed a WinDivert filter syntax error that prevented Zapret from starting with TUN. Added filter compilation tests for all 24 strategies."
+    ]
+  },
+  {
+    "version": "1.06-beta",
+    "date": "",
+    "ru": [
+      "При первом подключении TUN клиент автоматически обновляет фильтр работающей встроенной службы Zapret. Фильтр исключает адреса виртуального адаптера Honey Clit. При ошибке запуска клиент возвращает прежнюю конфигурацию."
+    ],
+    "en": [
+      "On the first TUN connection, the client automatically updates the running built-in Zapret service to exclude the Honey Clit adapter addresses. If the service fails to start, the client restores its previous configuration."
+    ]
+  },
+  {
+    "version": "1.05-beta",
+    "date": "",
+    "ru": [
+      "Исправлен конфликт TUN и встроенного Zapret, из-за которого зависали HTTPS-запросы. Honey Clit приостанавливает работающую службу Zapret на время TUN и запускает её после отключения."
+    ],
+    "en": [
+      "Fixed HTTPS requests hanging when TUN and built-in Zapret ran together. Honey Clit pauses the running Zapret service while TUN is active and restarts it on disconnect."
+    ]
+  },
+  {
+    "version": "1.04-beta",
+    "date": "",
+    "ru": [
+      "В TUN с правилами EXE локальный прокси остаётся доступен приложениям, которые запомнили его адрес. Оба пути используют одни правила маршрутизации.",
+      "В окне «Процессы» вместе с дочерними процессами можно добавить запущенные EXE из того же пакета WindowsApps."
+    ],
+    "en": [
+      "TUN with EXE rules keeps the local proxy available to apps that cached its address. Both paths use the same routing rules.",
+      "The process picker can include running executables from the same WindowsApps package along with child processes."
+    ]
+  },
+  {
+    "version": "1.03-beta",
+    "date": "",
+    "ru": [
+      "На главной странице за карточкой активного сервера появляется флаг его страны. Фон меняется при смене страны и исчезает при отключении."
+    ],
+    "en": [
+      "The active server card on Home shows its country flag in the background. The flag changes with the country and disappears on disconnect."
+    ]
+  },
+  {
+    "version": "1.02-beta",
+    "date": "",
+    "ru": [
+      "В разделе подписок можно выбрать ссылки, JSON или YAML. В автоматическом режиме клиент запрашивает другой формат при ошибке разбора или HTTP 406.",
+      "Добавлен импорт ссылок Hysteria2, JSON Xray и sing-box, простых списков Clash YAML.",
+      "Перед включением системного прокси клиент проверяет HTTPS через выбранный сервер.",
+      "В TUN клиент ждёт обновления списка интерфейсов для правил по процессам. В списке приложений можно добавить запущенные дочерние процессы.",
+      "Импорт WireGuard принимает повторяющиеся Address и AllowedIPs, а также PresharedKey. Удалена регистрация через недокументированный API Cloudflare.",
+      "История изменений открывается при первом показе окна новой версии и по нажатию на номер версии.",
+      "Добавлен импорт клиентских ключей AmneziaWG и WireGuard из vpn:// и файлов .vpn, .json и .conf. Серверы доступны на главной, в общем списке и в трее.",
+      "Клиент распознаёт отказ провайдера в Base64 и прекращает повторные запросы.",
+      "В TUN правила EXE теперь учитывают разный регистр букв в имени и пути. Полный путь ограничивает правило указанной папкой."
+    ],
+    "en": [
+      "Subscriptions now offer links, JSON and YAML. Auto mode retries another format after a parse error or HTTP 406.",
+      "Added Hysteria2 links, Xray and sing-box JSON, and simple Clash YAML lists.",
+      "The client checks HTTPS through the selected server before enabling the system proxy.",
+      "TUN waits for the interface list to refresh when using process rules. The app picker can include running child processes.",
+      "WireGuard imports now accept repeated Address and AllowedIPs entries and PresharedKey. Removed registration through an undocumented Cloudflare API.",
+      "The changelog opens on the first visible launch of each version and when you click the version number.",
+      "Import AmneziaWG and WireGuard client keys from vpn:// links and .vpn, .json or .conf files. Select servers on Home, in Servers or from the tray.",
+      "The client stops retrying when it detects a Base64-encoded provider refusal.",
+      "TUN matches executable names and paths case-insensitively. Full paths still restrict the rule to the specified folder."
+    ]
+  },
+  {
+    "version": "1.01-beta",
+    "date": "2026-12-22",
+    "ru": [
+      "Добавлены автоматическая и ручная проверка обновлений через GitHub для обеих версий.",
+      "Клиент проверяет подпись пакета и пытается восстановить файлы при сбое замены.",
+      "Номер версии виден в боковой панели и настройках."
+    ],
+    "en": [
+      "Added automatic and manual GitHub update checks for both editions.",
+      "The client verifies package signatures and attempts rollback if replacement fails.",
+      "The sidebar and Settings show the version."
+    ]
+  },
+  {
+    "version": "0.3.1-beta.1",
+    "date": "2026-12-21",
+    "ru": [
+      "Первая бета для Windows x64 вышла в виде установщика и архива Portable.",
+      "Добавлены подписки, выбор сервера, профили WARP и маршрутизация приложений через TUN."
+    ],
+    "en": [
+      "Released the first Windows x64 beta as an installer and a portable archive.",
+      "Added subscriptions, server selection, WARP profiles and per-app routing in TUN mode."
+    ]
+  }
+]

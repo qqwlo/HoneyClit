@@ -36,12 +36,26 @@ type profile struct {
 }
 
 func allowed(ip netip.Addr) bool {
-	for _, s := range []string{"162.159.192.0/24", "162.159.193.0/24", "162.159.195.0/24", "162.159.204.0/24", "188.114.96.0/22", "2606:4700:d0::/48", "2606:4700:d1::/48"} {
-		if netip.MustParsePrefix(s).Contains(ip) {
-			return true
+	return ip.IsGlobalUnicast() && !ip.IsPrivate() && ip.Zone() == "" && !netip.MustParsePrefix("100.64.0.0/10").Contains(ip)
+}
+func endpointHost(host string) bool {
+	if ip, e := netip.ParseAddr(host); e == nil {
+		return allowed(ip.Unmap())
+	}
+	if len(host) > 253 || !strings.Contains(host, ".") {
+		return false
+	}
+	for _, part := range strings.Split(host, ".") {
+		if len(part) < 1 || len(part) > 63 || part[0] == '-' || part[len(part)-1] == '-' {
+			return false
+		}
+		for _, ch := range part {
+			if !(ch >= 'a' && ch <= 'z' || ch >= '0' && ch <= '9' || ch == '-') {
+				return false
+			}
 		}
 	}
-	return false
+	return true
 }
 
 var packetTag = regexp.MustCompile(`^<(b 0x(?:[a-fA-F0-9]{2})+|t|r [0-9]{1,4})>`)
@@ -102,9 +116,18 @@ func parse(text string) (*profile, error) {
 		k, v, ok := strings.Cut(line, "=")
 		k = strings.ToLower(strings.TrimSpace(k))
 		v = strings.TrimSpace(v)
-		peer := k == "endpoint" || k == "publickey" || k == "allowedips" || k == "persistentkeepalive"
-		if !ok || section == 0 || peer != (section == 2) || v == "" || fields[k] != "" || strings.ContainsAny(v, "\r\x00") {
+		if ok && section == 1 && v == "" && len(k) == 2 && k[0] == 'i' && k[1] >= '1' && k[1] <= '5' {
+			continue
+		}
+		peer := k == "presharedkey" || k == "endpoint" || k == "publickey" || k == "allowedips" || k == "persistentkeepalive"
+		if !ok || section == 0 || peer != (section == 2) || v == "" || strings.ContainsAny(v, "\r\x00") {
 			return nil, invalid
+		}
+		if fields[k] != "" {
+			if k != "address" && k != "dns" && k != "allowedips" {
+				return nil, invalid
+			}
+			v = fields[k] + "," + v
 		}
 		fields[k] = v
 	}
@@ -112,8 +135,8 @@ func parse(text string) (*profile, error) {
 		return nil, invalid
 	}
 	host, port, err := net.SplitHostPort(fields["endpoint"])
-	ip, _ := netip.ParseAddr(host)
-	if err != nil || host != "engage.cloudflareclient.com" && !allowed(ip) || !number(port, 1, 65535) || strings.Contains(port, "-") {
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	if err != nil || !endpointHost(host) || !number(port, 1, 65535) || strings.Contains(port, "-") {
 		return nil, invalid
 	}
 	p.host = host
@@ -123,13 +146,18 @@ func parse(text string) (*profile, error) {
 	for k, v := range fields {
 		name := k
 		switch k {
-		case "privatekey", "publickey", "endpoint", "allowedips", "persistentkeepalive":
+		case "presharedkey", "privatekey", "publickey", "endpoint", "allowedips", "persistentkeepalive":
 			continue
 		case "address", "dns":
 			for _, part := range strings.Split(v, ",") {
-				raw, mask, has := strings.Cut(strings.TrimSpace(part), "/")
+				raw, _, has := strings.Cut(strings.TrimSpace(part), "/")
+				if has {
+					if _, err := netip.ParsePrefix(strings.TrimSpace(part)); err != nil {
+						return nil, invalid
+					}
+				}
 				addr, e := netip.ParseAddr(raw)
-				if e != nil || addr.Zone() != "" || addr.Is4In6() || !addr.IsGlobalUnicast() || has && (k == "dns" || mask != strconv.Itoa(addr.BitLen())) {
+				if e != nil || addr.Zone() != "" || addr.Is4In6() || !addr.IsGlobalUnicast() || has && k == "dns" {
 					return nil, invalid
 				}
 				if k == "dns" {
@@ -165,15 +193,13 @@ func parse(text string) (*profile, error) {
 				return nil, invalid
 			}
 		case "s1", "s2", "s3", "s4":
-			if v != "0" {
+			if !number(v, 0, 1200) || strings.Contains(v, "-") {
 				return nil, invalid
 			}
-			continue
 		case "h1", "h2", "h3", "h4":
-			if v != k[1:] {
+			if !number(v, 1, 4294967295) {
 				return nil, invalid
 			}
-			continue
 		case "i1", "i2", "i3", "i4", "i5":
 			if !packet(v) {
 				return nil, invalid
@@ -205,6 +231,12 @@ func parse(text string) (*profile, error) {
 		return nil, invalid
 	}
 	p.config = "private_key=" + keyHex(fields["privatekey"]) + "\n" + options + "public_key=" + keyHex(fields["publickey"]) + "\n"
+	if key := fields["presharedkey"]; key != "" {
+		if !validKey(key) {
+			return nil, invalid
+		}
+		p.config += "preshared_key=" + keyHex(key) + "\n"
+	}
 	if ka := fields["persistentkeepalive"]; ka != "" {
 		if !number(ka, 0, 3600) {
 			return nil, invalid

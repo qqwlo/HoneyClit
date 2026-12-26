@@ -28,6 +28,78 @@ static class FlowService
         using(var account=WindowsIdentity.GetCurrent())
             return new WindowsPrincipal(account).IsInRole(WindowsBuiltInRole.Administrator);
     }
+    const string PauseFile="tun-flow-pause";
+    static readonly object PauseLock=new object();
+    internal sealed class PauseRecord { public string Command; }
+    internal static bool SupportsTun(string command)
+    {
+        return command!=null&&command.Contains(" --chdir "+FlowPackage.TunFilter+" ");
+    }
+    // Only migrate a command that the installed service already owns. Never
+    // use profile text or a recovery file as an SCM command.
+    internal static string TunCommand(string command)
+    {
+        string folder=OwnedFolder(command);
+        if(folder==null||SupportsTun(command)||command.Contains("--wf-raw")||
+           command.Contains("--wf-iface")||command.Length>16000)return null;
+        string prefix="\""+FlowPackage.Exe(folder)+"\" --chdir ";
+        if(!command.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))return null;
+        return command.Insert(prefix.Length,FlowPackage.TunFilter+" ");
+    }
+    internal static bool UpgradeForTun(string command,Func<string> read,Action<string> configure,Action<bool> run)
+    {
+        string next=TunCommand(command);
+        if(read()!=command)throw new IOException("tunConflict");
+        run(false);
+        if(next==null)return false;
+        try{
+            if(read()!=command)throw new IOException();
+            configure(next);
+            run(true);
+            return true;
+        }catch{
+            if(read()==next){
+                run(false);
+                configure(command);
+            }
+            if(read()!=command)throw new IOException("tunConflict");
+            return false;
+        }
+    }
+    internal static bool PrepareForTun()
+    {
+        lock(PauseLock){
+            var command=Image;
+            if(SupportsTun(command)||Status()!=ServiceControllerStatus.Running||!SafeFolder(OwnedFolder(command)))return false;
+            if(!Admin())throw new IOException("tunAdmin");
+            Store.Save(new PauseRecord{Command=command},PauseFile);
+            try{
+                // SERVICE_NO_CHANGE preserves the installed startup policy.
+                if(!UpgradeForTun(command,()=>Image,c=>Configure(c,-1,false),Switch))return true;
+                File.Delete(Path.Combine(Store.Dir,PauseFile));
+                return false;
+            }catch{ResumeAfterTun();throw new IOException("tunConflict");}
+        }
+    }
+    internal static bool ResumeAfterTun()
+    {
+        lock(PauseLock)try{
+            var file=Path.Combine(Store.Dir,PauseFile);
+            if(!File.Exists(file))return true;
+            string command=Store.Read<PauseRecord>(PauseFile).Command;
+            var actual=Image;
+            if((command==actual||TunCommand(command)==actual)&&SafeFolder(OwnedFolder(actual))){
+                using(var sc=new ServiceController("zapret")){
+                    if(sc.Status==ServiceControllerStatus.StopPending)
+                        sc.WaitForStatus(ServiceControllerStatus.Stopped,TimeSpan.FromSeconds(8));
+                    if(sc.Status==ServiceControllerStatus.Stopped)sc.Start();
+                    if(sc.Status!=ServiceControllerStatus.Running)
+                        sc.WaitForStatus(ServiceControllerStatus.Running,TimeSpan.FromSeconds(8));
+                }
+            }
+            File.Delete(file);return true;
+        }catch{return false;}
+    }
     internal static string Encode(FlowOptions options)
     {
         string payload=Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(Store.Json(options)),Scope,DataProtectionScope.CurrentUser));
@@ -111,7 +183,9 @@ static class FlowService
     public static bool Current(FlowOptions o)
     {
         try{
-            string folder=OwnedFolder(Image);
+            var command=Image;
+            if(!SupportsTun(command))return false;
+            string folder=OwnedFolder(command);
             if(!SafeFolder(folder))return false;
             var lines=File.ReadAllLines(Path.Combine(folder,"install.txt"));
             return lines.Length>=2&&lines[1]==Fingerprint(o)&&StartType==(o.AutoStart?2:3);

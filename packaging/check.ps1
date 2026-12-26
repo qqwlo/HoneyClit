@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-$release='release\1.01-beta'
+$release='release\1.13-beta'
 $files=@('Honey Clit.exe','HoneyWarp.exe','sing-box.exe','libcronet.dll','Readme.txt','LICENSE','GPL-3.0.txt','LICENSE-Warp.txt','LICENSE-Flowseal.txt')
 foreach($line in Get-Content "$release\SHA256SUMS.txt"){
  $hash,$name=$line -split '  ',2
@@ -27,7 +27,7 @@ try{
 }finally{Set-Location $base}
 if((Get-FileHash "$src\HoneyWarp.exe").Hash -ne (Get-FileHash build/portable/HoneyWarp.exe).Hash){throw 'Transport hash mismatch'}
 'Rebuilt NativeWarp from published sources OK'
-foreach($name in 'go.mod','go.sum','main.go','profile.go','register.go','warp_test.go','build.ps1','GPL-3.0.txt','LICENSE-Warp.txt','HoneyWarp.exe'){
+foreach($name in 'go.mod','go.sum','main.go','profile.go','amnezia.go','register.go','warp_test.go','build.ps1','GPL-3.0.txt','LICENSE-Warp.txt','HoneyWarp.exe'){
  Remove-Item -LiteralPath (Join-Path $src $name)
 }
 [IO.Directory]::Delete($src)

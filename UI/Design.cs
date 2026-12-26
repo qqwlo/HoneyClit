@@ -12,26 +12,32 @@ static class Design
 {
     public static bool Dark {get; private set;}
     public static Color Accent {get; private set;}
-    public static readonly FontFamily Face = new FontFamily("Segoe UI");
-    public static readonly FontFamily Display = new FontFamily("Segoe UI");
+    static readonly string[] Fills={"#353535","#126344","#225FA6","#6845A3","#964023"};
+    static readonly string[] Highlights={"#EAEAEA","#7FE0B2","#91C4FF","#CCAAFF","#FFAD86"};
+    public static Color Swatch(int i){return ColorOf(Dark?Highlights[i]:Fills[i]);}
+    public static readonly FontFamily Face = new FontFamily("Segoe UI Variable Text, Segoe UI");
+    public static readonly FontFamily Display = new FontFamily("Segoe UI Variable Display, Segoe UI");
     static readonly Dictionary<string, SolidColorBrush> Colors = new Dictionary<string, SolidColorBrush>();
     static readonly Dictionary<string, string[]> Scheme = new Dictionary<string, string[]>
     {
-        {"Page",new[]{"#EDF2F9","#000000"}},{"Rail",new[]{"#F3F6FB","#090A0A"}},
-        {"Surface",new[]{"#F5F8FC","#151717"}},{"Float",new[]{"#F5F8FD","#1B1D1D"}},
-        {"Field",new[]{"#F3F6FB","#0C0D0D"}},{"Soft",new[]{"#E8EFF8","#1B1E1D"}},
-        {"Line",new[]{"#D5DFEC","#2B2F2E"}},{"Divider",new[]{"#D6E0EE","#282C2B"}},
-        {"Text",new[]{"#172333","#F3F5F4"}},{"Muted",new[]{"#4E5C70","#AFB4B3"}},
-        {"Hint",new[]{"#53657A","#A3ABA9"}},{"Track",new[]{"#8D9DB1","#444A49"}},
-        {"Hover",new[]{"#154670C2","#13E3E9F5"}},{"Press",new[]{"#284670C2","#26E1E7F5"}},
+        {"Page",new[]{"#EAEAEA","#020202"}},{"Rail",new[]{"#FFFFFF","#060606"}},
+        {"Surface",new[]{"#FFFFFF","#161616"}},{"Float",new[]{"#FFFFFF","#202020"}},
+        {"Field",new[]{"#FBFBFB","#101010"}},{"Soft",new[]{"#EBEBEB","#242424"}},
+        {"Line",new[]{"#DADADA","#363636"}},{"Divider",new[]{"#E3E3E3","#303030"}},
+        {"Text",new[]{"#212121","#F4F4F4"}},{"Muted",new[]{"#404040","#CDCDCD"}},
+        {"Hint",new[]{"#595959","#AAAAAA"}},{"Track",new[]{"#C1C1C1","#343434"}},
+        {"Hover",new[]{"#12000000","#13FFFFFF"}},{"Press",new[]{"#25000000","#26FFFFFF"}},
+        {"SwitchOn",new[]{"#828282","#606060"}},{"PowerRim",new[]{"#BFBFBF","#444444"}},{"PowerIdle",new[]{"#545454","#C0C0C0"}},
+        {"PowerOn",new[]{"#16821B","#8EF28A"}},{"GraphGrid",new[]{"#D1D1D1","#505050"}},
         {"Yellow",new[]{"#866600","#F3D658"}},{"Orange",new[]{"#B34D04","#FFA45D"}},
-        {"Good",new[]{"#007957","#8EE5C2"}},{"GoodTint",new[]{"#E4F4EF","#142622"}},
+        {"MutedTint",new[]{"#EEEEEE","#292929"}},{"Good",new[]{"#107B19","#94EF90"}},{"GoodTint",new[]{"#E5F6E4","#162819"}},
         {"Danger",new[]{"#A5313A","#FFA0A8"}},{"DangerTint",new[]{"#F7DCE0","#442A30"}},
+        {"DangerFill",new[]{"#BB343F","#B53840"}},
         {"Warning",new[]{"#8D4706","#FFCE8D"}},{"WarningTint",new[]{"#F5E3CC","#544032"}},
-        {"Down",new[]{"#245EA8","#D6DEDC"}},{"DownTint",new[]{"#DBE4FA","#323640"}},
-        {"Up",new[]{"#239273","#72CBA8"}},{"UpTint",new[]{"#DDF4EE","#273932"}},
-        {"Blue",new[]{"#1E52C5","#D0D9E7"}},{"BlueTint",new[]{"#DCE4F3","#323741"}},
-        {"Scrim",new[]{"#6910151E","#9407080B"}}
+        {"Down",new[]{"#383838","#F2F2F2"}},{"DownTint",new[]{"#EAEAEA","#303030"}},
+        {"Up",new[]{"#646464","#BABABA"}},{"UpTint",new[]{"#F1F1F1","#252525"}},
+        {"Blue",new[]{"#383838","#DDDDDD"}},{"BlueTint",new[]{"#ECECEC","#303030"}},
+        {"Scrim",new[]{"#64000000","#99000000"}}
     };
 
     public static Color ColorOf(string hex){return (Color)ColorConverter.ConvertFromString(hex);}
@@ -63,6 +69,11 @@ static class Design
         b.Freeze();return b;
     }
     public static Brush Paint(string name){return (Brush)Application.Current.Resources[name];}
+    // The tray uses the AMOLED surface in both app themes.
+    internal static Brush TrayBrush(string key){
+        var b=new SolidColorBrush(ColorOf(Scheme[key][1]));b.Freeze();return b;
+    }
+    internal static readonly Brush TraySurface=Shade("#1C1C1C","#101010",.18);
     public static void Start()
     {
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Theme.xaml"))
@@ -74,42 +85,43 @@ static class Design
     public static void Apply(State s)
     {
         bool systemDark=false;
-        try{systemDark=Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1))==0;}
+        try{systemDark=s.Theme==0&&Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1))==0;}
         catch{}
         Dark=s.Theme==1||s.Theme==0&&systemDark;
         foreach(var pair in Scheme)Set(pair.Key,ColorOf(pair.Value[Dark?1:0]));
-        Color accent;
-        try{accent=ColorOf(s.Accent);}catch{accent=ColorOf("#F6B942");}
-        accent.A=255;
-        bool standard=accent==ColorOf("#F6B942")||accent==ColorOf("#3268E1");
-        if(standard)accent=ColorOf(Dark?"#3B4441":"#285F9F");
-        Accent=accent;
-        var darkInk=ColorOf("#19170F");
-        Set("Accent",accent);
-        Set("OnAccent",Luminance(accent)>.20?darkInk:System.Windows.Media.Colors.White);
-        var ink=accent;
-        for(int i=0;i<20 && (Dark?Luminance(ink)<.45:Luminance(ink)>.139);i++)
-            ink=Mix(ink,Dark?System.Windows.Media.Colors.White:System.Windows.Media.Colors.Black,.09);
-        Set("AccentInk",ink);
-        Set("Tint",Brush("Soft").Color);
-        if(standard)Set("AccentInk",ColorOf(Dark?"#8EE5C2":"#235EA7"));
-        Set("PowerOn",ColorOf(Dark?"#88E5C1":"#007957"));
-        Set("PowerSlow",ColorOf(Dark?"#FFC18F":"#BD611A"));
+        int palette=s.Palette;
+        Accent=ColorOf(palette==0&&Dark?"#3D3D3D":Fills[palette]);
+        Set("Accent",Accent);
+        Set("OnAccent",System.Windows.Media.Colors.White);
+        Set("AccentInk",palette==0?Brush("Text").Color:Swatch(palette));
+        Set("Tint",palette==0?Brush("Soft").Color:Mix(Brush("Surface").Color,Swatch(palette),Dark?.15:.10));
+        if(palette!=0){
+            Set("SwitchOn",Accent);
+            Set("Down",Swatch(palette));
+        }
+        Set("PowerSlow",ColorOf(Dark?"#FFC18F":"#B65613"));
         Set("PowerLost",ColorOf(Dark?"#FF6975":"#CC3549"));
-        var gradient=new LinearGradientBrush(Mix(accent,System.Windows.Media.Colors.White,.17),Mix(accent,System.Windows.Media.Colors.Black,.13),65);
         var r=Application.Current.Resources;
-        r["PrimaryFill"]=standard?(Dark?Shade("#474E4C","#303533",.1):Shade("#3269A9","#235791",.1)):gradient;
-        r["SwitchFill"]=standard?(Dark?Shade("#307D59","#2A7452"):Shade("#3C78BD","#326CB0")):gradient;
-        r["SwitchThumb"]=standard?System.Windows.Media.Brushes.White:Brush("OnAccent");
-        r["ButtonFill"]=Dark?Shade("#1D201F","#161817",.18):Shade("#F0F4FA","#E9EEF7",.18);
+        r["PrimaryFill"]=palette!=0?(Brush)Brush("Accent"):Dark?Shade("#474747","#333333",.16):Shade("#404040","#303030",.12);
+        r["SwitchFill"]=Brush("SwitchOn");
+        r["SwitchThumb"]=System.Windows.Media.Brushes.White;
+        r["ButtonFill"]=Dark?Shade("#292929","#212121"):Shade("#F1F1F1","#E6E6E6");
         r["ButtonRim"]=Brush("Line");
         r["PageFill"]=Brush("Page");
         r["RailFill"]=Brush("Rail");
-        r["CardFill"]=Dark?Shade("#D2222524","#DF0A0B0B",.13):Shade("#D5FFFFFF","#89F4F7FF",.2);
-        r["CardRim"]=Dark?Shade("#414644","#141515",.1):Shade("#FFFFFF","#BDCBE1",.18);
-        Set("Focus",Mix(Brush("Text").Color,ink,.78));
-        Motion.Reduced=s.AnimationMode==2||s.AnimationMode==0&&!SystemParameters.ClientAreaAnimation;
+        r["CardFill"]=Dark?Shade("#191919","#0E0E0E",.12):Shade("#FFFFFF","#FCFCFC",.15);
+        r["CardRim"]=Dark?(Brush)Shade("#393939","#232323",.2):Brush("Line");
+        r["PowerFace"]=Dark?Shade("#303030","#1D1D1D",.35):Shade("#F9F9F9","#DCDCDC",.35);
+        r["PowerBezel"]=Dark?Shade("#494949","#101010"):Shade("#C9C9C9","#FFFFFF");
+        Color focus=palette==0?Brush("Muted").Color:Swatch(palette);
+        if(!string.IsNullOrEmpty(s.Accent)&&s.Accent!="#F6B942"&&s.Accent!="#3268E1")try{
+            var custom=ColorOf(s.Accent);custom.A=255;
+            if(Dark?Luminance(custom)>.32:Luminance(custom)<.2)focus=custom;
+        }catch(FormatException){}catch(NotSupportedException){}
+        Set("Focus",focus);
+        ApplyMotion(s);
     }
+    public static void ApplyMotion(State s){Motion.Reduced=s.AnimationMode==2||s.AnimationMode==0&&!SystemParameters.ClientAreaAnimation;}
 }
 
 static class Motion
@@ -140,7 +152,7 @@ static class Motion
         Color from=(Color)target.GetValue(property);
         target.BeginAnimation(property,null);target.SetValue(property,to);
         if(!Enabled||from==to)return;
-        var animation=new ColorAnimation(from,to,TimeSpan.FromMilliseconds(245)){
+        var animation=new ColorAnimation(from,to,TimeSpan.FromMilliseconds(215)){
             EasingFunction=new SineEase{EasingMode=EasingMode.EaseInOut},FillBehavior=FillBehavior.Stop
         };
         Timeline.SetDesiredFrameRate(animation,RefreshRate);

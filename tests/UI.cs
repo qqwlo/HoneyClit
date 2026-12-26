@@ -155,15 +155,23 @@ partial class Shell
         FlowRules();await Frame(235);Capture("zapret-lists");Dismiss();
         EditGamePorts();await Frame(235);Capture("zapret-ports");Dismiss();
         Navigate(Settings,false);await Frame(235);Capture("Settings-Dark");
+        Check(!Descendants<TextBlock>(root).Any(t=>t.Text==T("net")||t.Text==T("localPort")),"network section removed");
         Navigate(Warp,false);await Frame(235);Capture("Warp-Dark");
         int before=s.Nodes.Count;
         var random=new byte[64];using(var rng=System.Security.Cryptography.RandomNumberGenerator.Create())rng.GetBytes(random);
         var fixture="[Interface]\nPrivateKey = "+Convert.ToBase64String(random,0,32)+"\nAddress = 172.16.0.2/32\nJc = 3\nJmin = 45\nJmax = 104\n[Peer]\nPublicKey = "+Convert.ToBase64String(random,32,32)+"\nAllowedIPs = 0.0.0.0/0\nEndpoint = 162.159.192.1:4500";
-        AddWarp(fixture,"",false);
+        var exported=Store.Json(new{containers=new[]{new{container="amnezia-awg",awg=new{last_config=Store.Json(new{config=fixture})}}}});
+        var key="vpn://"+Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(exported)).TrimEnd('=').Replace('+','-').Replace('/','_');
+        Check(IsAmneziaInput(key),"Amnezia key detection");
+        AddWarp(key,"",false);
         for(int i=0;i<100&&registering;i++)await Frame(60);
         Check(s.Nodes.Count==before+1&&s.Nodes.Last().IsWarp&&!s.Eligible(s.Nodes.Last()),"WARP import, manual only");
         Check(Store.Read<State>().Nodes.Last().WarpConfig==fixture,"WARP protected profile roundtrip");
         var warpNode=s.Nodes.Last();
+        Check(s.Active==warpNode&&!s.Auto,"Amnezia selected");
+        Navigate(Servers,false);await Frame(150);
+        Check(nodeList.Items.Cast<Node>().Contains(warpNode),"Amnezia server list");
+        Navigate(Warp,false);await Frame(150);
         foreach(int mode in new[]{0,1,2}){
             var config=Engine.Config(new State{Mode=mode},warpNode,38401,"preflight");
             Check(!Store.Json(config).Contains("PrivateKey"),"WARP secret isolation "+mode);
@@ -184,6 +192,18 @@ partial class Shell
             }
         }finally{CloseTrayPanel();}
         Check(trayPanel==null,"tray closed");
+        var deactivate=typeof(Window).GetMethod("OnDeactivated",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
+        for(int round=0;round<10;round++){
+            ShowTrayPanel();
+            var old=trayPanel;
+            old.Closing+=(o,e)=>deactivate.Invoke(old,new object[]{EventArgs.Empty});
+            deactivate.Invoke(old,new object[]{EventArgs.Empty});
+            if(round%2==0)CloseTrayPanel();else old.Close();
+            ShowTrayPanel();
+            await Frame(20);
+            Check(trayPanel!=null&&trayPanel.IsVisible,"tray reentrant close "+round);
+            CloseTrayPanel();
+        }
         WarpEdit(warpNode);await Frame(200);Capture("Warp-Edit");Dismiss();
         var legacyText=fixture.Replace("Jmin = 45","Jmin = 48").Replace("Jmax = 104","Jmax = 128");
         var legacyProfile=new Node{Config=new System.Collections.Generic.Dictionary<string,object>{{"tag","WARP · AWG 3.0 · 21.12 12:00"},{"type","awg"},{"server","162.159.192.1"}},WarpConfig=legacyText};
@@ -203,7 +223,7 @@ partial class Shell
             }
         }
         s.Nodes.Remove(warpNode);SaveNow();
-        Check(MenuPages.Length==7&&nav.Count(x=>x!=null)==7,"navigation contains seven destinations");
+        Check(MenuPages.Length==8&&nav.Count(x=>x!=null)==8&&nav[Customize]!=null,"navigation contains eight destinations");
         s.AnimationMode=2;Design.Apply(s);Check(!Motion.Enabled,"animations off");
         s.AnimationMode=1;Design.Apply(s);Check(Motion.Enabled,"animation override on");
         var actionTest=new Button();
@@ -254,6 +274,19 @@ partial class Shell
         Check(!await refresh&&last.Updated==goodTime&&s.Nodes.Count==5,"failure preserves last update");
         OpenServers(last.Name);await Frame();Check(nodeList.Items.Count==2,"filter by subscription");
         OpenServers(null);
+        await Frame(220);root.UpdateLayout();
+        var start=serverSearch.GetRectFromCharacterIndex(0).Left;
+        Console.WriteLine("Search caret "+start);
+        Check(start>=35&&start<=41,"search inset");
+        ImportDialog();await Frame(240);root.UpdateLayout();
+        foreach(var field in Descendants<TextBox>(dialog)){
+            field.Text="Test";
+            field.UpdateLayout();
+            double x=field.GetRectFromCharacterIndex(0).Left;
+            Console.WriteLine("Input caret "+x);
+            Check(x>=12&&x<=17,"import inset");
+        }
+        Capture("input-alignment");Dismiss();await Frame(220);
         await s.Nodes.Last().Probe(600);
         Check(s.Nodes.Last().Last==0,"unavailable loopback");
         serverSearch.Text="Швеция";Check(nodeList.Items.Count==1,"search by country");serverSearch.Clear();
@@ -264,13 +297,24 @@ partial class Shell
         Navigate(Home,false);
         var traffic=RunTraffic(local);try{if(Full)await Frame(61800);else await traffic;}catch{local.Stop();throw;}
         if(Environment.GetEnvironmentVariable("HONEY_GALLERY")=="1"){
+            // Documentation fixtures only. Do not apply a route or change Windows settings.
+            samples.Clear();
+            for(int j=0;j<=60;j++){
+                double load=1.6+.32*Math.Sin(j*.65)+.17*Math.Sin(j*2.7)+(j%14)*.05;
+                samples.Add(new TrafficPoint{Time=j,Down=load*1000000,Up=(.25+.12*Math.Cos(j*.52))*1000000});
+            }
+            rx=samples.Last().Down;tx=samples.Last().Up;
+            routeDraft=Snapshot();routeBase=Snapshot();
+            routeDraft.Mode=2;routeDraft.Policy=1;
+            routeDraft.Rules="browser.exe\r\nexample.org\r\n192.0.2.0/24";
             foreach(int lang in new[]{1,2}){
+                s.Palette=1;
                 s.Lang=lang;Words.Language(lang);
                 var ids=new[]{"DE-03","SE-01","NL-02","FI-05","PL-08"};
                 var cities=lang==1?new[]{"Франкфурт","Стокгольм","Амстердам","Хельсинки","Варшава"}:new[]{"Frankfurt","Stockholm","Amsterdam","Helsinki","Warsaw"};
                 for(int i=0;i<5;i++){s.Nodes[i].Alias=cities[i]+" · "+ids[i];s.Nodes[i].Last=32+17*i;}
                 s.Feeds[0].Title=lang==1?"Основная":"Primary";s.Feeds[1].Title=lang==1?"Резервная":"Backup";
-                foreach(int screen in new[]{Home,Servers,Subscriptions,Warp,Settings,Zapret,Routes}){
+                foreach(int screen in new[]{Home,Servers,Subscriptions,Warp,Settings,Zapret,Routes,Customize}){
                     Theme(1);
                     Navigate(screen,false);await Frame(350);
                     Capture((lang==1?"ru-":"en-")+screen);
@@ -299,7 +343,7 @@ partial class Shell
                     Check((string)themeButton.ToolTip==T(theme==1?"light":"dark")&&themeButton.Width==40,
                         "compact switch shows destination theme "+prefix);
                     Check(powerTone=="PowerOn"&&powerInk.Color==Ink("PowerOn").Color&&powerRing.Opacity==1,"connected power ring "+prefix);
-                    Check(Design.Brush("Accent").Color==Design.ColorOf(theme==1?"#3B4441":"#285F9F"),"theme accent "+prefix);
+                    Check(Design.Brush("Accent").Color==Design.ColorOf(theme==1?"#3D3D3D":"#353535"),"theme accent "+prefix);
                     int latency=current.Last,misses=current.Bad;
                     current.Last=149;RenderOverview();Check(powerTone=="PowerOn","normal boundary "+prefix);
                     current.Last=150;RenderOverview();await Frame(70);
@@ -343,7 +387,7 @@ partial class Shell
         SetInterval(12);Check(Due(s.Feeds[0])==s.Feeds[0].Updated.AddHours(12),"refresh interval");
         s.AnimationMode=2;Design.Apply(s);
         Width=800;Height=550;await Frame(240);
-        foreach(int i in new[]{Home,Servers,Subscriptions,Routes,Zapret,Settings}){
+        foreach(int i in new[]{Home,Servers,Subscriptions,Routes,Zapret,Settings,Customize}){
             Navigate(i,false);await Frame(90);Capture("minimum-"+i);
         }
         Width=880;Height=570;

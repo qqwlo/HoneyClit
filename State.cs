@@ -85,7 +85,7 @@ public class Node {
 public class Feed {
  public string Name,Url,Info="";
  public DateTime Updated;
- public int Skipped;
+ public int Skipped,Profile;
  public bool Hidden,Named;
  public string Title="";
  public DateTime Attempt;
@@ -122,6 +122,8 @@ public class State {
  public List<HistoryEntry> History=new List<HistoryEntry>();
  public bool ReduceMotion,CloseHint,ExcludeLte=true,Recover;
  public int AnimationMode=1,GraphPeriod=60;
+ public int Palette,FlagStyle;
+ public bool CompactMenu,HideIntro;
  public bool Cumulative;
  public string FlowSettings="";
  public bool FlowUpdates;
@@ -144,6 +146,8 @@ public class State {
  }
  public void Normalize(){
   if(AnimationMode<0||AnimationMode>2)AnimationMode=1;
+  if(Palette<0||Palette>4)Palette=0;
+  if(FlagStyle<0||FlagStyle>2)FlagStyle=0;
   if(ReduceMotion)AnimationMode=2;
   if(GraphPeriod!=30&&GraphPeriod!=60&&GraphPeriod!=300)GraphPeriod=60;
   if(Nodes==null||Feeds==null||Nodes.Any(n=>n==null||n.Config==null||!n.Config.ContainsKey("tag")||!n.Config.ContainsKey("server")||!n.Config.ContainsKey("type")))throw new InvalidDataException();
@@ -202,6 +206,7 @@ public class State {
   return added;
  }
 }
+class FeedException:Exception {public FeedException(string code):base(code){}}
 static class Store {
 #if PORTABLE
  public static string Dir=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data");
@@ -251,21 +256,76 @@ static class Store {
      title.Contains("/")||title.Contains("\\")||title.Contains("\uFFFD"))return "";
   return title.Trim();
  }
+ static bool ClientDenied(string body){
+  string text=body.Substring(0,Math.Min(4096,body.Length)).TrimStart().ToLowerInvariant();
+  if(text.Contains("://")&&!text.StartsWith("<")&&!text.StartsWith("{"))return false;
+  return new[]{"unsupported client","unsupported app","client is not supported","application is not supported","клиент не поддерживается","приложение не поддерживается","неподдерживаемый клиент","неподдерживаемое приложение","только для happ","only for happ"}.Any(text.Contains);
+ }
  public static Task<string> Download(Feed f,CancellationToken token=default(CancellationToken)){return Fetch(f,token,false);}
  public static async Task<string> Fetch(Feed f,CancellationToken token,bool direct,IWebProxy proxy=null){
+  using(var handler=new HttpClientHandler{UseProxy=proxy!=null||!direct,Proxy=proxy,UseCookies=false,SslProtocols=System.Security.Authentication.SslProtocols.Tls12,AllowAutoRedirect=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate})
+   return await FetchResponse(f,token,handler).ConfigureAwait(false);
+ }
+ internal static async Task<string> FetchResponse(Feed f,CancellationToken token,HttpMessageHandler handler){
   var uri=new Uri(f.Url);
   if(uri.Scheme!="https"||uri.UserInfo!="")throw new FormatException();
-  using(var h=new HttpClientHandler{UseProxy=proxy!=null||!direct,Proxy=proxy,SslProtocols=System.Security.Authentication.SslProtocols.Tls12,AllowAutoRedirect=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate})
-  using(var c=new HttpClient(h){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=1500000}){
-   c.DefaultRequestHeaders.UserAgent.ParseAdd("HoneyClit/0.3");
-   using(var response=await c.GetAsync(uri,token)){
-    if(!response.IsSuccessStatusCode)throw new WebException("HTTP "+(int)response.StatusCode);
+  using(var c=new HttpClient(handler,false){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=1500000}){
+   c.DefaultRequestHeaders.UserAgent.ParseAdd("HoneyClit/"+App.Version);
+   string[] formats={"text/plain, application/json, application/yaml, */*;q=0.1","text/plain","application/json","application/yaml, text/yaml"};
+   using(var deadline=CancellationTokenSource.CreateLinkedTokenSource(token)){
+    deadline.CancelAfter(TimeSpan.FromSeconds(25));
+    int hops=0;
+    foreach(int profile in f.Profile>0&&f.Profile<formats.Length?new[]{f.Profile}:new[]{0,1,2,3}){
+     c.DefaultRequestHeaders.Accept.Clear();c.DefaultRequestHeaders.Accept.ParseAdd(formats[profile]);
+     while(true){
+      using(var response=await c.GetAsync(uri,deadline.Token).ConfigureAwait(false)){
+       int status=(int)response.StatusCode;
+       if(status==301||status==302||status==303||status==307||status==308){
+        Uri next;
+        if(++hops>4||response.Headers.Location==null||!Uri.TryCreate(uri,response.Headers.Location,out next)||
+           next.Scheme!="https"||next.UserInfo!=""||next.IsLoopback&&!uri.IsLoopback)throw new FeedException("redirect");
+        uri=next;continue;
+       }
+       if(status==406&&f.Profile==0&&profile<3)break;
+       if(!response.IsSuccessStatusCode&&status!=403&&status!=401)throw new FeedException("HTTP "+status);
+       string body;
+       try{body=await response.Content.ReadAsStringAsync().ConfigureAwait(false);}
+       catch(InvalidOperationException){throw new FeedException("charset");}
+       string sample=body.Substring(0,Math.Min(4096,body.Length)).TrimStart().ToLowerInvariant();
+       if(ClientDenied(body))throw new FeedException("denied");
+       if(body.Length<8192&&!body.Contains("://")&&!body.Contains("{")){
+        try{var encoded=body.Trim().Replace('-','+').Replace('_','/');
+            if(ClientDenied(Encoding.UTF8.GetString(Convert.FromBase64String(encoded.PadRight((encoded.Length+3)/4*4,'=')))))throw new FeedException("denied");
+        }catch(FormatException){}
+       }
+       if(status==403||status==401)throw new FeedException("HTTP "+status);
+       if(sample.StartsWith("<"))throw new FeedException("html");
+       if(profile<3&&f.Profile==0){
+        int ignored;
+        try{Import.Parse(body,true,out ignored);}
+        catch(FormatException){break;}
+       }
     IEnumerable<string> values;
     if(response.Headers.TryGetValues("profile-title",out values)||response.Content.Headers.TryGetValues("profile-title",out values))
      f.Title=ProviderTitle(values.FirstOrDefault());
     if(response.Headers.TryGetValues("subscription-userinfo",out values)||response.Content.Headers.TryGetValues("subscription-userinfo",out values))
      f.ReadTraffic(values);
-    return await response.Content.ReadAsStringAsync();
+       if(!body.Contains("://")&&!body.Contains("proxies:")&&!body.TrimStart().StartsWith("{")&&!body.TrimStart().StartsWith("[")){
+        try{
+         string b=System.Text.RegularExpressions.Regex.Replace(body,@"\s+","").Replace('-','+').Replace('_','/');
+         body=new UTF8Encoding(false,true).GetString(Convert.FromBase64String(b.PadRight((b.Length+3)/4*4,'=')));
+        }catch(FormatException){}catch(DecoderFallbackException){}
+       }
+       foreach(string line in body.TrimStart('\ufeff').Split('\n').Take(16)){
+        string header=line.Trim();
+        if(header.StartsWith("#profile-title:",StringComparison.OrdinalIgnoreCase)&&string.IsNullOrEmpty(f.Title))f.Title=ProviderTitle(header.Substring(15));
+        if(header.StartsWith("#subscription-userinfo:",StringComparison.OrdinalIgnoreCase)&&!f.HasUsage()&&f.Limit==0&&f.Expires==0)f.ReadTraffic(new[]{header.Substring(23)});
+       }
+       return body;
+      }
+     }
+    }
+    throw new FormatException();
    }
   }
  }

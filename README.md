@@ -1,192 +1,171 @@
-![Honey Clit for Windows](cover.svg)
+![Honey Clit for Windows x64](cover.svg)
 
-<div align="center">
+[Русский](#русский) · [English](#english) · [1.13 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.13-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
 
-**[Setup · x64](https://github.com/qqwlo/HoneyClit/releases/download/v1.01-beta/Honey-Clit-1.01-beta-Setup-x64.exe)　·　[Portable · x64](https://github.com/qqwlo/HoneyClit/releases/download/v1.01-beta/Honey-Clit-1.01-beta-Portable-x64.zip)　·　[1.01 Beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.01-beta)**
-
-[Русский](#русский)　·　[English](#english)　·　[Changelog](CHANGELOG.md)　·　[Build](BUILD.md)
-
-</div>
-
-| Русский | English |
-| --- | --- |
-| **Быстрая смена подключения** — серверы подписок и WARP доступны из трея. | **Switch from the tray** between subscription servers and WARP profiles. |
-| **Контроль трафика** — направьте через прокси только нужные программы. | **Route selected apps** while the rest connect directly. |
-| **Восстановление связи** — клиент может обновить подписку и выбрать другой сервер. | **Recover after a failure** by refreshing subscriptions and trying another server. |
-| **Обновления с проверкой подписи** — настройки и подписки сохраняются. | **Signed updates** keep your settings and subscriptions in place. |
-
-![Honey Clit · 1.01 beta · демонстрационные данные](ru-0.png)
+[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.13-beta/Honey-Clit-1.13-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.13-beta/Honey-Clit-1.13-beta-Portable-x64.zip)
 
 ## Русский
 
-**Первый запуск** · Windows 10/11 x64 и .NET Framework 4.8. Установите Setup или распакуйте весь архив Portable в личную папку с правом записи. Готовых подписок нет.
+Honey Clit управляет прокси и VPN-подключениями в Windows. Можно направить через сервер только браузер, исключить игру из туннеля или включить системный прокси. В трее можно сменить сервер и режим подключения.
 
-1. Добавьте свою ссылку в «Подписках» или создайте профиль в Cloudflare WARP.
-2. Для обычного браузера начните с системного режима. Для отдельных приложений выберите TUN.
-3. Выберите сервер и нажмите «Подключиться». Откройте нужный сайт и проверьте график на главной.
+![Главная страница Honey Clit 1.13, демонстрационные данные](ru-0.png)
 
-**Переход с 1.0** · Один раз обновитесь вручную. Выйдите через трей и запустите Setup. Для Portable перенесите свою папку Data в новую распакованную версию под той же учётной записью Windows.
+### Первое подключение
 
-### Руководство по разделам
+Нужны Windows 10 или 11 x64, .NET Framework 4.8 и своя подписка или конфигурация. Запустите Setup или распакуйте весь архив Portable в папку с правом записи.
 
-Раскройте любой пункт, чтобы увидеть экран с демонстрационными данными.
+1. В «Подписках» нажмите «Добавить подписку» и вставьте ссылку провайдера. Для ключа `vpn://` откройте «Amnezia VPN».
+2. На странице «Маршрутизация» выберите системный режим для программ, которые используют прокси Windows, или TUN для правил по приложениям. Нажмите «Применить».
+3. В «Серверах» выберите узел или включите автовыбор. На главной нажмите кнопку питания.
+
+### Экраны и настройки
+
+На снимках показаны демонстрационные серверы. Разверните раздел, чтобы увидеть его настройки.
 
 <details>
-<summary><b>Главная и трей · управление соединением</b></summary>
+<summary>Серверы и проверка связи</summary>
 
-Нажмите кнопку питания для подключения. Зелёное кольцо показывает нормальное соединение, оранжевое предупреждает о задержке, красное — о потере связи. В меню графика выберите период и скорость или накопленный объём. Солнце и луна переключают оформление. Правый клик по значку в трее открывает серверы, WARP, режим и профиль. Для полного закрытия выберите «Выйти».
+Найдите страну или сервер. При ручном выборе автовыбор отключается. Чтобы оставить LTE-серверы для ручного подключения, включите «Исключать LTE из автовыбора». Если первый кандидат не проходит проверку HTTPS, клиент проверяет до трёх запасных.
 
-![Главная и трей · управление соединением](ru-0.png)
-
+![Список серверов и задержка](ru-1.png)
 </details>
 
 <details>
-<summary><b>Подписки · импорт, лимиты и обновление списка</b></summary>
+<summary>Подписки и лимит трафика</summary>
 
-Нажмите «Добавить подписку» и вставьте HTTPS-ссылку провайдера. Укажите интервал обновления или обновите список вручную. Скрытая подписка остаётся в профиле, но её серверы исключаются из списка и автовыбора, если нет другого видимого источника. Лимит и остаток появляются, когда их сообщает провайдер.
+Выберите интервал обновления или обновите список вручную. Скрытая подписка хранится в профиле. Её серверы исчезают из списка и автовыбора, если нет другого видимого источника. Лимит отображается, когда его передаёт провайдер.
 
-![Подписки · импорт, лимиты и обновление списка](ru-7.png)
-
+![Подписки](ru-7.png)
 </details>
 
 <details>
-<summary><b>Серверы · пинг, избранное и автовыбор</b></summary>
+<summary>Маршрутизация по приложениям и адресам</summary>
 
-Найдите страну или название, проверьте пинг и выберите узел вручную. Через меню строки добавьте его в избранное. Для автоматического выбора укажите приоритет стабильности, скорости или избранного. Включите исключение LTE, чтобы такие серверы остались доступны только вручную.
+В режиме TUN выберите «Только выбранные» и добавьте EXE из файла или списка процессов. Для обратного правила выберите «Кроме выбранных». Введите по одному домену, IP, CIDR или EXE в строке. Номер ошибки переводит курсор на нужную строку. Нажмите «Применить», чтобы сохранить режим и список вместе. Изменение активных правил перезапускает подключение.
 
-![Серверы · пинг, избранное и автовыбор](ru-1.png)
+Для TUN могут понадобиться права администратора. В локальном режиме укажите адрес и порт из карточки режима в приложении с поддержкой HTTP или SOCKS5. Прямой режим игнорирует список. При обрыве клиент не блокирует весь прямой трафик.
 
+![Редактор правил TUN](ru-2.png)
 </details>
 
 <details>
-<summary><b>Маршрутизация · какой режим выбрать</b></summary>
+<summary>Amnezia VPN</summary>
 
-**Локальный** — для программ с собственными настройками прокси. Укажите в них 127.0.0.1 и порт из настроек. **Системный** подходит программам, которые читают настройки прокси Windows. **TUN** нужен для правил по процессам и может потребовать прав администратора. **Прямой** отключает проксирование.
+Вставьте клиентский ключ или импортируйте файл .vpn, .json или .conf. Для AmneziaWG и WireGuard нужен один узел с полным маршрутом IPv4. Можно импортировать совместимую конфигурацию WARP. Регистрация новых устройств WARP недоступна.
 
-Пример для браузера — выберите TUN → «Только выбранные» → «Процессы», добавьте браузер и нажмите «Применить». Для обратного правила выберите «Кроме выбранных». В список также можно добавить домены, IP-адреса и подсети.
-
-![Маршрутизация · какой режим выбрать](ru-2.png)
-
+![Импорт Amnezia VPN](ru-4.png)
 </details>
 
 <details>
-<summary><b>Cloudflare WARP · создание и импорт</b></summary>
+<summary>Zapret</summary>
 
-Выберите вариант AmneziaWG, настройте IPv6 и нажмите «Создать профиль». Перед регистрацией ознакомьтесь с условиями Cloudflare. Альтернатива — импорт собственного файла .conf. Профиль выбирается вручную и заменяет активное подключение к серверу подписки. Доступность зависит от сети.
+Модуль работает с прямыми подключениями. Для управления службой Windows нужны права администратора. Выберите стратегию и нажмите «Применить и перезапустить». Если служба не запускается, проверьте состояние компонентов в правой части окна.
 
-![Cloudflare WARP · создание и импорт](ru-4.png)
-
+![Состояние службы и выбор стратегии](ru-3.png)
 </details>
 
 <details>
-<summary><b>Zapret · отдельная служба Windows</b></summary>
+<summary>Кастомизация</summary>
 
-Проверьте состояние модуля и результаты предварительных проверок. Выберите стратегию и примените её, только если нужна служба. Управление службой запрашивает права администратора. Перед удалением клиента удалите установленную им службу из этого раздела.
+Выберите светлую тему, AMOLED или тему Windows. Настройте цвет акцента, анимации, подписи меню и фон карточки сервера. Сброс оформления сохраняет подписки и правила.
 
-![Zapret · отдельная служба Windows](ru-3.png)
-
+![Цвета и вид карточки сервера](ru-6.png)
 </details>
 
 <details>
-<summary><b>Настройки · восстановление и обновления</b></summary>
+<summary>Настройки и обновление</summary>
 
-Выберите язык, тему, цвет, анимации, поведение при закрытии и горячую клавишу. Для сбоев можно включить повторное подключение и обновление подписок со сменой сервера. Порт, таймаут, число параллельных проверок, интервал проверки связи и MTU находятся ниже.
+Здесь можно выбрать язык, назначить горячую клавишу и включить восстановление связи. При подтверждённом сбое клиент обновляет видимые подписки и проверяет другие серверы. Номер версии внизу меню открывает историю изменений.
 
-Автообновление программы проверяет GitHub через 15 секунд после запуска и затем каждые 6 часов. Для ручной проверки нажмите «Проверить обновления». После загрузки выйдите через трей и запустите клиент заново. Обновление не прерывает активный сеанс самостоятельно.
+Автообновление загружает пакет для установленной или portable-версии, проверяет подпись и применяет изменения при следующем запуске. Для перехода с 1.0 обновитесь вручную. Сохраняйте папку Data portable-версии под той же учётной записью Windows.
 
-![Настройки · восстановление и обновления](ru-5.png)
-
+![Настройки подключения и обновления](ru-5.png)
 </details>
 
-**Приватность** · Не публикуйте ссылки подписок, конфигурации WARP или папку Data. Профиль защищён Windows DPAPI для текущего пользователя. Программы, работающие под той же учётной записью, могут прочитать его. Подпись пакетов обновления не заменяет цифровую подпись Windows. Файлы EXE этой беты не подписаны Authenticode.
+Ссылки на подписки и конфигурации содержат данные доступа. Не прикладывайте их к сообщениям об ошибках. Windows DPAPI привязывает профиль к учётной записи пользователя. Программы под этой же учётной записью могут читать профиль. Подпись пакета обновления проверяет сам клиент. Файлы EXE этой беты не подписаны Authenticode.
 
 ## English
 
-**First run** · Windows 10/11 x64 and .NET Framework 4.8. Run Setup or extract the entire Portable archive to a writable personal folder. No subscriptions are bundled.
+Honey Clit manages proxy and VPN connections on Windows. You can route a browser through a server, exclude a game from the tunnel or use the Windows system proxy. The tray menu lets you switch servers and connection modes.
 
-1. Add your provider URL under Subscriptions or create a Cloudflare WARP profile.
-2. Start with System for browsers that use Windows proxy settings. Choose TUN for individual apps.
-3. Select a server and click Connect. Open a site and check the activity graph on Home.
+![Honey Clit 1.13 home screen with sample data](en-0.png)
 
-**Moving from 1.0** · Upgrade manually once. Exit from the tray and run Setup. For Portable, transfer your own Data folder to the newly extracted edition under the same Windows account.
+### First connection
 
-![Honey Clit · 1.01 beta · demo data](en-0.png)
+Use Windows 10 or 11 x64 with .NET Framework 4.8. Bring your own subscription or configuration. Run Setup or extract the entire Portable archive to a writable folder.
 
-### Feature guide
+1. Open Subscriptions, click Add subscription and paste your provider’s URL. For a `vpn://` key, open Amnezia VPN.
+2. Open Routing. Select System for apps that follow the Windows proxy settings or TUN for per-app rules. Click Apply.
+3. Choose a server or enable automatic selection. Click the power button on Home.
 
-Expand a section for instructions and a screenshot with sample data.
+### Screens and settings
+
+Expand a section to see the controls with sample data.
 
 <details>
-<summary><b>Home and tray · connection controls</b></summary>
+<summary>Servers and latency</summary>
 
-Press the power button to connect. Green indicates a healthy connection, orange indicates high latency and red indicates lost connectivity. Choose a time range and switch between speed and cumulative traffic in the chart menu. Use the sun or moon to switch themes. Right-click the tray icon for servers, WARP, mode and profile. Choose Exit to quit completely.
+Search by country or server name. Manual selection turns off automatic selection. Exclude LTE servers to keep them available for manual use only. If the first candidate fails the HTTPS check, the client checks up to three fallback servers.
 
-![Home and tray · connection controls](en-0.png)
-
+![Servers and latency](en-1.png)
 </details>
 
 <details>
-<summary><b>Subscriptions · import, quota and refresh</b></summary>
+<summary>Subscriptions and data usage</summary>
 
-Choose Add subscription and paste your provider’s HTTPS URL. Set a refresh interval or refresh manually. Hiding a subscription keeps it saved but excludes its servers from the list and automatic selection unless another visible source provides them. Quota and remaining data depend on provider metadata.
+Choose a refresh interval or update manually. Hidden subscriptions stay in your profile. Their servers disappear from the list and automatic selection unless another visible source supplies them. The data limit appears when the provider supplies it.
 
-![Subscriptions · import, quota and refresh](en-7.png)
-
+![Subscriptions](en-7.png)
 </details>
 
 <details>
-<summary><b>Servers · latency, favorites and automatic selection</b></summary>
+<summary>Routing by application and address</summary>
 
-Search by country or name, run a latency test and click a server. Use the row menu to add favorites. Automatic selection can favor stability, speed or favorites. Exclude LTE to keep those servers available only for manual selection.
+In TUN mode choose Only selected, then add an EXE from disk or the running process list. Choose Except selected to reverse the rule. Enter one domain, IP, CIDR or EXE per line. Click an error line number to jump to it. Apply saves the mode and rules together. Changing active rules restarts the connection.
 
-![Servers · latency, favorites and automatic selection](en-1.png)
+TUN may require administrator rights. In Local mode, enter the displayed address and port in an HTTP or SOCKS5 client. Direct mode ignores the list. The client does not block all direct traffic after a disconnection.
 
+![TUN rule editor](en-2.png)
 </details>
 
 <details>
-<summary><b>Routing · choosing a mode</b></summary>
+<summary>Amnezia VPN</summary>
 
-**Local** works with apps configured to use 127.0.0.1 and the port shown in Settings. **System** works with apps that follow the Windows proxy setting. **TUN** supports per-process rules and may require administrator privileges. **Direct** turns off proxy routing.
+Paste a client key or import a .vpn, .json or .conf file. AmneziaWG and WireGuard require one peer and a full IPv4 route. Compatible WARP configurations can be imported. New WARP device registration is unavailable.
 
-For example, select TUN → Only selected → Processes, add your browser and choose Apply. Use Except selected to reverse the rule. You can also add domains, IP addresses and CIDR ranges.
-
-![Routing · choosing a mode](en-2.png)
-
+![Amnezia VPN import](en-4.png)
 </details>
 
 <details>
-<summary><b>Cloudflare WARP · create or import</b></summary>
+<summary>Zapret</summary>
 
-Select an AmneziaWG variant, choose whether to enable IPv6 and click Create profile. Review Cloudflare’s terms before registration. You can also import your own .conf file. Select WARP manually to replace the active subscription connection. Availability depends on your network.
+Zapret handles direct connections. Managing the Windows service requires administrator rights. Choose a strategy and apply it to restart the service. Check the component status on the right if startup fails.
 
-![Cloudflare WARP · create or import](en-4.png)
-
+![Service status and strategy](en-3.png)
 </details>
 
 <details>
-<summary><b>Zapret · optional Windows service</b></summary>
+<summary>Customization</summary>
 
-Review the module status and preflight checks. Choose a strategy and apply it only if you need the service. Managing it requires administrator privileges. Remove the service from this page before uninstalling the client if you installed it.
+Choose Light, AMOLED or the Windows theme. Set the accent color, animations, sidebar labels and server card background. Resetting appearance keeps subscriptions and routing rules.
 
-![Zapret · optional Windows service](en-3.png)
-
+![Appearance and card preview](en-6.png)
 </details>
 
 <details>
-<summary><b>Settings · recovery and updates</b></summary>
+<summary>Settings and updates</summary>
 
-Choose language, theme, accent, animations, close behavior and a hotkey. Enable reconnect or refresh subscriptions and switch servers on failure. Scroll down for the local port, timeout, parallel checks, health interval and MTU.
+Select the language, set a keyboard shortcut or enable connection recovery. After a confirmed failure, the client refreshes visible subscriptions and tests other servers. Click the version number in the sidebar for the changelog.
 
-Automatic updates check GitHub 15 seconds after startup and every six hours thereafter. Click Check for updates for a manual check. After download, exit via the tray and reopen the client. An update does not interrupt an active connection on its own.
+Automatic updates download the package for your edition, verify its signature and apply it on the next launch. Upgrade manually from 1.0. Keep the portable Data folder under the same Windows account.
 
-![Settings · recovery and updates](en-5.png)
-
+![Connection and update settings](en-5.png)
 </details>
 
-**Privacy** · Never share subscription URLs, WARP configurations or the Data folder. Windows DPAPI protects the profile for your current Windows account. Other software running as that user may read it. Update signatures are separate from Windows code signing. The beta executables are not Authenticode-signed.
+Subscription URLs and configurations contain access credentials. Omit them from issue reports. Windows DPAPI ties the profile to your Windows account. Other programs under that account can read it. The client verifies update package signatures. The EXE files in this beta do not have Authenticode signatures.
 
 ## Source
 
-[Desktop](App.cs) · [Interface](UI) · [Pages](Views) · [Updates](Updates.cs) · [HoneyWarp](NativeWarp) · [Setup](packaging) · [Tests](tests)
+[Desktop](App.cs) · [UI](UI) · [Pages](Views) · [Updater](Updates.cs) · [Native transport](NativeWarp) · [Installer](packaging) · [Tests](tests)
 
-[sing-box](https://github.com/SagerNet/sing-box/tree/b6687472371b340a3eb800beeba34d899c5df659) · [Flowseal](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0) · [WinDivert](https://github.com/basil00/WinDivert) · [Flagpedia](https://flagpedia.net/download) · [Cloudflare terms](https://www.cloudflare.com/application/terms/)
+[sing-box](https://github.com/SagerNet/sing-box) · [Flowseal](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0) · [WinDivert](https://github.com/basil00/WinDivert) · [Flags](https://flagpedia.net/download)

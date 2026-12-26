@@ -1,5 +1,5 @@
-Honey Clit   /   1.01 (beta)   /   Windows x64
-Windows 10 или 11, .NET Framework 4.8. Требуется собственная подписка или профиль WARP.
+Honey Clit   /   1.13 (beta)   /   Windows x64
+Windows 10 или 11, .NET Framework 4.8. Требуется подписка или клиентская конфигурация AmneziaWG, WireGuard или WARP.
 
 Обновления
 Клиент проверяет GitHub через 15 секунд после запуска и каждые 6 часов.

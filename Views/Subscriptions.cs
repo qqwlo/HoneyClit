@@ -30,7 +30,19 @@ partial class Shell
     string FeedName(Feed f){return SafeLabel(f.Title,SafeLabel(f.Name,T("subscriptions")));}
     static string FeedError(string code)
     {
-        return code=="timeout"||code=="badFormat"?T(code):T("sourceError");
+        bool ru=Words.Russian;
+        switch(code){
+            case "redirect":return ru?"Небезопасное перенаправление или цикл":"Unsafe redirect or redirect loop";
+            case "charset":return ru?"Неизвестная кодировка ответа":"Unknown response charset";
+            case "html":return ru?"Получена страница HTML. Проверьте ссылку подписки.":"Received HTML. Check the subscription link.";
+            case "denied":return ru?"Провайдер отклонил Honey Clit. Запросите ссылку для сторонних клиентов.":"The provider rejected Honey Clit. Ask for a third-party client link.";
+            case "HTTP 401":return ru?"HTTP 401. Требуется авторизация":"HTTP 401. Authorization required";
+            case "HTTP 403":return ru?"HTTP 403. Провайдер запретил доступ":"HTTP 403. Provider denied access";
+            case "HTTP 406":return ru?"HTTP 406. Формат недоступен":"HTTP 406. Format unavailable";
+            case "HTTP 429":return ru?"HTTP 429. Превышен лимит запросов":"HTTP 429. Rate limit reached";
+        }
+        if(code!=null&&code.StartsWith("HTTP "))return code;
+        return code=="timeout" ||code=="badFormat"?T(code):T("sourceError");
     }
     DateTime Due(Feed f)
     {
@@ -102,7 +114,7 @@ partial class Shell
             bool failed=!string.IsNullOrEmpty(item.Error);
             if(historyRows.Children.Count!=0)historyRows.Children.Add(Line(11));
             string label=SourceName(item.Name)+" · "+(failed?FeedError(item.Error):T("updated"));
-            var dot=new Border{Background=Ink(failed?"Warning":"Good"),Width=8,Height=8,CornerRadius=new CornerRadius(5),VerticalAlignment=VerticalAlignment.Top};
+            var dot=new Border{Background=Ink(failed?"Warning":"Muted"),Width=8,Height=8,CornerRadius=new CornerRadius(5),VerticalAlignment=VerticalAlignment.Top};
             historyRows.Children.Add(After(Gap(dot,0,5),V(Txt(label,12.5,"Text",true,true),Gap(Txt(When(item.At),12,"Muted"),0,3)),9));
         }
         if(historyRows.Children.Count==0)historyRows.Children.Add(Detail(T("emptyHistory")));
@@ -138,7 +150,7 @@ partial class Shell
         };
         last.ToolTip=T("lastUpdate")+" · "+When(feed.Updated);
         var badge=Chip(T(busy?"updating":failed?"failed":feed.Hidden?"hiddenState":expired?"expired":"active"),
-            busy?"Muted":failed?"Warning":feed.Hidden?"Muted":expired?"Warning":"Good");
+            busy?"Muted":failed?"Warning":feed.Hidden?"Muted":expired?"Warning":"Muted");
         var more=IconBtn("more",T("feedActions"),()=>FeedMenu(feed),26,17);
         var update=IconBtn("refresh",T("refresh"),async()=>await UpdateFeeds(new[]{feed},true),26,15);
         update.IsEnabled=more.IsEnabled=!updating&&!Busy;
@@ -188,6 +200,8 @@ partial class Shell
         s.EnsureVisible();Save();RefreshPage();
         if(feed.Hidden&&Online&&current!=null&&!s.Visible(current))Notify(T("keepActive"));
     }
+    static string[] FeedFormats(){return new[]{Words.Russian?"Авто":"Auto",Words.Russian?"Ссылки / Base64":"Links / Base64","JSON","YAML"};}
+    static string FormatTitle(){return Words.Russian?"Формат подписки":"Subscription format";}
     void FeedMenu(Feed feed)
     {
         var list=V(Option(T("refresh"),"refresh",async()=>{Dismiss();await UpdateFeeds(new[]{feed},true);}),
@@ -202,6 +216,9 @@ partial class Shell
                 s.FeedEvents.RemoveAll(h=>h.Name==feed.Name);
                 s.Selected=Math.Max(0,s.Nodes.IndexOf(old));s.EnsureVisible();Save();RefreshPage();
             },true),null,false,true));
+        var formats=FeedFormats();
+        int profile=feed.Profile>=0&&feed.Profile<formats.Length?feed.Profile:0;
+        list.Children.Add(Option(FormatTitle()+" · "+formats[profile],"settings",()=>SelectDialog(FormatTitle(),formats,profile,i=>{feed.Profile=i;Save();RefreshPage();})));
         if(!feed.Hidden)list.Children.Insert(1,Option(T("test"),"signal",async()=>{Dismiss();await TestGroup(feed.Name);},T("feedPing")));
         list.Children.Add(Gap(Detail(QuotaText(feed)),0,10,0,6));
         if(feed.Expires>0)list.Children.Add(Detail(T("expires",When(DateTimeOffset.FromUnixTimeSeconds(feed.Expires).LocalDateTime))));
@@ -220,9 +237,14 @@ partial class Shell
             try{if(!Clipboard.ContainsText())throw new FormatException();url.Text=Clipboard.GetText();}
             catch{Notify(T("pasteError"),true);}
         },"clip","Flat");
+        int profile=0;
+        var formats=FeedFormats();
+        Button format=null;
+        format=Small(FormatTitle()+" · "+formats[0],()=>{profile=(profile+1)%formats.Length;format.Content=FormatTitle()+" · "+formats[profile];});
         var submit=Btn(T("add"),async()=>{
             string raw=url.Text.Trim();
             if(raw.Length==0){Notify(T("invalid"),true);return;}
+            if(IsAmneziaInput(raw)){Dismiss();AddWarp(raw,"",false);return;}
             string group=name.Text.Trim();
             Feed source=null;
             if(Store.IsSubscription(raw)||raw.StartsWith("https://",StringComparison.OrdinalIgnoreCase)&&group!=""&&Uri.IsWellFormedUriString(raw,UriKind.Absolute)){
@@ -230,13 +252,14 @@ partial class Shell
                 if(source==null){
                     if(group==""||SafeLabel(group,"")=="")group=T("subscriptions")+" "+(s.Feeds.Count+1);
                     if(s.Feeds.Any(f=>f.Name==group)){Notify(T("duplicateName"),true);return;}
-                    source=new Feed{Name=group,Url=raw,Named=name.Text.Trim()!=""};
+                    source=new Feed{Name=group,Url=raw,Profile=profile,Named=name.Text.Trim()!=""};
                 }
             }
+            if(source!=null&&profile!=0)source.Profile=profile;
             Dismiss();
             await ImportOne(raw,source,true);
         },null,"Primary");
-        OpenDialog(T("addDialog"),V(Detail(T("pasteHint")),Gap(url,0,12),Gap(HintBox(name,T("optionalName")),0,10)),515,url,Between(paste,Actions(submit)),()=>url.Clear());
+        OpenDialog(T("addDialog"),V(Detail(T("pasteHint")),Gap(url,0,12),Gap(HintBox(name,T("optionalName")),0,10),Gap(format,0,10)),515,url,Between(paste,Actions(submit)),()=>url.Clear());
     }
 
     async Task PendingFeed()
@@ -278,7 +301,7 @@ partial class Shell
         try{
             Feed feed=null;
             if(source!=null){
-                feed=new Feed{Name=source.Name,Url=source.Url,Hidden=source.Hidden,Named=source.Named};
+                feed=new Feed{Name=source.Name,Url=source.Url,Hidden=source.Hidden,Profile=source.Profile,Named=source.Named};
                 raw=recovery.HasValue&&!isolated?await Store.Fetch(feed,recovery.Value,true,recoveryProxy):
                     await downloadFeed(feed,recovery??lifetime.Token);
                 if(source.Named||string.IsNullOrWhiteSpace(feed.Title))feed.Title=source.Title;
@@ -306,6 +329,7 @@ partial class Shell
                 Notify(added==0&&feed==null?T("duplicates"):T("accepted",data.Count,skipped));
             }
         }
+        catch(FeedException ex){error=ex.Message;}
         catch(OperationCanceledException){error="timeout";}
         catch(FormatException){error="badFormat";}
         catch{error="sourceError";}

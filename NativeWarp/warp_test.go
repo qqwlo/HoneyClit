@@ -1,11 +1,14 @@
 package main
 
 import (
-	"context"
+	"bytes"
+	"compress/zlib"
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
+
 	"fmt"
 	M "github.com/sagernet/sing/common/metadata"
 	"github.com/sagernet/sing/common/uot"
@@ -13,44 +16,39 @@ import (
 	"github.com/sagernet/sing/protocol/socks/socks5"
 	"io"
 	"net"
-	"net/http"
+
 	"net/netip"
 	"strings"
 	"testing"
 	"time"
 )
 
-type mock struct {
-	pub       string
-	calls     int
-	clientKey string
-}
-
-func (m *mock) RoundTrip(r *http.Request) (*http.Response, error) {
-	m.calls++
-	if r.URL.Host != "api.cloudflareclient.com" {
-		return nil, invalid
-	}
-	if r.Method == "POST" {
-		var body map[string]string
-		if json.NewDecoder(r.Body).Decode(&body) != nil || !validKey(body["key"]) || body["tos"] == "" {
-			return nil, invalid
-		}
-		m.clientKey = body["key"]
-	} else if r.Header.Get("Authorization") != "Bearer fixture" {
-		return nil, invalid
-	}
-	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(fmt.Sprintf(`{"result":{"id":"fixture","token":"fixture","config":{"interface":{"addresses":{"v4":"10.0.0.2","v6":"fd00::2"}},"peers":[{"public_key":"%s"}]}}}`, m.pub)))}, nil
-}
 func TestTunnel(t *testing.T) {
 	for _, ver := range []string{"2.0", "3.0", "3.1"} {
 		t.Run(ver, func(t *testing.T) {
 			k, _ := ecdh.X25519().GenerateKey(rand.Reader)
-			m := &mock{pub: base64.StdEncoding.EncodeToString(k.PublicKey().Bytes())}
-			config, e := register(context.Background(), &http.Client{Transport: m}, ver, true)
-			if e != nil || m.calls != 2 {
-				t.Fatal("registration")
+			clientKey, err := ecdh.X25519().GenerateKey(rand.Reader)
+			if err != nil {
+				t.Fatal(err)
 			}
+			opts := "Jc = 19\nJmin = 584\nJmax = 983\n"
+			if ver != "2.0" {
+				opts += "RekeyAfterTime = 100-120\n"
+			}
+			if ver == "3.1" {
+				opts += "ContentPaddingAddition = 10-100\n"
+			}
+			config := fmt.Sprintf("[Interface]\nPrivateKey = %s\nAddress = 10.0.0.2/24\nAddress = fd00::2/64\n%s[Peer]\nPublicKey = %s\nEndpoint = example.org:51820\nAllowedIPs = 0.0.0.0/0\nAllowedIPs = ::/0\n", base64.StdEncoding.EncodeToString(clientKey.Bytes()), opts, base64.StdEncoding.EncodeToString(k.PublicKey().Bytes()))
+			plain := strings.Replace(config, opts, "", 1)
+			if _, err := parse(plain + "PresharedKey = " + base64.StdEncoding.EncodeToString(k.Bytes()) + "\n"); err != nil {
+				t.Fatal("plain WireGuard with preshared key", err)
+			}
+			for _, badEndpoint := range []string{"127.0.0.1:51820", "10.0.0.1:51820", "example.org:0", "example.org:70000"} {
+				if _, err := parse(strings.Replace(plain, "example.org:51820", badEndpoint, 1)); err == nil {
+					t.Fatal("unsafe endpoint")
+				}
+			}
+			var e error
 			for _, bad := range []string{"PostUp = x", "Endpoint = 127.0.0.1:1234", "[Peer]", "PrivateKey = x"} {
 				if _, e = parse(config + "\n" + bad); e == nil {
 					t.Fatal("unsafe profile accepted")
@@ -61,12 +59,29 @@ func TestTunnel(t *testing.T) {
 			if err != nil || err2 != nil || first == second || !packet(first) {
 				t.Fatal("binding request")
 			}
-			config = strings.Replace(config, "[Peer]", "I1 = "+first+"\n[Peer]", 1)
+			config = strings.Replace(config, "[Peer]", "I1 = "+first+"\nI2 = \nI5 =\n[Peer]", 1)
 			if _, err := parse(strings.Replace(config, "Jc = 19", "Jc = 25", 1)); err != nil {
 				t.Fatal("Jc 25 rejected")
 			}
 			if _, err := parse(strings.Replace(config, "Jc = 19", "Jc = 26", 1)); err == nil {
 				t.Fatal("Jc limit")
+			}
+			custom := ""
+			if ver == "3.1" {
+				custom = "s1=21\ns2=43\ns3=7\ns4=8\nh1=10001-10020\nh2=21001-21100\nh3=31001\nh4=41001\n"
+				config = strings.Replace(config, "[Peer]", custom+"[Peer]", 1)
+			}
+			inner, _ := json.Marshal(map[string]string{"config": config})
+			data, _ := json.Marshal(map[string]any{"containers": []any{map[string]any{"container": "amnezia-awg", "awg": map[string]string{"last_config": string(inner)}}}})
+			var compressed bytes.Buffer
+			binary.Write(&compressed, binary.BigEndian, uint32(len(data)))
+			writer := zlib.NewWriter(&compressed)
+			writer.Write(data)
+			writer.Close()
+			for _, input := range []string{string(data), "vpn://" + base64.RawURLEncoding.EncodeToString(compressed.Bytes()), "vpn://" + base64.RawURLEncoding.EncodeToString(data)} {
+				if decoded, err := clientConfig(input); err != nil || decoded != config {
+					t.Fatal("export import failed", err)
+				}
 			}
 			p, e := parse(config)
 			if e != nil {
@@ -79,7 +94,7 @@ func TestTunnel(t *testing.T) {
 			port := sock.LocalAddr().(*net.UDPAddr).Port
 			sock.Close()
 			server := profile{mtu: 1280, addresses: []netip.Addr{netip.MustParseAddr("10.0.0.1")},
-				config: fmt.Sprintf("listen_port=%d\nprivate_key=%x\npublic_key=%s\nallowed_ip=10.0.0.2/32\n", port, k.Bytes(), keyHex(m.clientKey))}
+				config: fmt.Sprintf("listen_port=%d\nprivate_key=%x\n"+custom+"public_key=%s\nallowed_ip=10.0.0.2/32\n", port, k.Bytes(), fmt.Sprintf("%x", clientKey.PublicKey().Bytes()))}
 			sd, ss, e := server.open(netip.MustParseAddrPort("127.0.0.1:1"))
 			if e != nil {
 				t.Fatal("server", e)

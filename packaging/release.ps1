@@ -1,7 +1,8 @@
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $root=(Get-Location).Path
-$version='1.01-beta'
+$version='1.13-beta'
+& ./tools/history.ps1 -Version $version
 $prefix="Honey-Clit-$version"
 $out=Join-Path $root "release\$version"
 New-Item -ItemType Directory -Force -Path build,$out|Out-Null
@@ -10,7 +11,7 @@ $framework="$env:windir\Microsoft.NET\Framework64\v4.0.30319"
 $pin=@{
  'sing-box.exe'='60B7336156E510111D69EBE58A82D3CEF4F96450EE1C4AA65927BD2C4BF4F663'
  'libcronet.dll'='605AF9EFEB8DAEAB3926F6C3F34E0F075EDF31645E2952BE2E2A5DCA13A97FC2'
- 'HoneyWarp.exe'='EA45DAF59DF5A64B573E48F3F17A1DB2BBAEF039715DEBD76DF991858AE1B320'
+ 'HoneyWarp.exe'='C9D0CD852EDDEB4D76605E7F98B2C4817BCBEF7DCD5FB759D791C051DB43B55A'
  'LICENSE'='BB3805862B583AEE73AD6F7805EC634747A37257A637A3069857843F05EA589C'
  'GPL-3.0.txt'='3972DC9744F6499F0F9B2DBF76696F2AE7AD8AF9B23DDE66D6AF86C9DFB36986'
  'LICENSE-Flowseal.txt'='FE3983A1E91206AD1A530BCFAE01FAD207020CB61882EDD62C1E3CB5F8D5D430'
@@ -71,7 +72,7 @@ function New-Bootstrapper([bool]$test){
 }
 New-Bootstrapper $true
 New-Bootstrapper $false
-$native=@('go.mod','go.sum','main.go','profile.go','register.go','warp_test.go')
+$native=@('go.mod','go.sum','main.go','profile.go','amnezia.go','register.go','warp_test.go')
 $source='build/native-source'
 New-Item -ItemType Directory -Force $source|Out-Null
 foreach($file in $native){Copy-Item -LiteralPath "NativeWarp/$file" -Destination $source -Force}

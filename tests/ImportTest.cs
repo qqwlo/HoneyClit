@@ -21,6 +21,7 @@ class ImportTest
                 "socks5://usr:pwd@[::1]:8080#E",
                 "http://example.org#F",
                 "https://example.org:8443#G"});
+            Engine.Validate(Import.Parse("hy2://pass@example.org:443?sni=example.org#Test"));
             var servers = Import.Parse(B64(bundle));
             Engine.Validate(servers); Check(servers.Count == 7 && (string)servers[2]["password"] == "pa:ss" && System.Net.IPAddress.Parse((string)servers[4]["server"]).Equals(System.Net.IPAddress.IPv6Loopback));
             foreach (string bad in new[]{null,"","{}", "http://invalid:0", "https://example.org/secret", "http://example.org?token=redacted", "socks://example.org:1234#%0a","ss://invalid", "vmess://xxx", "vless://invalid@host:443","trojan://pwd@x:123?type=xhttp","trojan://pwd@x:443?security=reality", bundle+"\nmalformed"})
@@ -28,6 +29,9 @@ class ImportTest
                 try { Import.Parse(bad); throw new Exception("Invalid accepted " + bad.Substring(0, Math.Min(30,bad.Length))); }
                 catch (FormatException) { }
             }
+            Check(Import.Parse("proxies:\n  - name: Demo\n    type: vless\n    server: example.org\n    port: 443\n    uuid: "+uuid+"\n    tls: true")[0].ContainsKey("tls"));
+            Check(Import.Parse(B64("{\"outbounds\":[{\"type\":\"socks\",\"server\":\"example.org\",\"server_port\":1080}]}")).Count==1);
+            Check(Import.Parse("{\"outbounds\":[{\"protocol\":\"vless\",\"settings\":{\"vnext\":[{\"address\":\"example.org\",\"port\":443,\"users\":[{\"id\":\""+uuid+"\"}]}]}}]}").Count==1);
             int skipped;
             var mixed = B64(bundle + "\nvless://" + uuid + "@example.org:443?type=kcp&security=tls#unsupported");
             var valid = Import.Parse(mixed,true,out skipped);

@@ -10,23 +10,44 @@ using System.Text.RegularExpressions;
 sealed class RouteRule
 {
     public string Field,Value;
+    // sing-box compares literal paths case-sensitively. Quote for Go RE2,
+    // preserving the full path boundary even for executables with the same name.
+    public string MatchField {get{return IsProgram?"process_path_regex":Field;}}
+    public string MatchValue {
+        get {
+            if(!IsProgram)return Value;
+            string literal=Regex.Replace(Value,@"[\\.+*?()|\[\]{}^$]",m=>"\\"+m.Value);
+            return (Field=="process_name"?@"(?i)(?:^|\\)":"(?i)^")+literal+"$";
+        }
+    }
     public bool IsProgram {get{return Field=="process_name"||Field=="process_path";}}
     public string Icon {get{return IsProgram?"app":Field=="ip_cidr"?"ip":"globe";}}
 
     public static List<RouteRule> Parse(string text)
     {
+        int line;
+        return Parse(text,out line);
+    }
+    public static List<RouteRule> Parse(string text,out int line)
+    {
+        line=0;
         var list=new List<RouteRule>();
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if(text==null||text.Length>160000)throw new FormatException();
-        foreach(var raw in text.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries))
+        using(var reader=new StringReader(text))
         {
-            var item=raw.Trim();
-            if(item==""||item.StartsWith("#",StringComparison.Ordinal))continue;
-            if(item.Length>1024||item.Any(char.IsControl))throw new FormatException();
-            var rule=One(item);
-            if(seen.Add(rule.Value))list.Add(rule);
-            if(list.Count>2048)throw new FormatException();
+            string raw;
+            while((raw=reader.ReadLine())!=null){
+                line++;
+                var item=raw.Trim();
+                if(item==""||item.StartsWith("#",StringComparison.Ordinal))continue;
+                if(item.Length>1024||item.Any(char.IsControl))throw new FormatException();
+                var rule=One(item);
+                if(seen.Add(rule.Value))list.Add(rule);
+                if(list.Count>2048)throw new FormatException();
+            }
         }
+        line=0;
         return list;
     }
     static RouteRule One(string input)

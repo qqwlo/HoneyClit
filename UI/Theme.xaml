@@ -9,7 +9,7 @@
         <Setter Property="Height" Value="38"/>
         <Setter Property="Padding" Value="15,0"/>
         <Setter Property="FontSize" Value="13.5"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource Text}"/>
         <Setter Property="Background" Value="{DynamicResource ButtonFill}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ButtonRim}"/>
@@ -31,8 +31,14 @@
                         <Border x:Name="focus" IsHitTestVisible="False" CornerRadius="20" BorderThickness="2"/>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="routeRow">
+                            <Setter TargetName="plate" Property="CornerRadius" Value="10"/>
+                            <Setter TargetName="over" Property="CornerRadius" Value="10"/>
+                            <Setter TargetName="focus" Property="CornerRadius" Value="10"/>
+                        </Trigger>
                         <Trigger Property="Tag" Value="power">
                             <Setter TargetName="over" Property="CornerRadius" Value="60"/>
+                            <Setter TargetName="focus" Property="CornerRadius" Value="60"/>
                         </Trigger>
                         <Trigger Property="Tag" Value="caption">
                             <Setter TargetName="plate" Property="CornerRadius" Value="0"/>
@@ -59,7 +65,7 @@
         <Setter Property="Padding" Value="18,0"/>
     </Style>
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource Button}">
-        <Setter Property="Background" Value="#C53941"/>
+        <Setter Property="Background" Value="{DynamicResource DangerFill}"/>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="BorderThickness" Value="0"/>
     </Style>
@@ -78,7 +84,7 @@
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="input" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}"
                             BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="9">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"/>
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">

@@ -155,6 +155,12 @@ public static class Import
                 Transport(output, args, false);
                 Tls(output, args, Get(args, "security", scheme == "trojan" ? "tls" : "none"));
                 break;
+            case "hy2": case "hysteria2":
+                Require(user!=""&&!args.ContainsKey("obfs")&&!args.ContainsKey("mport"));
+                output["type"]="hysteria2";
+                output["password"]=Unescape(user);
+                Tls(output,args,"tls");
+                break;
             case "ss":
                 Require(!args.ContainsKey("plugin"));
                 output["type"] = "shadowsocks";
@@ -193,6 +199,112 @@ public static class Import
         return output;
     }
 
+    static Map Child(Map m,string key){
+        object obj;
+        return m.TryGetValue(key,out obj)&&obj is Map?(Map)obj:new Map();
+    }
+    static IEnumerable<object> Entries(object value){
+        var array=value as object[];
+        if(array!=null){foreach(var item in array)foreach(var row in Entries(item))yield return row;yield break;}
+        var m=value as Map;
+        if(m!=null){
+            foreach(string k in new[]{"outbounds","proxies","links"}){
+                object entries;
+                if(!m.TryGetValue(k,out entries))continue;
+                Require(entries is object[]);
+                foreach(var entry in (object[])entries){
+                    var child=entry as Map;
+                    if(child!=null&&Get(m,"remarks")!="")child["tag"]=Get(m,"remarks");
+                    yield return entry;
+                }
+                yield break;
+            }
+        }
+        yield return value;
+    }
+    static Map First(Map map,string name){
+        object obj;
+        var array=map.TryGetValue(name,out obj)?obj as object[]:null;
+        Require(array!=null&&array.Length==1&&array[0] is Map);
+        return (Map)array[0];
+    }
+    // Project only endpoint fields. Never copy inbound, DNS, paths or routing from a subscription.
+    static Map Structured(Map m){
+        Require(m!=null);
+        string kind=Get(m,"protocol",Get(m,"type"));
+        var ep=m;var user=m;
+        var stream=Child(m,"streamSettings");
+        var opts=Child(m,"tls");
+        if(m.ContainsKey("settings")){
+            bool v=kind=="vless"||kind=="vmess";
+            ep=First(Child(m,"settings"),v?"vnext":"servers");
+            user=v?First(ep,"users"):ep;
+        }
+        if(kind=="ss")kind="shadowsocks";
+        if(kind=="socks5")kind="socks";
+        var output=Endpoint(kind,Get(ep,"address",Get(ep,"server")),int.Parse(Get(ep,"port",Get(ep,"server_port"))),Get(m,"name",Get(m,"tag")));
+        switch(kind){
+            case "vless":case "vmess":
+                output["uuid"]=Guid.Parse(Get(user,"uuid",Get(user,"id"))).ToString();
+                if(kind=="vless"&&Get(user,"flow")!="")output["flow"]=Get(user,"flow");
+                if(kind=="vmess")output["security"]=Get(user,"cipher",Get(user,"security","auto"));
+                break;
+            case "shadowsocks":case "trojan":case "hysteria2":
+                Require(Get(user,"password")!=""&&!m.ContainsKey("plugin")&&!m.ContainsKey("obfs"));
+                output["password"]=Get(user,"password");
+                if(kind=="shadowsocks"){output["method"]=Get(user,"method",Get(user,"cipher"));Require((string)output["method"]!="");}
+                break;
+            case "socks":case "http":
+                if(ep.ContainsKey("users"))user=First(ep,"users");
+                if(Get(user,"username",Get(user,"user"))!=""){
+                    output["username"]=Get(user,"username",Get(user,"user"));
+                    output["password"]=Get(user,"password",Get(user,"pass"));
+                }
+                break;
+            default:throw new FormatException();
+        }
+        var tr=Child(m,"transport");
+        string net=Get(stream,"network",Get(tr,"type",Get(m,"network","tcp")));
+        var ws=Child(stream,"wsSettings");
+        if(ws.Count==0)ws=Child(m,"ws-opts");
+        if(ws.Count==0)ws=tr;
+        var args=new Map{{"type",net},{"path",Get(ws,"path","/")},{"host",Get(Child(ws,"headers"),"Host",Get(ws,"host"))},{"serviceName",Get(Child(stream,"grpcSettings"),"serviceName",Get(tr,"service_name"))}};
+        if(kind=="vless"||kind=="vmess"||kind=="trojan")Transport(output,args,false);
+        var reality=Child(stream,"realitySettings");
+        if(reality.Count==0)reality=Child(opts,"reality");
+        if(reality.Count==0)reality=Child(m,"reality-opts");
+        string security=Get(stream,"security",reality.Count>0?"reality":kind=="trojan"||kind=="hysteria2"||Get(opts,"enabled",Get(m,"tls")).Equals("true",StringComparison.OrdinalIgnoreCase)?"tls":"none");
+        var settings=security=="reality"?reality:Child(stream,"tlsSettings");
+        args["sni"]=Get(settings,"serverName",Get(opts,"server_name",Get(m,"servername",Get(m,"sni"))));
+        args["pbk"]=Get(reality,"publicKey",Get(reality,"public_key",Get(reality,"public-key")));
+        args["sid"]=Get(reality,"shortId",Get(reality,"short_id",Get(reality,"short-id")));
+        args["fp"]=Get(settings,"fingerprint",Get(m,"client-fingerprint"));
+        Tls(output,args,security);
+        return output;
+    }
+    // Limited Clash YAML subset. No aliases, custom tags or arbitrary object construction.
+    static IEnumerable<object> Yaml(string body){
+        Map current=null;
+        foreach(string raw in body.Split('\n').Skip(1)){
+            string line=raw.Trim();
+            if(line==""||line.StartsWith("#"))continue;
+            if(line.StartsWith("- ")){
+                if(current!=null)yield return current;
+                current=new Map();line=line.Substring(2).Trim();
+            }else if(!char.IsWhiteSpace(raw[0]))break;
+            Require(current!=null&&line.Length<32768);
+            var fields=line.StartsWith("{")&&line.EndsWith("}")?line.Trim('{','}').Split(','):new[]{line};
+            foreach(var field in fields){
+                int pos=field.IndexOf(':');Require(pos>0);
+                string key=field.Substring(0,pos).Trim(),val=field.Substring(pos+1).Trim();
+                Require(val.Length>0&&!"*&!|>".Contains(val[0]));
+                if(val[0]=='"'||val[0]==39){Require(val.Length>=2&&val[0]==val[val.Length-1]);val=val.Substring(1,val.Length-2);}
+                current.Add(key,val);
+            }
+        }
+        if(current!=null)yield return current;
+    }
+
     public static List<Map> Parse(string text)
     {
         int skipped;
@@ -206,17 +318,23 @@ public static class Import
         {
             Require(text != null && text.Length <= 4194304);
             text = text.Trim().TrimStart('\ufeff');
-            if (!text.Contains("://")) text = Decode(Regex.Replace(text,@"\s+","")).TrimStart('\ufeff');
+            if (!text.Contains("://")&&!text.StartsWith("{")&&!text.StartsWith("[")&&!text.Contains("proxies:"))
+                text=Decode(Regex.Replace(text,@"\s+","")).Trim().TrimStart('\ufeff');
             var results = new List<Map>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            var serializer = new JavaScriptSerializer();
-            foreach (string line in text.Split(new[]{'\r','\n'}, StringSplitOptions.RemoveEmptyEntries))
+            var serializer = new JavaScriptSerializer{MaxJsonLength=4194304,RecursionLimit=24};
+            IEnumerable<object> rows;
+            if(text.StartsWith("{")||text.StartsWith("["))rows=Entries(serializer.DeserializeObject(text));
+            else if(Regex.IsMatch(text,@"(?m)^proxies:\s*$"))rows=Yaml(text.Substring(text.IndexOf("proxies:",StringComparison.Ordinal)));
+            else rows=text.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries);
+            int count=0;
+            foreach(object row in rows)
             {
-                string trimmed = line.Trim();
-                if (trimmed == "" || trimmed.StartsWith("#", StringComparison.Ordinal)) continue;
-                Require(results.Count + skipped < 4096);
+                string trimmed=row is string?((string)row).Trim():null;
+                if(trimmed!=null&&(trimmed==""||trimmed.StartsWith("#",StringComparison.Ordinal)))continue;
+                Require(++count<=4096);
                 Map result;
-                try { result=ParseOne(trimmed); }
+                try {result=trimmed==null?Structured(row as Map):ParseOne(trimmed);}
                 catch (Exception ex) {
                     if (!partial || !(ex is FormatException || ex is ArgumentException || ex is OverflowException || ex is InvalidOperationException)) throw;
                     skipped++;

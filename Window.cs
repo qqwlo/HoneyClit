@@ -12,9 +12,9 @@ using System.Windows.Threading;
 
 partial class Shell : Window
 {
-    const int Home=0, Servers=1, Routes=2, Zapret=3, Warp=4, Settings=5,Subscriptions=7;
-    static readonly string[] Sections={"home","servers","routes","zapret","warp","settings",null,"subscriptions"};
-    static readonly int[] MenuPages={Home,Servers,Subscriptions,Warp,Routes,Zapret,Settings};
+    const int Home=0, Servers=1, Routes=2, Zapret=3, Warp=4, Settings=5,Customize=6,Subscriptions=7;
+    static readonly string[] Sections={"home","servers","routes","zapret","warp","settings","customize","subscriptions"};
+    static readonly int[] MenuPages={Home,Servers,Subscriptions,Warp,Routes,Zapret,Customize,Settings};
     readonly State s;
     readonly Engine engine=new Engine();
     readonly bool isolated;
@@ -105,6 +105,7 @@ partial class Shell : Window
         HookWindows();
         UpdateLoop();
         if(s.Min)Hide();
+        CheckHistory();
         await PendingFeed();
         if(!closing&&s.Connect&&(s.Active!=null||s.Mode==3))await Toggle(true);
         if(!closing)await RefreshDue();
@@ -113,11 +114,10 @@ partial class Shell : Window
 
     void BuildShell(int target)
     {
+        if(content!=null)content.Content=null;
+        if(commands!=null)commands.Children.Clear();
         pages.Clear();page=-1;
         root=new Grid{Background=Design.Paint("PageFill")};
-        AddGlow(.25,.22,.33,.36,Design.Dark?"#18B6D7CC":"#548FB6F1");
-        AddGlow(.92,.08,.23,.29,Design.Dark?"#13C1CDCB":"#55B7A7EA");
-        AddGlow(.57,.53,.42,.55,Design.Dark?"#0DB7C5C2":"#388EAEEF");
         Icon=Icons.Brand();
         if(tray!=null){
             var old=tray.Icon;
@@ -138,19 +138,10 @@ partial class Shell : Window
         At(mainArea,content,0,2);
         BuildOverlay();
         Content=root;
-        compact=(ActualWidth>0?ActualWidth:Width)>=1120;
+        compact=!s.CompactMenu&&(ActualWidth>0?ActualWidth:Width)>=1120;
         ResizeLayout();
         Navigate(target,false);
         WindowChanged();
-    }
-
-    void AddGlow(double x,double y,double rx,double ry,string hex)
-    {
-        var c=Design.ColorOf(hex);
-        var brush=new RadialGradientBrush(c,Color.FromArgb(0,c.R,c.G,c.B)){
-            Center=new Point(x,y),GradientOrigin=new Point(x,y),RadiusX=rx,RadiusY=ry};
-        brush.Freeze();
-        At(root,new Border{Background=brush,IsHitTestVisible=false});
     }
 
     Grid BuildCaption()
@@ -179,35 +170,41 @@ partial class Shell : Window
 
     Border BuildRail()
     {
-        rail=Rows(78,0,-1);
+        var column=Rows(-1,0);
+        rail=Rows(0);
+        rail.VerticalAlignment=VerticalAlignment.Center;
+        var viewport=At(column,Scroll(rail));
+        viewport.VerticalContentAlignment=VerticalAlignment.Center;
         var layer=At(rail,new Canvas{IsHitTestVisible=false});
-        Grid.SetRowSpan(layer,3);
+
         navHighlight=Surface(null,0,13,"Tint",null);
         navHighlight.BorderBrush=Ink("Line");navHighlight.BorderThickness=new Thickness(1);
         navHighlight.Child=new Border{Width=5,Height=5,Margin=new Thickness(0,0,12,0),Background=Ink("AccentInk"),
             HorizontalAlignment=HorizontalAlignment.Right,CornerRadius=new CornerRadius(3)};
         navHighlight.Height=41;navHighlight.RenderTransform=highlightPosition;
         layer.Children.Add(navHighlight);
-        var main=At(rail,V(),0,1);
+        var main=At(rail,V());
         foreach(int i in MenuPages)
         {
             int k=i;
             var strip=Cols(24,-1,0);
-            At(strip,Icons.Make(i==Settings?"sun":Sections[i],18));
+            At(strip,Icons.Make(Sections[i],18));
             navNames[k]=At(strip,Gap(Txt(T(Sections[i]),i==Routes?12:13,null,true),5),1);
             var button=nav[i]=ButtonBox(strip,()=>Navigate(k),"Flat",T(Sections[k]));
             button.HorizontalContentAlignment=HorizontalAlignment.Stretch;
             button.Height=41;button.Margin=new Thickness(0,2.5,0,2.5);
             main.Children.Add(button);
         }
-        versionLabel=At(rail,Txt(App.DisplayVersion,12,"Muted"),0,2);
-        versionLabel.VerticalAlignment=VerticalAlignment.Bottom;
+        versionLabel=Txt(App.DisplayVersion,12,"Muted");
         versionLabel.TextAlignment=TextAlignment.Center;
-        versionLabel.Margin=new Thickness(0,0,0,16);
-        versionLabel.ToolTip="Honey Clit  "+App.DisplayVersion;
+        versionButton=At(column,ButtonBox(versionLabel,ShowHistory,"Flat",HistoryTitle+" "+App.DisplayVersion),0,1);
+        versionButton.VerticalAlignment=VerticalAlignment.Bottom;
+        versionButton.Padding=new Thickness(2);
+        versionButton.Height=40;versionButton.Margin=new Thickness(4,0,4,5);
+        versionButton.ToolTip=HistoryTitle;
         rail.SizeChanged+=(o,e)=>PositionNav(false);
         rail.Loaded+=(o,e)=>PositionNav(false);
-        var bar=Surface(rail,0,0,"Rail","Line");
+        var bar=Surface(column,0,0,"Rail","Line");
         bar.Background=Design.Paint("RailFill");
         bar.BorderThickness=new Thickness(0,0,1,0);
         return bar;
@@ -226,13 +223,13 @@ partial class Shell : Window
     {
         if(workspace==null)return;
         double w=ActualWidth>1?ActualWidth:Width;
-        bool narrow=w<1120;
+        bool narrow=s.CompactMenu||w<1120;
         double inset=w<980?17:w<1200?23:32;
         bool low=ActualHeight>0&&ActualHeight<653;
         title.FontSize=low?28:40;
         mainArea.Margin=new Thickness(inset,low?45:49,inset,low?15:30);
         mainArea.RowDefinitions[1].Height=Len(low?12:21);
-        ShowIf(intro,!low);
+        ShowIf(intro,!low&&!s.HideIntro);
         if(compact!=narrow)
         {
             compact=narrow;
@@ -260,7 +257,6 @@ partial class Shell : Window
         if(closing||dialogOpen)return;
         if(page==section){RefreshPage();return;}
         int previous=page;
-        if(page==Routes&&rulesEditor!=null)draft=rulesEditor.Text;
         page=section;
         PageView view;
         if(!pages.TryGetValue(page,out view))
@@ -274,6 +270,7 @@ partial class Shell : Window
                 case Warp:view=WarpPage();break;
                 case Zapret:view=ZapretPage();break;
                 case Settings:view=SettingsPage();break;
+                case Customize:view=CustomizationPage();break;
                 default:throw new ArgumentOutOfRangeException("section");
             }
             pages.Add(page,view);
@@ -327,6 +324,7 @@ partial class Shell : Window
         if(firstFrame&&!Motion.Suspended&&!closing&&page>=0){
             root.InvalidateVisual();
             RefreshPage();
+            ShowPendingHistory();
         }
     }
 
@@ -337,7 +335,9 @@ partial class Shell : Window
             return;
         }
         if(Keyboard.Modifiers!=ModifierKeys.Control)return;
-        if(e.Key>=Key.D1&&e.Key<=Key.D7)Navigate(MenuPages[(int)e.Key-(int)Key.D1]);
+        if(e.Key>=Key.D1&&e.Key<=Key.D6)Navigate(MenuPages[(int)e.Key-(int)Key.D1]);
+        else if(e.Key==Key.D7)Navigate(Settings);
+        else if(e.Key==Key.D8)Navigate(Customize);
         else if(e.Key==Key.K)PickServer();
         else if(e.Key==Key.I)ImportDialog();
         else if(e.Key==Key.F){Navigate(Servers);FocusSearch();}
