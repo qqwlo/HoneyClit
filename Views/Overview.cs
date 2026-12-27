@@ -97,10 +97,13 @@ partial class Shell
         var values=At(network,Gap(Cols(-.95,-1,-1),0,9,0,12),0,1);
         pingValue=Metric(values,0,T("latency"),T("ms"));
         var pingPanel=(StackPanel)values.Children[0];values.Children.RemoveAt(0);
-        pingPanel.Margin=new Thickness(0,0,12,0);
         pingRefresh=At(values,ButtonBox(pingPanel,ProbeCurrent,"Flat",T("test")));
-        pingRefresh.HorizontalContentAlignment=HorizontalAlignment.Stretch;pingRefresh.Padding=new Thickness(0);
-        pingRefresh.Height=double.NaN;pingRefresh.ToolTip=T("tcpHint")+"\n"+T("pingScale");
+        pingRefresh.Tag="routeRow";
+        pingRefresh.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+        pingRefresh.Margin=new Thickness(-10,-5,8,-5);
+        pingRefresh.Padding=new Thickness(10,5,8,5);
+        pingRefresh.Height=double.NaN;
+        pingRefresh.ToolTip=new TextBlock{MaxWidth=290,TextWrapping=TextWrapping.Wrap};
         rxValue=Metric(values,1,"↓ "+T("download"),T("mbps"));
         txValue=Metric(values,2,"↑ "+T("upload"),T("mbps"));
         chart=new TrafficChart();
@@ -281,11 +284,10 @@ partial class Shell
         pingValue.Text=silent?T("unreachable"):ms>0?ms.ToString():"—";
         ShowIf((TextBlock)pingValue.Tag,!silent&&ms>0);
         pingValue.Foreground=Ink(unmeasured?"Muted":silent?"Danger":live?DelayTone(ms):PingTone(n));
-        var hint=live?T("pathPing",quality.Count,quality.Variation,quality.Misses):
-            n!=null&&n.IsWarp?T("warpCheck"):T("tcpHint");
-        if(!Equals(pingRefresh.Tag,hint)){
-            pingRefresh.Tag=hint;pingRefresh.ToolTip=hint+"\n"+T("pingScale");
-        }
+        var hint=live?T("pathPing",quality.Count,quality.Variation,quality.Misses,Environment.NewLine):
+            n!=null&&n.IsWarp?T(Online?"test":"warpCheck"):T("tcpHint");
+        var tip=(TextBlock)pingRefresh.ToolTip;
+        if(tip.Text!=hint)tip.Text=hint;
         pingRefresh.IsEnabled=n!=null&&!Busy&&!Testing&&!checking;
         string label=T(s.Cumulative?"volume":"rate")+" · "+s.GraphPeriod+" "+T("sec")+" ▾";
         if((string)graphChoice.Tag!=label){graphChoice.Tag=label;Relabel(graphChoice,label);}

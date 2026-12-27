@@ -59,12 +59,17 @@ partial class Shell
         OpenDialog(HistoryTitle,scroll,538,close,close,()=>{
             workspace.Effect=null;historyBlur=null;historyClosing=false;
         });
-        historyBlur=new BlurEffect{Radius=0};
-        workspace.Effect=historyBlur;
-        Motion.To(historyBlur,BlurEffect.RadiusProperty,0,6,155);
+        BlurWorkspace();
         historyPending=false;
         try{Store.Save(new HistoryMarker{Version=App.Version},"history-seen");}
         catch{Notify(T("saveError"),true);}
+    }
+
+    void BlurWorkspace()
+    {
+        historyBlur=new BlurEffect{Radius=0};
+        workspace.Effect=historyBlur;
+        Motion.To(historyBlur,BlurEffect.RadiusProperty,0,6,155);
     }
 
     void FadeHistory()

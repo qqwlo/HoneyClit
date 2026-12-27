@@ -325,6 +325,7 @@ partial class Shell : Window
             root.InvalidateVisual();
             RefreshPage();
             ShowPendingHistory();
+            ShowPendingUpdate();
         }
     }
 

@@ -141,7 +141,7 @@ partial class Shell
         var best=entries.Where(n=>n.Good+n.Bad>0).OrderBy(n=>n.Last==0?int.MaxValue:n.Last).FirstOrDefault();
         if(best!=null&&best.Last==0&&entries.Any(n=>n.Good+n.Bad==0))best=null;
         var ping=Txt(Latency(best),12,PingTone(best),true);
-        ping.ToolTip=T("feedPing")+"\n"+T("pingScale");
+        ping.ToolTip=T("feedPing");
         var metadata=Cols(0,12,0,-1);
         At(metadata,last);At(metadata,ping,2);
         metadata.SizeChanged+=(o,e)=>{

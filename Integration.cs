@@ -10,8 +10,6 @@ using Forms=System.Windows.Forms;
 
 partial class Shell
 {
-    [DllImport("user32.dll")]static extern bool RegisterHotKey(IntPtr hwnd,int id,uint modifiers,uint key);
-    [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr hwnd,int id);
     [DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
     [DllImport("dwmapi.dll")]static extern int DwmGetWindowAttribute(IntPtr hwnd,int attribute,out int value,int size);
     [DllImport("gdi32.dll")]static extern IntPtr CreateRoundRectRgn(int left,int top,int right,int bottom,int w,int h);
@@ -71,7 +69,6 @@ partial class Shell
     void HookWindows()
     {
         windowsHooked=true;
-        hwnd.AddHook(HotkeyMessage);Bind(s.Hotkey);
         NetworkChange.NetworkAddressChanged+=NetworkChanged;
         SystemEvents.PowerModeChanged+=PowerChanged;
         SystemEvents.UserPreferenceChanged+=Appearance;
@@ -93,20 +90,7 @@ partial class Shell
         NetworkChange.NetworkAddressChanged-=NetworkChanged;
         SystemEvents.PowerModeChanged-=PowerChanged;
         SystemEvents.UserPreferenceChanged-=Appearance;settle.Stop();
-        if(hwnd!=null&&!hwnd.IsDisposed){UnregisterHotKey(hwnd.Handle,71);hwnd.RemoveHook(HotkeyMessage);}
         CloseTrayPanel();
         if(tray!=null){tray.Visible=false;tray.Icon.Dispose();tray.Dispose();}
-    }
-    void Bind(int index)
-    {
-        if(hwnd==null||isolated)return;
-        UnregisterHotKey(hwnd.Handle,71);
-        if(index!=0&&!RegisterHotKey(hwnd.Handle,71,0x4003,(uint)" HJKP"[index])){index=0;Notify(T("shortcutTaken"),true);}
-        s.Hotkey=index;
-    }
-    IntPtr HotkeyMessage(IntPtr handle,int msg,IntPtr wp,IntPtr lp,ref bool handled)
-    {
-        if(msg==0x312&&wp.ToInt32()==71){handled=true;Dispatcher.BeginInvoke(new Action(ToggleRequest));}
-        return IntPtr.Zero;
     }
 }

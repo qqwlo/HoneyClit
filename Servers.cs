@@ -151,7 +151,6 @@ partial class Shell
         At(row,Gap(source,0,0,8),1);
         var more=IconBtn("more",T("manageNode"),()=>NodeMenu(n),24,15);
         var label=Txt(Latency(n),n.Last==0?11:12.5,PingTone(n),true);
-        label.ToolTip=Latency(n)+"\n"+T("pingScale");
         if(linkFailed&&n==current)label.Foreground=Ink("Danger");
         At(row,Between(label,more,0),2);
         if(n.Star)more.Content=Icons.Make("star",15,"AccentInk",true);
@@ -236,6 +235,5 @@ partial class Shell
         selectedDetail.Text=n0==null?"—":Region(n0)+" · "+SourceOf(n0);
         selectedMode.Text=T("mode")+" "+T("mode"+s.Mode);
         selectedPing.Text=Latency(n0);selectedPing.Foreground=Ink(linkFailed?"Danger":PingTone(n0));
-        selectedPing.ToolTip=T("pingScale");
     }
 }

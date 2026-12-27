@@ -97,6 +97,7 @@ partial class Shell
         if(restore&&focusBefore!=null){Keyboard.Focus(focusBefore);focusBefore=null;}
         if(action!=null)action();
         if(historyPending&&restore)Dispatcher.BeginInvoke(new Action(ShowPendingHistory));
+        if(updatePending)Dispatcher.BeginInvoke(new Action(ShowPendingUpdate));
     }
 
     FrameworkElement Actions(Button accept)

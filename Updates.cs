@@ -24,6 +24,11 @@ static class Updates {
  static string Cache {get{return Path.Combine(Store.Dir,"updates-"+Edition);}}
  static string Pending {get{return Path.Combine(Cache,"pending");}}
  public static bool Ready {get{return Directory.Exists(Pending);}}
+ internal static string VerifiedTag {get;private set;}
+ internal static string ReleaseUrl(string tag){
+  if(Rank(tag)==null)throw new InvalidDataException();
+  return "https://github.com/"+Repo+"/releases/tag/"+tag;
+ }
  public static bool Failed;
  public class Release {public string tag_name{get;set;} public bool draft{get;set;} public bool prerelease{get;set;} public Asset[] assets{get;set;}}
  public class Asset {public string name{get;set;}}
@@ -76,7 +81,7 @@ static class Updates {
   Directory.Delete(dir);
  }
  static readonly string[] Parts={"tag","payload","signature"};
- public static void Discard(){if(Ready){Safe(Cache);Clear(Pending,Parts);}}
+ public static void Discard(){if(Ready){Safe(Cache);Clear(Pending,Parts);}VerifiedTag=null;}
  internal static async Task<string> Feed(CancellationToken token){
   var bytes=await Get("https://github.com/"+Repo+"/releases.atom",2*1024*1024,token);
   const string prefix="https://github.com/"+Repo+"/releases/tag/";
@@ -117,6 +122,7 @@ static class Updates {
    File.WriteAllText(Path.Combine(dir,"tag"),tag);
    token.ThrowIfCancellationRequested();
    Directory.Move(dir,Pending);
+   VerifiedTag=tag;
   }finally{Clear(dir,Parts);}
   return true;
  }

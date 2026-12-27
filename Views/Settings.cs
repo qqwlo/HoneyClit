@@ -17,7 +17,6 @@ partial class Shell
             Action<string,string[],int,Action<int>> choice=(key,opts,i,change)=>row(key,
                 Choice(opts[i],T(key),()=>SelectDialog(T(key),opts,i,k=>{change(k);Save();RefreshPage();}),233));
             choice("lang",new[]{T("themeAuto"),"Русский","English"},s.Lang,i=>{s.Lang=i;Words.Language(i);BuildShell(Settings);});
-            row("theme",Choice(T("customize"),T("theme"),()=>Navigate(Customize),233));
             list.Children.Add(Line(11));
             list.Children.Add(Heading("Honey Clit  "+App.DisplayVersion));
             toggle("appUpdates",s.AppUpdates,v=>{
@@ -25,7 +24,7 @@ partial class Shell
                 if(v)CheckRelease(false);
                 else try{Updates.Discard();updateStatus=null;RefreshPage();}catch{Notify(T("updateFailed"),true);}
             });
-            var checkUpdate=Btn(T(checkingRelease?"updateChecking":"updateCheck"),()=>CheckRelease(true));
+            var checkUpdate=Btn(T(checkingRelease?"updateChecking":Updates.Ready?"updateOpen":"updateCheck"),()=>CheckRelease(true));
             checkUpdate.IsEnabled=!checkingRelease;
             list.Children.Add(Gap(Between(Txt(T(Updates.Ready?"updateReady":updateStatus??"updateHint"),13,"Muted",false,true),checkUpdate,10),0,6,6,6));
             list.Children.Add(Line(11));
@@ -50,8 +49,6 @@ partial class Shell
             toggle("autoServer",s.Auto,SetAuto);
             toggle("noLTE",s.ExcludeLte,SetLteFilter);
             list.Children.Add(Gap(Detail(T("lteHelp")),0,0,0,6));
-            choice("shortcut",new[]{T("off"),"Ctrl + Alt + H","Ctrl + Alt + J","Ctrl + Alt + K","Ctrl + Alt + P"},s.Hotkey,Bind);
-            list.Children.Add(Gap(Detail(T("shortcutsHelp")),0,10));
         };
         return new PageView(Card(scroll),Btn(T("exit"),Quit,"power"),populate);
     }

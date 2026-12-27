@@ -2,7 +2,14 @@ appUpdates|Автообновление через GitHub|Automatic updates via 
 updateHint|Проверка каждые 6 часов. Установка при следующем запуске.|Checks every 6 hours. Installs on next launch.
 updateCheck|Проверить обновления|Check for updates
 updateChecking|Проверка…|Checking…
-updateReady|Обновление проверено. Выйдите через трей и запустите приложение снова.|Update verified. Exit via the tray and reopen the app.
+updateReady|Обновление готово к установке.|Update ready to install.
+updateOpen|Открыть обновление|View update
+updateAvailable|Доступна новая версия HoneyClit ({0})|HoneyClit update available ({0})
+updateLater|Рекомендуем установить обновление для более стабильной и комфортной работы приложения.{0}После обновления HoneyClit автоматически перезапустится.|We recommend installing the update for a more stable and comfortable experience.{0}HoneyClit will restart automatically after the update.
+updateGithub|Открыть выпуск на GitHub ↗|View release on GitHub ↗
+updateLinkError|Не удалось открыть GitHub. Проверьте браузер по умолчанию.|Could not open GitHub. Check your default browser.
+updateOK|Позже|Later
+updateRestart|Обновить и перезапустить|Update and restart
 updateCurrent|Новых подписанных обновлений нет|No newer signed updates available
 updateFailed|Не удалось проверить или установить обновление|Could not verify or install the update
 servers|Серверы|Servers
@@ -107,7 +114,7 @@ serverEmpty|Сервер не выбран|No server selected
 serverDirect|Без сервера|No remote server
 autoHint|Выбор при подключении по задержке и стабильности. Избранные получают приоритет.|Select on connect by latency and stability. Favorites get priority.
 autoTitle|Лучший сервер|Best server
-tcpHint|Время открытия TCP-соединения с сервером. Нажмите, чтобы обновить.|TCP connection time to the server. Click to refresh.
+tcpHint|Время подключения к серверу по TCP|TCP connection time to the server
 testing|Проверка…|Testing…
 unreachable|Нет связи|Unreachable
 portCopied|Адрес локального прокси скопирован|Local proxy address copied
@@ -178,7 +185,6 @@ adminRequired|Для TUN требуются права на создание с�
 busy|Дождитесь завершения операции.|Wait for the current operation to finish.
 testBusy|Идёт проверка|Testing
 restoreError|Не удалось восстановить параметры прокси Windows. Проверьте их вручную.|Could not restore Windows proxy settings. Check them manually.
-shortcutTaken|Горячая клавиша уже занята.|Shortcut already in use.
 trayText|Программа свёрнута в трей.|The app is running in the tray.
 policyStable|Стабильный|Stable
 policyFast|Низкий пинг|Low latency
@@ -273,14 +279,12 @@ closeTray|Сворачивать и закрывать в трей|Minimize and 
 autoconnect|Подключаться при запуске|Connect on startup
 reconnect|Переподключение при сбое|Reconnect on failure
 accent|Цвет рамки клавиатурного фокуса|Keyboard focus color
-shortcut|Горячая клавиша подключения|Connection shortcut
 access|Не удалось изменить настройку. Проверьте права доступа.|Could not change setting. Check permissions.
 net|Сеть|Network
 netHint|Сетевые параметры вступят в силу при следующем подключении.|Network parameters take effect on the next connection.
 tcpTimeout|Тайм-аут, мс|Timeout, ms
 parallel|Параллельных TCP-проверок|Concurrent TCP checks
 check|Проверка соединения, с|Health check, s
-shortcutsHelp|Ctrl + K — серверы · Ctrl + I — импорт · Ctrl + Enter — подключить или отключить|Ctrl + K — servers · Ctrl + I — import · Ctrl + Enter — connect or disconnect
 MTU|MTU|MTU
 limit|Лимит: {0}|Limit: {0}
 remaining|Осталось {0}|{0} remaining
@@ -310,8 +314,7 @@ modeGuide1|Honey Clit меняет настройки прокси Windows на 
 modeGuide2|Виртуальный адаптер для всей системы или выбранных EXE. Нужны права администратора. Honey Clit автоматически настраивает встроенный Zapret для совместной работы с TUN.|Virtual adapter for the system or selected EXEs. Requires administrator rights. Honey Clit automatically configures built-in Zapret for TUN.
 modeGuide3|Прокси на {0} подключается напрямую без удалённого сервера. Внешний IP не меняется. Правила маршрутизации не действуют.|The proxy at {0} connects directly without a remote server. Your public IP stays the same. Routing rules do not apply.
 modeSafety|Ни один режим не гарантирует анонимность. При обрыве возможен прямой трафик. Используйте доверенный сервер и HTTPS.|No mode guarantees anonymity. Traffic may go direct after a failure. Use a trusted server and HTTPS.
-pingScale|Зелёный до 79 мс, жёлтый от 80, оранжевый от 150, красный от 300 мс или без ответа.|Green below 80 ms, yellow from 80, orange from 150, red from 300 ms or no response.
-pathPing|Медиана задержки HTTPS через VPN. Проверок за последнее время: {0}. Среднее изменение задержки: {1} мс. Без ответа: {2}. Нажмите для проверки.|Median HTTPS delay through the VPN. Recent checks: {0}. Mean change in delay: {1} ms. No response: {2}. Click to check again.
+pathPing|Медиана HTTPS через VPN{3}Проверок: {0} · Сбоев: {2}{3}Колебания задержки: {1} мс|Median HTTPS delay over VPN{3}Checks: {0} · Failed: {2}{3}Delay variation: {1} ms
 rate|Скорость|Speed
 volume|Объём|Volume
 accumulate|Накопление|Cumulative

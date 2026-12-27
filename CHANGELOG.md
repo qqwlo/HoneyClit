@@ -1,3 +1,15 @@
+**v1.16-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- Исправлены отступы и подсказка пинга. Из настроек убраны дублирующий переход в «Кастомизацию» и глобальная горячая клавиша.
+- В окне обновления видны номер версии, ссылка на GitHub и кнопка перезапуска.
+
+### English
+
+- Fixed ping spacing and tooltip text. Removed the duplicate Customization link and global shortcut from Settings.
+- The update dialog shows the version, a link to the GitHub release and a restart button.
+
 **v1.15-beta — 27.12.2026**
 
 ### Русский

@@ -9,8 +9,8 @@
 [Setup]
 AppId={#Identity}
 AppName={#Product}
-AppVersion=1.15-beta
-VersionInfoVersion=1.15.0.0
+AppVersion=1.16-beta
+VersionInfoVersion=1.16.0.0
 DefaultDirName={localappdata}\Programs\{#Folder}
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

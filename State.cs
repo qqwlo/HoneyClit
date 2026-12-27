@@ -132,7 +132,7 @@ public class State {
  public int Sort,LastProxyMode;
  public double WindowWidth,WindowHeight;
  public bool Maximized;
- public int Hotkey,Selected,Mode,Theme,Lang,Policy,Port=2080,Mtu=1500,Timeout=4000,Hours=24,Parallel=4,Check=60;
+ public int Selected,Mode,Theme,Lang,Policy,Port=2080,Mtu=1500,Timeout=4000,Hours=24,Parallel=4,Check=60;
  public bool Auto,Min,Tray=true,Connect,Retry=true;
  public string Rules="",Accent="#F6B942";
  public long Down,Up;
@@ -174,7 +174,6 @@ public class State {
   if(Policy<0||Policy>2)Policy=0;
   if(Theme<0||Theme>2)Theme=0;
   if(Lang<0||Lang>2)Lang=0;
-  if(Hotkey<0||Hotkey>4)Hotkey=0;
   if(Sort<0||Sort>2)Sort=0;
   if(Parallel<1||Parallel>16)Parallel=4;
   if(Port<1024||Port>65535)Port=2080;

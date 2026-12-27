@@ -29,6 +29,18 @@ partial class Shell
         Store.Save(new HistoryMarker{Version="1.01-beta"},"history-seen");
         CheckHistory();
         if(!dialogOpen||Store.Read<HistoryMarker>("history-seen").Version!=App.Version)throw new Exception("Update");
+        Dismiss();await Task.Delay(260);
+        ShowUpdateDialog("v1.17-beta");await Task.Delay(360);
+        if(!dialogOpen||workspace.Effect==null||!System.Windows.Automation.AutomationProperties.GetName(dialog).Contains("1.17"))throw new Exception("Update overlay");
+        var image=new System.Windows.Media.Imaging.RenderTargetBitmap((int)root.ActualWidth,(int)root.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+        image.Render(root);
+        var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
+        using(var output=File.Create("build/update-dialog-"+s.Theme+".png"))encoder.Save(output);
+        var focused=Keyboard.FocusedElement as Button;
+        if(focused==null||System.Windows.Automation.AutomationProperties.GetName(focused)!=T("updateOK"))throw new Exception("Default update action");
+        focused.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));await Task.Delay(260);
+        if(dialogOpen||workspace.Effect!=null||RestartForUpdate)throw new Exception("Defer update");
         Console.WriteLine("History OK, theme "+s.Theme);
     }
 
