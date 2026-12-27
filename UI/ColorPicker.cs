@@ -57,7 +57,7 @@ sealed class Spectrum : FrameworkElement
         AutomationProperties.SetItemStatus(this,strip?Math.Round(360*h)+"°":Math.Round(s*100)+"%, "+Math.Round(v*100)+"%");
         InvalidateVisual();
     }
-    Rect Area(){return new Rect(8,strip?7:8,Math.Max(1,ActualWidth-16),Math.Max(1,ActualHeight-(strip?14:16)));}
+    Rect Area(){return new Rect(10,10,Math.Max(1,ActualWidth-20),Math.Max(1,ActualHeight-20));}
     protected override void OnRender(DrawingContext dc){
         dc.DrawRectangle(Brushes.Transparent,null,new Rect(RenderSize));
         var r=Area();
@@ -182,7 +182,8 @@ partial class Shell
             At(swatches,b,column++);
         }
         set(initial,null);
-        var contentBox=V(Gap(plane,-6,-5,-6),Gap(hueBar,-6,3,-6),Gap(swatches,0,8,0,12),row,Gap(invalid,0,7));
+        hueBar.Height=34;
+        var contentBox=V(plane,Gap(hueBar,0,1),Gap(swatches,0,5,0,10),row,Gap(invalid,0,7));
         OpenDialog(titleText,Scroll(contentBox),470,fields[0],footer,()=>{
             workspace.Effect=null;historyBlur=null;historyClosing=false;
             if(chosen==null)return;
