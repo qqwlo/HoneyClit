@@ -45,6 +45,9 @@ class FlowTest
             pkg.Extract(folder,options);
             if(Directory.GetFiles(folder,"*.bat",SearchOption.AllDirectories).Length>0)throw new Exception("Scripts extracted");
             int passed=0;
+            if(pkg.Command(folder,options,false).Arguments.Contains("wf-dup-check")||
+               !pkg.Command(folder,options,true).Arguments.StartsWith("--dry-run --wf-dup-check=0 "))
+                throw new Exception("duplicate protection changed for the running service");
             for(int i=0;i<pkg.Strategies.Length;i++)
             {
                 options.Strategy=i;
@@ -90,6 +93,19 @@ class FlowTest
             bool running=true;
             if(!FlowService.UpgradeForTun(old,()=>installed,c=>installed=c,start=>running=start)||
                installed!=service||!running)throw new Exception("automatic upgrade");
+            int stops=0,starts=0;
+            if(!FlowService.UpgradeForTun(service,()=>installed,c=>{throw new Exception("unexpected rewrite");},start=>{
+                if(start){if(++starts==1)throw new IOException();}else stops++;
+                running=start;
+            })||starts!=2||stops!=2||!running)throw new Exception("restart with existing filter and transient error");
+            if(FlowService.UpgradeForTun("other",()=>"other",c=>{},start=>running=false)||!running)
+                throw new Exception("external service must not be stopped");
+            try{
+                FlowService.UpgradeForTun(service,()=>old,c=>{},start=>running=false);
+                throw new Exception("replaced service command accepted");
+            }catch(IOException){}
+            if(!running)throw new Exception("concurrent change stopped service");
+            Console.WriteLine("Restart of an existing filter, retry, ownership and concurrent change OK");
             installed=old;
             if(FlowService.UpgradeForTun(old,()=>installed,c=>installed=c,start=>{
                 if(start)throw new IOException();running=false;

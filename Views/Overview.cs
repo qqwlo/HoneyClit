@@ -185,14 +185,15 @@ partial class Shell
         At(grid,V(number,Gap(Txt(caption,12,"Muted"),0,2)),col);
         return val;
     }
-    bool SignalMissing {get{return linkFailed||interrupted||current!=null&&current.Last<=0&&current.Bad>0;}}
-    bool HighLatency {get{return Online&&current!=null&&current.Last>=150;}}
+    int ActiveDelay {get{return quality.Count>0?quality.Median:current==null?0:current.Last;}}
+    bool SignalMissing {get{return linkFailed||interrupted||quality.Count==0&&current!=null&&current.Last<=0&&current.Bad>0;}}
+    bool HighLatency {get{return Online&&ActiveDelay>=150;}}
     void UpdatePowerIndicator()
     {
         string tone=null;
         if(s.Mode!=3){
             if(SignalMissing||RetryPending)tone="PowerLost";
-            else if(Online&&current!=null&&current.Last>0)tone=HighLatency?"PowerSlow":"PowerOn";
+            else if(Online&&current!=null&&ActiveDelay>0)tone=HighLatency?"PowerSlow":"PowerOn";
         }
         if(tone==powerTone)return;
         if(tone==null||powerTone==null)Motion.Fade(powerRing,powerRing.Opacity,tone==null?0:1,210);
@@ -240,7 +241,7 @@ partial class Shell
             var status=await System.Threading.Tasks.Task.Run(()=>FlowService.Status());
             if(closing)return;
             bool on=status==System.ServiceProcess.ServiceControllerStatus.Running;
-            serviceText.Text=engine.FlowPaused?T("tunPaused"):(on?"●  ":"")+T(status==null?"flowReady":on?"serviceOn":status==System.ServiceProcess.ServiceControllerStatus.Stopped?"serviceOff":"wait");
+            serviceText.Text=(on?"●  ":"")+T(status==null?"flowReady":on?"serviceOn":status==System.ServiceProcess.ServiceControllerStatus.Stopped?"serviceOff":"wait");
             serviceText.Foreground=Ink(on?"Good":"Muted");
             nextServiceQuery=DateTime.UtcNow.AddSeconds(2);
         }finally{serviceQuery=false;}
@@ -248,8 +249,8 @@ partial class Shell
     void UpdateChip(ContentControl holder)
     {
         bool direct=!Busy&&Online&&s.Mode==3, bad=SignalMissing,slow=!Busy&&!bad&&HighLatency;
-        string key=direct?"mode3":slow?"PowerSlow":Busy?phase:RetryPending?"retrySoon":linkFailed||interrupted?"connectionLost":bad?"tcpFailed":Online?"connected":"offline";
-        string color=direct?"Muted":slow||Busy||RetryPending?"Warning":bad?"Danger":Online?"Good":"Muted";
+        string key=direct?"mode3":Busy?phase:RetryPending?"retrySoon":unmeasured?"noMeasure":slow?"PowerSlow":linkFailed||interrupted?"connectionLost":bad?"tcpFailed":Online?"connected":"offline";
+        string color=direct?"Muted":unmeasured||slow||Busy||RetryPending?"Warning":bad?"Danger":Online?"Good":"Muted";
         if((string)holder.Tag==key+color)return;
         holder.Tag=key+color;holder.Content=Chip(T(key),color);
     }
@@ -274,10 +275,17 @@ partial class Shell
         }
         ShowIf((TextBlock)rxValue.Tag,!s.Cumulative);
         ShowIf((TextBlock)txValue.Tag,!s.Cumulative);
-        bool silent=n!=null&&n.Last==0&&n.Bad>0;
-        pingValue.Text=silent?T("unreachable"):n!=null&&n.Last>0?n.Last.ToString():"—";
-        ShowIf((TextBlock)pingValue.Tag,n!=null&&n.Last>0);
-        pingValue.Foreground=Ink(linkFailed?"Danger":PingTone(n));
+        bool live=Online&&n==current&&n!=null&&!n.IsWarp;
+        int ms=live?unmeasured?0:ActiveDelay:n==null?0:n.Last;
+        bool silent=live?linkFailed:n!=null&&n.Last==0&&n.Bad>0;
+        pingValue.Text=silent?T("unreachable"):ms>0?ms.ToString():"—";
+        ShowIf((TextBlock)pingValue.Tag,!silent&&ms>0);
+        pingValue.Foreground=Ink(unmeasured?"Muted":silent?"Danger":live?DelayTone(ms):PingTone(n));
+        var hint=live?T("pathPing",quality.Count,quality.Variation,quality.Misses):
+            n!=null&&n.IsWarp?T("warpCheck"):T("tcpHint");
+        if(!Equals(pingRefresh.Tag,hint)){
+            pingRefresh.Tag=hint;pingRefresh.ToolTip=hint+"\n"+T("pingScale");
+        }
         pingRefresh.IsEnabled=n!=null&&!Busy&&!Testing&&!checking;
         string label=T(s.Cumulative?"volume":"rate")+" · "+s.GraphPeriod+" "+T("sec")+" ▾";
         if((string)graphChoice.Tag!=label){graphChoice.Tag=label;Relabel(graphChoice,label);}

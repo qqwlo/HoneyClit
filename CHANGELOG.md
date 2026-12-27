@@ -1,3 +1,21 @@
+**v1.14-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- В «Маршрутизации» остались два режима. При выборе режима или изменении правил клиент сам выбирает TUN и сохраняет список.
+- В режиме «Только выбранные» Windows может проверять доступ к интернету через физический адаптер. Изменена обработка DNS для Discord и проверок Windows.
+- После создания адаптера TUN клиент перезапускает работающую службу Zapret. Исправлена проверка настроек при уже запущенной службе.
+- Автовыбор проверяет до 18 запасных серверов. При обрыве связи или трёх проверках от 900 мс клиент может обновить подписки и сменить сервер. Если это не помогло, он повторяет запрос без VPN. Число повторов ограничено.
+- На главной для серверов подписки отображается медиана задержки HTTPS через VPN. В подсказке видны разброс задержки и число неудачных проверок.
+
+### English
+
+- Routing now offers two modes. Choosing a mode or editing rules selects TUN and saves the list automatically.
+- In Only selected mode, Windows can check internet connectivity on the physical adapter. DNS handling changed for Discord and Windows connectivity checks.
+- Honey Clit restarts its running Zapret service after creating the TUN adapter. Settings validation now works with the service running.
+- Automatic selection checks up to 18 backup servers. After an outage or three checks of 900 ms or more, the client can refresh subscriptions and switch servers. If this fails, it retries without the VPN. Retries are limited.
+- For subscription servers, Home shows the median HTTPS delay through the VPN. Hover over the value to see delay variation and failed checks.
+
 **v1.13-beta — 27.12.2026**
 
 ### Русский

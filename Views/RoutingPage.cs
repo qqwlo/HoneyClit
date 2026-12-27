@@ -13,12 +13,16 @@ partial class Shell
     TextBox rulesEditor;
     State routeDraft,routeBase;
     static bool SameRoute(State a,State b){return a.Mode==b.Mode&&a.Policy==b.Policy&&a.Rules==b.Rules;}
-    static bool RulesInactive(State a){return a.Mode==3||a.Policy==0;}
+    int routeRevision;
+    bool routeSaving,routeFailed;
+    Action<int> selectRoute;
+    void SelectRoutePolicy(int index){if(selectRoute!=null)selectRoute(index);}
 
     sealed class RouteSummary
     {
         public int Apps,Domains,Networks,Line;
         public bool Invalid;
+        public bool Empty {get{return Apps+Domains+Networks==0;}}
         internal static RouteSummary Read(string text){
             var info=new RouteSummary();
             try{
@@ -40,7 +44,7 @@ partial class Shell
         if(extra.Length==0){Notify(T("routeDuplicate"));return;}
         if(before.Length>0&&!before.EndsWith("\n")&&!before.EndsWith("\r"))extra=Environment.NewLine+extra;
         if(before.Length+extra.Length>rulesEditor.MaxLength){Notify(T("routeSize"),true);return;}
-        rulesEditor.AppendText(extra);rulesEditor.ScrollToEnd();
+        rulesEditor.AppendText(extra);rulesEditor.ScrollToEnd();ScheduleRoutes(true);
     }
 
     void ImportRoutes()
@@ -59,20 +63,50 @@ partial class Shell
         }catch{Notify(T("readError"),true);}
     }
 
-    void ApplyRoutes()
+    // The edit belongs to the shell. Navigating away or changing theme must
+    // not lose the last keystroke or apply an older, slower validation result.
+    async void ScheduleRoutes(bool immediate)
     {
-        if(Busy||closing)return;
-        var desired=Snapshot();
-        desired.Mode=routeDraft.Mode;desired.Policy=routeDraft.Policy;desired.Rules=routeDraft.Rules;
-        if(SameRoute(desired,s))return;
-        if(Online&&desired.Mode==s.Mode&&RulesInactive(s)&&RulesInactive(desired)){
-            // Editing an inactive list doesn't change the running core configuration.
-            running.Rules=s.Rules=desired.Rules;
-            running.Policy=s.Policy=desired.Policy;
-            Save();RefreshPage();return;
-        }
-        Change(desired,s.Active,false);
+        int revision=++routeRevision;
+        routeFailed=false;
+        try{
+            await Task.Delay(immediate?80:850,lifetime.Token);
+            if(revision!=routeRevision||closing||SameRoute(routeDraft,s))return;
+            string input=routeDraft.Rules;
+            var info=input.Length<2048?RouteSummary.Read(input):await Task.Run(()=>RouteSummary.Read(input));
+            if(revision!=routeRevision||closing||info.Invalid||info.Empty&&routeDraft.Policy==1)return;
+            while(Busy||Testing||serviceBusy||flowTesting||updating||routeSaving){
+                if(revision!=routeRevision||closing)return;
+                await Task.Delay(250,lifetime.Token);
+            }
+            if(revision!=routeRevision||closing||!SameRoute(routeBase,s)||SameRoute(routeDraft,s))return;
+            var desired=Snapshot();
+            desired.Mode=2;desired.Policy=routeDraft.Policy;desired.Rules=input;
+            routeSaving=true;
+            try{
+                await ChangeAsync(desired,Online?current??s.Active:s.Active,false);
+                if(SameRoute(desired,s))routeBase=Snapshot();
+                else if(revision==routeRevision)routeFailed=true;
+            }finally{routeSaving=false;if(!closing&&page==Routes)RefreshPage();}
+        }catch(OperationCanceledException){}
+        catch{if(!closing){routeFailed=true;Notify(T("routeNotSaved"),true);RefreshPage();}}
     }
+    void EditRoute(int policy,string input,bool immediate)
+    {
+        if(policy<1||policy>2)return;
+        routeDraft.Mode=2;routeDraft.Policy=policy;routeDraft.Rules=input;
+        ScheduleRoutes(immediate);
+    }
+    void ResetRouteDraft(){
+        routeRevision++;
+        routeFailed=false;
+        routeDraft=Snapshot();routeBase=Snapshot();
+        if(rulesEditor!=null&&rulesEditor.Text!=s.Rules){
+            resettingRules=true;
+            try{rulesEditor.Text=s.Rules;}finally{resettingRules=false;}
+        }
+    }
+    bool resettingRules;
 
     PageView RoutingPage()
     {
@@ -82,7 +116,7 @@ partial class Shell
         At(body,Card(left,18,16));
         var right=V();right.VerticalAlignment=VerticalAlignment.Top;
         At(body,Card(Scroll(right),18,16),2);
-        var apply=MainButton(T("apply"),ApplyRoutes);
+        var retry=Small(T("retry"),()=>ScheduleRoutes(true));
         var policy=new ContentControl{Focusable=false,HorizontalContentAlignment=HorizontalAlignment.Stretch};
         At(left,policy);
         var mark=Txt("",12,"Muted",true);
@@ -107,11 +141,8 @@ partial class Shell
         var files=H(IconBtn("folder",T("importFile"),ImportRoutes),IconBtn("external",T("exportFile"),()=>WriteFile("Rules",editor.Text)));
         At(left,Gap(Between(tools,files,4),0,10),0,5);
 
-        var modeSlot=new ContentControl{Focusable=false,HorizontalContentAlignment=HorizontalAlignment.Stretch};
-        right.Children.Add(Heading(T("modeDialog")));
-        right.Children.Add(Gap(modeSlot,0,10,4,8));
-        var modeHint=Detail("");
-        right.Children.Add(modeHint);
+        right.Children.Add(Heading(T("mode2")));
+        right.Children.Add(Gap(Detail(T("routeAutomatic")),0,8,4,0));
         right.Children.Add(Line(14));
         right.Children.Add(Heading(T("routeScope")));
         var scope=Detail("");
@@ -126,28 +157,24 @@ partial class Shell
         var notice=Detail("");
         right.Children.Add(Gap(notice,0,9,4,7));
         Action refresh=null,buildSelectors=null;
-        var revert=Btn(T("routeRevert"),()=>{
-            routeDraft=Snapshot();routeBase=Snapshot();editor.Text=routeDraft.Rules;
-            buildSelectors();refresh();
-        });
         var summary=RouteSummary.Read(editor.Text);
         var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(185)};
         bool pending=false;
         int generation=0;
+        Action reload=()=>{
+            generation++;pending=false;timer.Stop();ResetRouteDraft();
+            summary=RouteSummary.Read(editor.Text);buildSelectors();
+        };
+        var revert=Btn(T("routeRevert"),()=>{reload();refresh();});
         refresh=()=>{
             if(!SameRoute(routeBase,s)&&(SameRoute(routeDraft,s)||SameRoute(routeDraft,routeBase))){
-                routeDraft=Snapshot();routeBase=Snapshot();
-                if(editor.Text!=s.Rules)editor.Text=s.Rules;
-                buildSelectors();
+                reload();
             }
             bool dirty=!SameRoute(routeDraft,s),conflict=!SameRoute(routeBase,s);
             body.IsEnabled=!Busy;
-            bool empty=summary.Apps+summary.Domains+summary.Networks==0;
-            bool needTun=summary.Apps>0&&!RulesInactive(routeDraft)&&routeDraft.Mode!=2;
-            string warning=conflict?"routeConflict":pending?null:summary.Invalid?"routeInvalid":
-                routeDraft.Policy==1&&empty?"routeEmpty":needTun?"badMode":null;
-            apply.IsEnabled=dirty&&!Busy&&!pending&&warning==null;
-            mark.Text=T(dirty?"routePending":"routeSaved");
+            string warning=conflict?"routeConflict":routeFailed?"routeNotSaved":pending?null:summary.Invalid?"routeInvalid":
+                routeDraft.Policy==1&&summary.Empty?"routeEmpty":null;
+            mark.Text=T(routeSaving?"routeSaving":dirty?"routePending":"routeSaved");
             mark.Foreground=Ink(dirty?"AccentInk":"Muted");
             editor.Tag=summary.Line;
             ShowIf(problem,!pending&&summary.Invalid);
@@ -156,25 +183,18 @@ partial class Shell
                 problem.Foreground=Ink("Danger");
                 problem.ToolTip=T("routeInvalid");
             }
-            modeHint.Text=T("modeHelp"+routeDraft.Mode,LocalAddress);
             scope.Text=T(routeDraft.Mode==3?"routeDirect":"routeScope"+routeDraft.Policy);
-            policy.IsEnabled=routeDraft.Mode!=3;
             var numbers=new[]{summary.Apps,summary.Domains,summary.Networks};
             for(int i=0;i<3;i++)totals[i].Text=pending||summary.Invalid?"—":numbers[i].ToString();
-            bool restart=Online&&dirty&&!(routeDraft.Mode==s.Mode&&RulesInactive(s)&&RulesInactive(routeDraft));
-            notice.Text=warning!=null?T(warning):restart?T("routeRestart"):"";
+            notice.Text=warning!=null?T(warning):Online&&dirty?T("routeRestart"):"";
             notice.Foreground=Ink(warning==null?"Muted":summary.Invalid?"Danger":"Warning");
             ShowIf(notice,notice.Text!="");ShowIf(revert,dirty);
             revert.IsEnabled=!Busy;
+            ShowIf(retry,dirty&&routeFailed&&!conflict&&!Busy);
         };
+        selectRoute=i=>{EditRoute(i,editor.Text,true);buildSelectors();refresh();};
         buildSelectors=()=>{
-            policy.Content=Segments(Enumerable.Range(0,3).Select(i=>T("policy"+i)).ToArray(),routeDraft.Policy,i=>{
-                routeDraft.Policy=i;refresh();
-            },true);
-            var modes=Enumerable.Range(0,4).Select(i=>T("mode"+i)).ToArray();
-            modeSlot.Content=Choice(modes[routeDraft.Mode],T("modeDialog"),()=>SelectDialog(T("modeDialog"),modes,routeDraft.Mode,i=>{
-                routeDraft.Mode=i;buildSelectors();refresh();
-            },Enumerable.Range(0,4).Select(i=>T("modeHelp"+i,LocalAddress)).ToArray()));
+            policy.Content=Segments(new[]{T("policy1"),T("policy2")},routeDraft.Policy-1,i=>SelectRoutePolicy(i+1),true);
         };
         timer.Tick+=async(o,e)=>{
             timer.Stop();
@@ -185,12 +205,15 @@ partial class Shell
             pending=false;summary=result;refresh();
         };
         editor.TextChanged+=(o,e)=>{
-            routeDraft.Rules=editor.Text;
+            if(resettingRules||editor!=rulesEditor)return;
+            bool first=routeDraft.Policy==0;
+            EditRoute(first?1:routeDraft.Policy,editor.Text,!editor.IsKeyboardFocused&&editor.Text.Length<2048);
+            if(first)buildSelectors();
             generation++;pending=true;timer.Stop();timer.Start();refresh();
         };
         editor.Unloaded+=(o,e)=>timer.Stop();
         editor.Loaded+=(o,e)=>{if(pending)timer.Start();};
         buildSelectors();
-        return new PageView(body,H(Gap(revert,0,0,9),apply),refresh);
+        return new PageView(body,H(Gap(revert,0,0,9),retry),refresh);
     }
 }

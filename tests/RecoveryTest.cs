@@ -48,7 +48,7 @@ partial class Shell
     public async Task RecoveryChecks()
     {
         await TestRefreshRelay();
-        var endpoints=Enumerable.Range(0,6).Select(i=>new TcpListener(IPAddress.Loopback,0)).ToArray();
+        var endpoints=Enumerable.Range(0,24).Select(i=>new TcpListener(IPAddress.Loopback,0)).ToArray();
         foreach(var listener in endpoints)listener.Start();
         Func<int,string,string> node=(index,name)=>"http://127.0.0.1:"+PortOf(endpoints[index])+"#"+name;
         int downloads=0;
@@ -108,8 +108,8 @@ partial class Shell
             AssertCheck(Busy&&updating,"recovery can be canceled");
             await Toggle();await operationTask;
             AssertCheck(!Busy&&!updating&&engine.Core==live&&current==selected&&savedFeed.Failure==lastFailure&&eventCount==s.FeedEvents.Count,"cancel keeps prior state and history");
-            s.Recover=false;pathOverride=(a,b,c)=>{throw new Exception("unexpected probe");};
-            await Health();AssertCheck(engine.Live&&!linkFailed,"recovery opt-out");
+            s.Recover=false;pathOverride=(a,b,c)=>Task.FromResult<bool?>(true);
+            await Health();AssertCheck(engine.Live&&!linkFailed&&engine.Core==live,"monitoring without automatic recovery");
             await Toggle();
             AssertCheck(!Online&&!engine.Live,"clean stop");
             var active=s.Feeds[0];ToggleHidden(active);
@@ -129,7 +129,7 @@ partial class Shell
             await Toggle();
             AssertCheck(Online&&s.Active.Name=="fresh-on-connect"&&newFetch==1&&!RetryPending,"failed first connection refreshes feed with auto selection off");
             Navigate(Home,false);await Task.Delay(260);
-            current.Last=200;RenderOverview();
+            quality.Reset();quality.Record(200);RenderOverview();
             AssertCheck(Motion.Enabled&&powerInk.HasAnimatedProperties&&powerTone=="PowerSlow","latency color animation active");
             await Task.Delay(320);
             AssertCheck(powerInk.Color==Ink("PowerSlow").Color,"animated orange reached");
@@ -157,6 +157,52 @@ partial class Shell
             var elapsed=System.Diagnostics.Stopwatch.StartNew();
             var ready=await StartupCandidates(CancellationToken.None);
             AssertCheck(ready.Length==1&&!UsesQuic(ready[0])&&elapsed.ElapsedMilliseconds>=5700&&elapsed.ElapsedMilliseconds<9000&&!Testing,"slow probe canceled after six seconds, responsive candidate kept");
+            var q=new LinkQuality();
+            foreach(int ms in new[]{210,240,1900,220,225})q.Record(ms);
+            AssertCheck(q.Median==225&&q.Slow==0&&q.Count==5,"median discards one latency spike");
+            q.Record(0);
+            AssertCheck(q.Count==5&&q.Misses==1&&q.Median==232,"failed checks counted separately");
+            s.Merge(Import.Parse(String.Join("\n",Enumerable.Range(7,17).Select(i=>node(i,"server"+i)))),"main");
+            int checkedBackups=0;
+            delayOverride=(e,tag,t)=>{
+                checkedBackups++;
+                return Task.FromResult<int?>(tag=="candidate15"?80:0);
+            };
+            var many=s.Nodes.Where(s.Eligible).ToArray();
+            var last=await VerifyCandidates(many,CancellationToken.None,false);
+            AssertCheck(last==many[15]&&checkedBackups>=16,"autoselect reaches a working server beyond the first twelve");
+            rejected.Clear();
+            s.Recover=s.Retry=true;
+            s.Merge(Import.Parse(node(7,"start")),"main");
+            int reads=0;
+            downloadFeed=(f,t)=>{reads++;return Task.FromResult(node(8,"better"));};
+            delayOverride=(e,tag,t)=>Task.FromResult<int?>(60);
+            await Toggle();
+            var originalProcess=engine.Core;
+            delayOverride=(e,tag,t)=>Task.FromResult<int?>(null);
+            await Health();await Health();
+            AssertCheck(unmeasured&&engine.Core==originalProcess&&reads==0,"missing controller reading does not trigger a disconnect");
+            delayOverride=(e,tag,t)=>Task.FromResult<int?>(e.Core==originalProcess?1200:110);
+            await Health();await Health();
+            AssertCheck(reads==0&&engine.Core==originalProcess,"two slow samples do not switch");
+            await Health();
+            AssertCheck(Online&&current.Name=="better"&&reads==1&&quality.Median==110,"three slow samples refresh feed and switch server");
+            reads=0;
+            downloadFeed=(f,t)=>{reads++;return Task.FromResult(Online?node(8,"better"):node(9,"cold"));};
+            delayOverride=(e,tag,t)=>Task.FromResult<int?>(Online?0:115);
+            await Health();
+            AssertCheck(Online&&current.Name=="cold"&&reads==2&&!RetryPending,"failed live refresh disconnects, fetches directly and verifies a fresh server");
+            reads=0;
+            downloadFeed=(f,t)=>{reads++;return Task.FromResult(node(9,"cold"));};
+            delayOverride=(e,tag,t)=>Task.FromResult<int?>(0);
+            await Health();
+            AssertCheck(!Online&&!engine.Live&&!Busy&&RetryPending&&reads==2,"no infinite connecting state on complete outage");
+            await ResumeConnection();await ResumeConnection();
+            AssertCheck(!Online&&!RetryPending&&!engine.Live&&!Busy&&retryCount==2&&reads==4,"retries terminate after two attempts");
+            delayOverride=(e,tag,t)=>Task.FromResult<int?>(90);
+            await Toggle();
+            AssertCheck(Online&&retryCount==0,"manual connection resets retry budget");
+            await Toggle();
         }finally{
             if(Online||engine.Live)StopSession();
             foreach(var listener in endpoints)listener.Stop();

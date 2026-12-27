@@ -72,14 +72,17 @@ partial class Engine {
  }
  public static Map Config(State s,Node n,int api,string key){
   bool tun=s.Mode==2;
+  bool selectedOnly=tun&&s.Policy==1;
   var mixed=new Map{{"type","mixed"},{"listen","127.0.0.1"},{"listen_port",s.Port}};
-  var inbound=tun?new Map{{"type","tun"},{"address",new[]{"172.25.0.1/30","fdfe:1234::1/126"}},{"auto_route",true},{"strict_route",true},{"mtu",s.Mtu}}:mixed;
+  var inbound=tun?new Map{{"type","tun"},{"address",new[]{"172.25.0.1/30","fdfe:1234::1/126"}},{"auto_route",true},{"strict_route",!selectedOnly},{"mtu",s.Mtu}}:mixed;
   var via=s.Mode==3?new Map{{"type","direct"}}:n.IsWarp?WarpOutbound(1,"preflight"):new Map(n.Config);via["tag"]="via";via["connect_timeout"]=s.Timeout+"ms";
   var rules=new List<Map>();
   var dnsRules=new List<Map>();
   bool domainRules=false,programRules=false,domainsOnly=false;
   if(tun){
-   inbound["dns_mode"]="hijack";
+   // In opt-in mode Windows must still be able to probe the physical
+   // interface. Keep DNS reaching our adapter under the explicit rules below.
+   inbound["dns_mode"]=selectedOnly?"native":"hijack";
    rules.Add(new Map{{"port",53},{"action","hijack-dns"}});
   }
   if(s.Policy!=0&&s.Mode!=3){
@@ -87,13 +90,30 @@ partial class Engine {
    domainRules=parsed.Any(x=>x.Field=="domain_suffix");
    programRules=parsed.Any(x=>x.IsProgram);
    domainsOnly=s.Policy==1&&domainRules&&parsed.All(x=>x.Field=="domain_suffix");
-   if(tun&&domainRules)rules.Add(new Map{{"action","sniff"},{"timeout","300ms"}});
-   foreach(var group in parsed.GroupBy(item=>item.MatchField)){
+   // A process match is conclusive. In particular, do not hold media UDP
+   // waiting for an HTTP/TLS handshake just because a domain rule exists.
+   foreach(var group in parsed.GroupBy(item=>item.MatchField).OrderBy(g=>g.Key=="domain_suffix"?1:0)){
     if(group.First().IsProgram&&!tun)throw new InvalidOperationException();
+    if(tun&&group.Key=="domain_suffix"){
+     rules.Add(new Map{{"network","tcp"},{"action","sniff"},{"timeout","300ms"}});
+     rules.Add(new Map{{"network","udp"},{"port",443},{"action","sniff"},{"timeout","300ms"}});
+    }
     var values=group.Select(item=>item.MatchValue).ToArray();
     rules.Add(new Map{{group.Key,values},{"action","route"},{"outbound",s.Policy==1?"via":"local"}});
     if(tun&&group.Key!="ip_cidr")
      dnsRules.Add(new Map{{group.Key,values},{"action","route"},{"server",s.Policy==1?"secure":"outside"}});
+   }
+   if(tun){
+    // The Windows DNS client also resolves on behalf of other processes.
+    // An explicit domain/process rule above always wins. Never route app
+    // traffic by a hard-coded IP or force an explicitly selected client out.
+    if(selectedOnly)dnsRules.Add(new Map{{"domain_suffix",new[]{"msftconnecttest.com","msftncsi.com"}},{"action","route"},{"server","outside"}});
+    bool listsDiscord=parsed.Any(x=>x.IsProgram&&
+        new[]{"Discord.exe","DiscordCanary.exe","DiscordPTB.exe","DiscordDevelopment.exe"}
+        .Contains(Path.GetFileName(x.Value),StringComparer.OrdinalIgnoreCase));
+    if(selectedOnly!=listsDiscord)dnsRules.Add(new Map{{"domain_suffix",new[]{
+       "discord.com","discord.gg","discordapp.com","discordapp.net","discord.media","discordcdn.com"}},
+       {"action","route"},{"server","outside"}});
    }
   }
   var cfg=new Map{{"log",new{disabled=true}},{"inbounds",new[]{inbound}},{"outbounds",new[]{via,new Map{{"type","direct"},{"tag","local"}}}},
@@ -101,8 +121,8 @@ partial class Engine {
    {"dns",new{servers=new object[]{new{type="local",tag="os"}}}},
    {"experimental",new{clash_api=new{external_controller="127.0.0.1:"+api,secret=key}}}};
   if(tun){
-   // Windows can attribute shared DNS lookups to svchost rather than the calling app.
-   // Keep ambiguous queries inside the tunnel when selecting applications or IPs.
+   // Leave other ambiguous Windows DNS queries inside the tunnel when
+   // selecting applications or IPs.
    if(programRules){
     ((Map)cfg["route"])["find_process"]=true;
     // Clients can cache the old system proxy across a mode switch.
@@ -143,6 +163,12 @@ partial class Engine {
   return TestPath("via",token,targets);
  }
  internal async Task<bool?> TestPath(string outbound,CancellationToken token,params string[] targets){
+  var delay=await MeasurePath(outbound,token,targets);
+  return delay.HasValue?(bool?)(delay.Value>0):null;
+ }
+ // The core times the outbound request. Controller round-trip, WPF dispatch
+ // and time spent trying a different target are not part of this sample.
+ internal async Task<int?> MeasurePath(string outbound,CancellationToken token,params string[] targets){
   if(targets.Length==0)targets=ConnectivityTargets;
   int tested=0;
   var process=Core;
@@ -160,7 +186,9 @@ partial class Engine {
       if(process!=Core)return null;
       if(result.IsSuccessStatusCode){
        var data=Store.Parse<Map>(await result.Content.ReadAsStringAsync());
-       if(data.ContainsKey("delay")&&Convert.ToInt32(data["delay"])>=0)return true;
+       object value;
+       if(data.TryGetValue("delay",out value)&&value is int&&(int)value>=0&&(int)value<=60000)
+        return Math.Max(1,(int)value);
        return null;
       }
       if(result.StatusCode==HttpStatusCode.GatewayTimeout||result.StatusCode==HttpStatusCode.ServiceUnavailable||
@@ -169,7 +197,7 @@ partial class Engine {
      }
     }catch(Exception){token.ThrowIfCancellationRequested();}
    }
-   return tested==targets.Length?(bool?)false:null;
+   return tested==targets.Length?(int?)0:null;
   }
  }
  HttpClient counters;
@@ -227,13 +255,6 @@ partial class Engine {
    catch{Stop();throw;}
   }
  }
- internal bool FlowPaused {get;private set;}
- internal void FlowApplied(){
-  if(FlowPaused&&FlowService.SupportsTun(FlowService.Image)){
-   FlowPaused=false;
-   FlowService.ResumeAfterTun();
-  }
- }
  async Task StartOnce(State s,Node n,Action exited,CancellationToken token){
   Prepare();
   var config=Config(s,n,Api,secret);
@@ -254,13 +275,16 @@ partial class Engine {
    child.Process.Exited+=(o,e)=>{if(warp==child)exited();};
    child.Process.EnableRaisingEvents=true;
   }
-  if(s.Mode==2){
-   if(!FlowService.Admin())throw new IOException("tunAdmin");
-   FlowPaused=await Task.Run(()=>FlowService.PrepareForTun(),token);
-   if(token.IsCancellationRequested){Stop();token.ThrowIfCancellationRequested();}
-  }
+  if(s.Mode==2&&!FlowService.Admin())throw new IOException("tunAdmin");
   await LaunchCore(config,exited,token);
-  if(s.Mode==2)await WaitForTun(config,token);
+  if(s.Mode==2){
+   await WaitForTun(config,token);
+   // Restart only after the new interface is present. If the user cancels
+   // during SCM work, let the service return to Running before unwinding.
+   await Task.Run(()=>FlowService.RestartForTun(),token);
+   token.ThrowIfCancellationRequested();
+   if(!Live)throw new IOException();
+  }
   if(warp!=null&&!await MeasureWarp(n,token))throw new IOException("https");
  }
  // The Windows interface list used for process matching lags behind the API.
@@ -318,15 +342,6 @@ partial class Engine {
   throw new IOException();
  }
  public void Stop(){
-  try{StopCore();}
-  finally{
-   if(FlowPaused){
-    FlowPaused=false;
-    if(!FlowService.ResumeAfterTun())throw new IOException("flowResume");
-   }
-  }
- }
- void StopCore(){
   var p=Core;Core=null;
   try{
    if(p!=null)using(p) {

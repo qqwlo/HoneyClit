@@ -60,7 +60,7 @@ mode0|Локальный|Local
 mode1|Системный|System
 mode2|TUN|TUN
 mode3|Прямой|Direct
-policy0|Все через прокси|Proxy all
+policy0|Без правил|No rules
 policy1|Только выбранные|Only selected
 policy2|Кроме выбранных|Except selected
 connect|Подключить|Connect
@@ -162,11 +162,9 @@ tomorrow|Завтра|Tomorrow
 lastUpdate|Последнее обновление|Last update
 serviceOn|Работает|Running
 serviceOff|Выключен|Stopped
-tunPaused|Пауза в TUN|Paused for TUN
-tunPauseError|Не удалось обновить фильтр Zapret. Служба приостановлена до отключения TUN. Чтобы повторить настройку сейчас, нажмите «Применить и запустить».|Could not update the Zapret filter. The service is paused until TUN disconnects. Select Apply and start to retry now.
-tunResumeInfo|При первом включении TUN Honey Clit автоматически обновит фильтр работающей службы Zapret. Служба перезапустится один раз.|When TUN first connects, Honey Clit automatically updates the filter of the running Zapret service. The service restarts once.
+tunResumeInfo|При запуске TUN Honey Clit обновит фильтр работающей службы Zapret.|When TUN starts, Honey Clit will update the filter of the running Zapret service.
 tunAdmin|Для TUN нужны права администратора. Закройте Honey Clit через трей и запустите от имени администратора.|TUN requires administrator rights. Exit Honey Clit from the tray and run it as administrator.
-tunConflict|Не удалось остановить старую версию службы. Откройте Zapret и примените настройки заново.|Could not stop the old service. Open Zapret and apply its settings again.
+tunConflict|Не удалось перезапустить Zapret для TUN. Проверьте состояние службы в разделе Zapret.|Could not restart Zapret for TUN. Check the service on the Zapret page.
 flowResume|Не удалось возобновить Zapret. Проверьте службу в разделе Zapret.|Could not resume Zapret. Check the service on the Zapret page.
 absent|Недоступно|Unavailable
 test|Проверить пинг|Test latency
@@ -299,9 +297,10 @@ unhideFeed|Показать|Show
 hiddenFeed|Скрыта из списка|Hidden from list
 keepActive|Подписка скрыта. Текущий сеанс сохранён до отключения.|Subscription hidden. The current session will remain until disconnected.
 recover|Обновлять подписки и менять сервер при сбое|Refresh feeds and switch server on failure
-recoveryHint|После двух неудачных проверок через gstatic.com и cloudflare.com клиент обновит видимые подписки и выберет другой сервер. Запрос к провайдеру может идти напрямую.|After two failed checks via gstatic.com and cloudflare.com, the client refreshes visible subscriptions and selects another server. Requests to the provider may go directly.
+recoveryHint|После двух сбоев HTTPS или трёх проверок от 900 мс клиент обновляет видимые подписки и ищет другой сервер. Если это не помогло, VPN отключится для повторного запроса. В этот момент трафик может идти напрямую.|After two HTTPS failures or three checks of 900 ms or more, the client refreshes visible subscriptions and looks for another server. If this fails, it disconnects the VPN and tries again. Traffic may go directly during this step.
+retryLimit|После двух повторов VPN отключён. Проверьте сеть и нажмите «Подключиться».|VPN disconnected after two retries. Check the network and click Connect.
 recovered|Подписки проверены. Выход через сервер подтверждён.|Feeds checked. Internet access through the server verified.
-noAlternative|Другого доступного сервера нет. Проверим ещё раз позже.|No other reachable server. Will retry later.
+noAlternative|Не удалось подтвердить связь с другим сервером. Проверьте интернет и подписку.|Could not verify another server. Check your internet connection and subscription.
 modeUse0|Для одного приложения|For one app
 modeUse1|Для браузера и повседневных задач|For browsers and everyday use
 modeUse2|Для игр и отдельных процессов|For games and per-app routing
@@ -311,7 +310,8 @@ modeGuide1|Honey Clit меняет настройки прокси Windows на 
 modeGuide2|Виртуальный адаптер для всей системы или выбранных EXE. Нужны права администратора. Honey Clit автоматически настраивает встроенный Zapret для совместной работы с TUN.|Virtual adapter for the system or selected EXEs. Requires administrator rights. Honey Clit automatically configures built-in Zapret for TUN.
 modeGuide3|Прокси на {0} подключается напрямую без удалённого сервера. Внешний IP не меняется. Правила маршрутизации не действуют.|The proxy at {0} connects directly without a remote server. Your public IP stays the same. Routing rules do not apply.
 modeSafety|Ни один режим не гарантирует анонимность. При обрыве возможен прямой трафик. Используйте доверенный сервер и HTTPS.|No mode guarantees anonymity. Traffic may go direct after a failure. Use a trusted server and HTTPS.
-pingScale|TCP до сервера. Меньше 80 мс — отлично, до 149 — хорошо, до 299 — медленно, от 300 или без ответа — плохо.|TCP to the server. Below 80 ms is excellent, up to 149 good, up to 299 slow. 300 or above or no response is poor.
+pingScale|Зелёный до 79 мс, жёлтый от 80, оранжевый от 150, красный от 300 мс или без ответа.|Green below 80 ms, yellow from 80, orange from 150, red from 300 ms or no response.
+pathPing|Медиана задержки HTTPS через VPN. Проверок за последнее время: {0}. Среднее изменение задержки: {1} мс. Без ответа: {2}. Нажмите для проверки.|Median HTTPS delay through the VPN. Recent checks: {0}. Mean change in delay: {1} ms. No response: {2}. Click to check again.
 rate|Скорость|Speed
 volume|Объём|Volume
 accumulate|Накопление|Cumulative
@@ -328,7 +328,7 @@ flowBaseline|До запуска Zapret доступно {0} из {1} сайто
 flowResult|Лучший результат — {0} · {1} мс|Best result — {0} · {1} ms
 flowReady|Готов к запуску|Ready to start
 flowHeading|Модуль Flowseal {0}|Flowseal module {0}
-flowInfo|Zapret обрабатывает прямые подключения. Чтобы использовать его для YouTube и Discord в TUN, оставьте браузер и Discord вне VPN.|Zapret handles direct connections. To use it for YouTube and Discord in TUN mode, keep your browser and Discord outside the VPN.
+flowInfo|Zapret обрабатывает прямые подключения. При запуске TUN Honey Clit перезапускает свою службу Zapret, если она работает.|Zapret handles direct connections. When TUN starts, Honey Clit restarts its own Zapret service if it is running.
 flowStart|Установить и запустить|Install and start
 flowApply|Применить и запустить|Apply and start
 flowApplyNow|Применить и перезапустить|Apply and restart
@@ -404,6 +404,8 @@ flowGameData|Игры|Games
 verifyBackup|Проверяем запасной сервер…|Testing fallback server…
 retrySoon|Ожидаем сеть|Waiting for network
 connectionLost|Нет интернета|No internet
+noMeasure|Нет замера|No reading
+connectionTimeout|Подключение заняло больше 75 секунд. Проверьте сеть и повторите попытку.|Connection took longer than 75 seconds. Check your network and try again.
 feedsHidden|Все скрыты|All hidden
 lteHelp|Автовыбор и восстановление связи пропускают серверы LTE. Их можно выбрать вручную.|Automatic selection and recovery skip LTE servers. You can still select them manually.
 noLTEshort|Исключать LTE|Exclude LTE
@@ -495,8 +497,11 @@ lookConfirm|Вернутся системная тема и стандартны
 routeRules|Правила|Rules
 routeHelp|По одной записи в строке. Строки с # в начале пропускаются.|One entry per line. Lines starting with # are ignored.
 routeScope|Как пойдёт трафик|Traffic flow
-routeScope0|Весь трафик этого режима идёт через сервер. Список сохраняется, но не используется.|All traffic handled by this mode goes through the server. Rules are saved but ignored.
-routeScope1|Через сервер идут только совпадения со списком. Остальной трафик идёт напрямую.|Only matches go through the server. Other traffic goes directly.
+routeScope0|Список пока не используется. Выберите режим или добавьте правило. По умолчанию через TUN пойдут только выбранные приложения и адреса.|The list is inactive. Choose a mode or add a rule. By default, only selected apps and addresses will use TUN.
+routeAutomatic|Выберите режим или измените список. Honey Clit сохранит правила и переключится на TUN. Для запуска TUN нужны права администратора.|Choose a mode or edit the list. Honey Clit saves the rules and switches to TUN. Starting TUN requires administrator rights.
+routeSaving|Применение…|Applying…
+routeNotSaved|Изменения не применены. Устраните ошибку и повторите попытку.|Changes were not applied. Fix the error and try again.
+routeScope1|Через сервер идут приложения и адреса из списка. Остальной трафик идёт напрямую. Windows может использовать DNS физического адаптера.|Listed apps and addresses use the server. Other traffic goes directly. Windows can use the physical adapter’s DNS.
 routeScope2|Совпадения со списком идут напрямую. Остальной трафик этого режима идёт через сервер.|Matches go directly. Other traffic handled by this mode goes through the server.
 routeDirect|Подключение напрямую. Выбор профиля и список не влияют на трафик.|Direct connection. Profile and rules do not affect traffic.
 routeApps|Приложения|Applications
@@ -505,12 +510,12 @@ routeAddresses|IP и подсети|IPs and subnets
 routeErrorLine|Проверить строку {0} ›|Check line {0} ›
 routeSize|Допускается до 2 048 правил и 160 000 символов.|Use up to 2,048 rules and 160,000 characters.
 routeInvalid|Укажите домен, IP, подсеть или EXE. Проверьте длину строки и формат.|Enter a domain, IP, subnet or EXE. Check the line length and format.
-routeEmpty|Добавьте хотя бы одно правило.|Add at least one rule.
+routeEmpty|Добавьте хотя бы одно правило. Пока список пуст, действуют прежние настройки.|Add at least one rule. Previous settings stay in effect while the list is empty.
 routePending|Есть изменения|Unsaved changes
 routeSaved|Сохранено|Saved
 routeRevert|Отменить правки|Revert edits
-routeRestart|При применении подключение перезапустится.|Applying changes will restart the connection.
+routeRestart|Подключение перезапустится автоматически.|The connection will restart automatically.
 routeDuplicate|Это правило уже есть в списке.|This rule is already listed.
 routeReplace|Заменить текущий список?|Replace the current list?
-routeReplaceHint|Правила из файла заменят текст в редакторе. Для сохранения нажмите «Применить».|The file replaces the text in the editor. Click Apply to save.
+routeReplaceHint|Список из файла заменит текущие правила и включит TUN. Активное подключение перезапустится.|The file replaces the current rules and selects TUN. An active connection will restart.
 routeConflict|Профиль изменён в другом меню. Отмените правки, чтобы загрузить его.|The profile changed elsewhere. Revert edits to load it.

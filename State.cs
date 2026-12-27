@@ -120,7 +120,7 @@ public class State {
  public List<Node> Nodes=new List<Node>();
  public List<Feed> Feeds=new List<Feed>();
  public List<HistoryEntry> History=new List<HistoryEntry>();
- public bool ReduceMotion,CloseHint,ExcludeLte=true,Recover;
+ public bool ReduceMotion,CloseHint,ExcludeLte=true,Recover=true;
  public int AnimationMode=1,GraphPeriod=60;
  public int Palette,FlagStyle;
  public bool CompactMenu,HideIntro;

@@ -158,7 +158,9 @@ sealed class FlowPackage
     public ProcessStartInfo Command(string root,FlowOptions options,bool dry)
     {
         var path=Exe(root);
-        var start=new ProcessStartInfo(path,(dry?"--dry-run ":"")+Arguments(options)){
+        // A preflight does not start a filter. The running service may still
+        // own the identical filter until the validated replacement is ready.
+        var start=new ProcessStartInfo(path,(dry?"--dry-run --wf-dup-check=0 ":"")+Arguments(options)){
             UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Path.GetDirectoryName(path),
             RedirectStandardOutput=true,RedirectStandardError=true
         };

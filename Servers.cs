@@ -39,8 +39,9 @@ partial class Shell
     string SourceOf(Node n){return n.IsWarp?"Amnezia":s.Visible(n)?SourceName(s.GroupVisible(n.Group)?n.Group:n.OtherGroups.FirstOrDefault(s.GroupVisible)):T("hiddenFeed");}
     static string PingTone(Node n){
         if(n==null||n.Good+n.Bad==0)return "Hint";
-        return n.Last<=0||n.Last>=300?"Danger":n.Last<80?"Good":n.Last<150?"Yellow":"Orange";
+        return DelayTone(n.Last);
     }
+    static string DelayTone(int ms){return ms<=0||ms>=300?"Danger":ms<80?"Good":ms<150?"Yellow":"Orange";}
     void FocusSearch()
     {
         if(serverSearch!=null)Dispatcher.BeginInvoke(new Action(()=>{serverSearch.Focus();serverSearch.SelectAll();}));

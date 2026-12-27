@@ -1,21 +1,21 @@
 ![Honey Clit for Windows x64](cover.svg)
 
-[Русский](#русский) · [English](#english) · [1.13 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.13-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
+[Русский](#русский) · [English](#english) · [1.14 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.14-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
 
-[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.13-beta/Honey-Clit-1.13-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.13-beta/Honey-Clit-1.13-beta-Portable-x64.zip)
+[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.14-beta/Honey-Clit-1.14-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.14-beta/Honey-Clit-1.14-beta-Portable-x64.zip)
 
 ## Русский
 
 Honey Clit управляет прокси и VPN-подключениями в Windows. Можно направить через сервер только браузер, исключить игру из туннеля или включить системный прокси. В трее можно сменить сервер и режим подключения.
 
-![Главная страница Honey Clit 1.13, демонстрационные данные](ru-0.png)
+![Главная страница Honey Clit 1.14, демонстрационные данные](ru-0.png)
 
 ### Первое подключение
 
 Нужны Windows 10 или 11 x64, .NET Framework 4.8 и своя подписка или конфигурация. Запустите Setup или распакуйте весь архив Portable в папку с правом записи.
 
 1. В «Подписках» нажмите «Добавить подписку» и вставьте ссылку провайдера. Для ключа `vpn://` откройте «Amnezia VPN».
-2. На странице «Маршрутизация» выберите системный режим для программ, которые используют прокси Windows, или TUN для правил по приложениям. Нажмите «Применить».
+2. Для правил по приложениям откройте «Маршрутизацию» и добавьте EXE. Клиент сам выберет TUN. Для системного прокси откройте «Режим подключения» на главной.
 3. В «Серверах» выберите узел или включите автовыбор. На главной нажмите кнопку питания.
 
 ### Экраны и настройки
@@ -25,7 +25,7 @@ Honey Clit управляет прокси и VPN-подключениями в 
 <details>
 <summary>Серверы и проверка связи</summary>
 
-Найдите страну или сервер. При ручном выборе автовыбор отключается. Чтобы оставить LTE-серверы для ручного подключения, включите «Исключать LTE из автовыбора». Если первый кандидат не проходит проверку HTTPS, клиент проверяет до трёх запасных.
+Найдите страну или сервер. При ручном выборе автовыбор отключается. Можно исключить LTE из автовыбора и продолжать выбирать эти серверы вручную. Клиент проверяет до 18 запасных серверов. На главной показана медиана задержки HTTPS через подключённый сервер. Нажмите на пинг для повторной проверки.
 
 ![Список серверов и задержка](ru-1.png)
 </details>
@@ -41,9 +41,9 @@ Honey Clit управляет прокси и VPN-подключениями в 
 <details>
 <summary>Маршрутизация по приложениям и адресам</summary>
 
-В режиме TUN выберите «Только выбранные» и добавьте EXE из файла или списка процессов. Для обратного правила выберите «Кроме выбранных». Введите по одному домену, IP, CIDR или EXE в строке. Номер ошибки переводит курсор на нужную строку. Нажмите «Применить», чтобы сохранить режим и список вместе. Изменение активных правил перезапускает подключение.
+Выберите «Только выбранные», чтобы направить через VPN приложения и адреса из списка. В режиме «Кроме выбранных» они выходят напрямую. Введите по одному домену, IP, CIDR или EXE в строке. Номер ошибки переводит курсор на нужную строку. Клиент сохраняет корректный список автоматически и перезапускает активное подключение.
 
-Для TUN могут понадобиться права администратора. В локальном режиме укажите адрес и порт из карточки режима в приложении с поддержкой HTTP или SOCKS5. Прямой режим игнорирует список. При обрыве клиент не блокирует весь прямой трафик.
+Для запуска TUN нужны права администратора. В режиме «Только выбранные» Windows может использовать DNS физического адаптера. Для локального прокси укажите его адрес и порт в приложении с поддержкой HTTP или SOCKS5. Прямой режим игнорирует список.
 
 ![Редактор правил TUN](ru-2.png)
 </details>
@@ -59,7 +59,7 @@ Honey Clit управляет прокси и VPN-подключениями в 
 <details>
 <summary>Zapret</summary>
 
-Модуль работает с прямыми подключениями. Для управления службой Windows нужны права администратора. Выберите стратегию и нажмите «Применить и перезапустить». Если служба не запускается, проверьте состояние компонентов в правой части окна.
+Zapret обрабатывает прямые подключения. Для управления службой Windows нужны права администратора. При запуске TUN Honey Clit перезапускает свою службу Zapret, если она работает. Остановленные и сторонние службы клиент не запускает.
 
 ![Состояние службы и выбор стратегии](ru-3.png)
 </details>
@@ -75,7 +75,7 @@ Honey Clit управляет прокси и VPN-подключениями в 
 <details>
 <summary>Настройки и обновление</summary>
 
-Здесь можно выбрать язык, назначить горячую клавишу и включить восстановление связи. При подтверждённом сбое клиент обновляет видимые подписки и проверяет другие серверы. Номер версии внизу меню открывает историю изменений.
+В настройках можно включить восстановление связи. После двух сбоев HTTPS подряд или трёх проверок от 900 мс клиент обновляет видимые подписки и ищет другой сервер. Если это не помогло, он отключает VPN и повторяет запрос. Трафик в этот момент может идти напрямую. Число повторов ограничено. Нажмите на версию внизу меню, чтобы открыть историю изменений.
 
 Автообновление загружает пакет для установленной или portable-версии, проверяет подпись и применяет изменения при следующем запуске. Для перехода с 1.0 обновитесь вручную. Сохраняйте папку Data portable-версии под той же учётной записью Windows.
 
@@ -88,14 +88,14 @@ Honey Clit управляет прокси и VPN-подключениями в 
 
 Honey Clit manages proxy and VPN connections on Windows. You can route a browser through a server, exclude a game from the tunnel or use the Windows system proxy. The tray menu lets you switch servers and connection modes.
 
-![Honey Clit 1.13 home screen with sample data](en-0.png)
+![Honey Clit 1.14 home screen with sample data](en-0.png)
 
 ### First connection
 
 Use Windows 10 or 11 x64 with .NET Framework 4.8. Bring your own subscription or configuration. Run Setup or extract the entire Portable archive to a writable folder.
 
 1. Open Subscriptions, click Add subscription and paste your provider’s URL. For a `vpn://` key, open Amnezia VPN.
-2. Open Routing. Select System for apps that follow the Windows proxy settings or TUN for per-app rules. Click Apply.
+2. For per-app rules, open Routing and add an EXE. Honey Clit selects TUN automatically. To use the Windows proxy instead, open Connection mode on Home.
 3. Choose a server or enable automatic selection. Click the power button on Home.
 
 ### Screens and settings
@@ -105,7 +105,7 @@ Expand a section to see the controls with sample data.
 <details>
 <summary>Servers and latency</summary>
 
-Search by country or server name. Manual selection turns off automatic selection. Exclude LTE servers to keep them available for manual use only. If the first candidate fails the HTTPS check, the client checks up to three fallback servers.
+Search by country or server name. Manual selection turns off automatic selection. You can exclude LTE servers from automatic selection and still choose them manually. Honey Clit checks up to 18 backup servers. Home shows median HTTPS delay through the active server. Click the value to check again.
 
 ![Servers and latency](en-1.png)
 </details>
@@ -121,9 +121,9 @@ Choose a refresh interval or update manually. Hidden subscriptions stay in your 
 <details>
 <summary>Routing by application and address</summary>
 
-In TUN mode choose Only selected, then add an EXE from disk or the running process list. Choose Except selected to reverse the rule. Enter one domain, IP, CIDR or EXE per line. Click an error line number to jump to it. Apply saves the mode and rules together. Changing active rules restarts the connection.
+Choose Only selected to use the VPN for listed apps and addresses. With Except selected, they connect directly. Enter one domain, IP, CIDR or EXE per line. Click an error line number to jump to it. Honey Clit saves valid rules automatically and restarts the active connection.
 
-TUN may require administrator rights. In Local mode, enter the displayed address and port in an HTTP or SOCKS5 client. Direct mode ignores the list. The client does not block all direct traffic after a disconnection.
+TUN requires administrator rights. In Only selected mode, Windows can use DNS on the physical adapter. For a local proxy, enter its address and port in an HTTP or SOCKS5 client. Direct mode ignores the list.
 
 ![TUN rule editor](en-2.png)
 </details>
@@ -139,7 +139,7 @@ Paste a client key or import a .vpn, .json or .conf file. AmneziaWG and WireGuar
 <details>
 <summary>Zapret</summary>
 
-Zapret handles direct connections. Managing the Windows service requires administrator rights. Choose a strategy and apply it to restart the service. Check the component status on the right if startup fails.
+Zapret handles direct connections. Managing the Windows service requires administrator rights. When TUN starts, Honey Clit restarts its own Zapret service if it is running. It leaves stopped and third-party services alone.
 
 ![Service status and strategy](en-3.png)
 </details>
@@ -155,7 +155,7 @@ Choose Light, AMOLED or the Windows theme. Set the accent color, animations, sid
 <details>
 <summary>Settings and updates</summary>
 
-Select the language, set a keyboard shortcut or enable connection recovery. After a confirmed failure, the client refreshes visible subscriptions and tests other servers. Click the version number in the sidebar for the changelog.
+Enable connection recovery in Settings. After two consecutive HTTPS failures or three checks of 900 ms or more, Honey Clit refreshes visible subscriptions and looks for another server. If this fails, it disconnects the VPN and retries. Traffic may go directly during this step. Retries are limited. Click the version number in the sidebar for the changelog.
 
 Automatic updates download the package for your edition, verify its signature and apply it on the next launch. Upgrade manually from 1.0. Keep the portable Data folder under the same Windows account.
 

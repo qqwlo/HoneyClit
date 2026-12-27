@@ -28,7 +28,10 @@ static class FlowService
         using(var account=WindowsIdentity.GetCurrent())
             return new WindowsPrincipal(account).IsInRole(WindowsBuiltInRole.Administrator);
     }
+    // Keep the existing record format so upgrades can also repair a service
+    // interrupted between Stop and Start by an older client.
     const string PauseFile="tun-flow-pause";
+    const string ServiceMutex=@"Global\HoneyClit.Zapret.Install";
     static readonly object PauseLock=new object();
     internal sealed class PauseRecord { public string Command; }
     internal static bool SupportsTun(string command)
@@ -48,37 +51,54 @@ static class FlowService
     }
     internal static bool UpgradeForTun(string command,Func<string> read,Action<string> configure,Action<bool> run)
     {
-        string next=TunCommand(command);
+        if(OwnedFolder(command)==null)return false;
+        string next=SupportsTun(command)?command:TunCommand(command);
+        if(next==null)return false;
         if(read()!=command)throw new IOException("tunConflict");
         run(false);
-        if(next==null)return false;
         try{
             if(read()!=command)throw new IOException();
-            configure(next);
-            run(true);
+            if(next!=command)configure(next);
+            if(read()!=next)throw new IOException();
+            try{run(true);}
+            catch{
+                // SCM can announce Stopped before the old driver handle closes.
+                if(read()!=next)throw new IOException("tunConflict");
+                run(false);
+                System.Threading.Thread.Sleep(450);
+                if(read()!=next)throw new IOException("tunConflict");
+                run(true);
+            }
             return true;
         }catch{
-            if(read()==next){
+            if(next!=command&&read()==next){
                 run(false);
+                if(read()!=next)throw new IOException("tunConflict");
                 configure(command);
             }
             if(read()!=command)throw new IOException("tunConflict");
             return false;
         }
     }
-    internal static bool PrepareForTun()
+    internal static void RestartForTun()
     {
-        lock(PauseLock){
-            var command=Image;
-            if(SupportsTun(command)||Status()!=ServiceControllerStatus.Running||!SafeFolder(OwnedFolder(command)))return false;
-            if(!Admin())throw new IOException("tunAdmin");
-            Store.Save(new PauseRecord{Command=command},PauseFile);
+        if(!Admin())throw new IOException("tunAdmin");
+        lock(PauseLock)using(var gate=new System.Threading.Mutex(false,ServiceMutex)){
+            try{if(!gate.WaitOne(3000))throw new IOException("tunConflict");}catch(System.Threading.AbandonedMutexException){}
             try{
-                // SERVICE_NO_CHANGE preserves the installed startup policy.
-                if(!UpgradeForTun(command,()=>Image,c=>Configure(c,-1,false),Switch))return true;
-                File.Delete(Path.Combine(Store.Dir,PauseFile));
-                return false;
-            }catch{ResumeAfterTun();throw new IOException("tunConflict");}
+                var command=Image;
+                if(Status()!=ServiceControllerStatus.Running||!SafeFolder(OwnedFolder(command)))return;
+                if(!SupportsTun(command)&&TunCommand(command)==null)throw new IOException("tunConflict");
+                Store.Save(new PauseRecord{Command=command},PauseFile);
+                try{
+                    if(!UpgradeForTun(command,()=>Image,c=>Configure(c,-1,false),Switch))
+                        throw new IOException("tunConflict");
+                    File.Delete(Path.Combine(Store.Dir,PauseFile));
+                }catch{
+                    if(!ResumeAfterTun())throw new IOException("flowResume");
+                    throw new IOException("tunConflict");
+                }
+            }finally{gate.ReleaseMutex();}
         }
     }
     internal static bool ResumeAfterTun()
@@ -214,6 +234,10 @@ static class FlowService
     {
         var desired=start?ServiceControllerStatus.Running:ServiceControllerStatus.Stopped;
         using(var sc=new ServiceController("zapret")){
+            if(sc.Status==ServiceControllerStatus.StopPending)
+                sc.WaitForStatus(ServiceControllerStatus.Stopped,TimeSpan.FromSeconds(8));
+            if(sc.Status==ServiceControllerStatus.StartPending)
+                sc.WaitForStatus(ServiceControllerStatus.Running,TimeSpan.FromSeconds(8));
             if(sc.Status==desired)return;
             if(start)sc.Start();else sc.Stop();
             sc.WaitForStatus(desired,TimeSpan.FromSeconds(12));
@@ -337,7 +361,7 @@ static class FlowService
             if(language<0||language>2||theme<0||theme>2)return Invalid;
             var pkg=new FlowPackage();
             var options=Decode(args[2],pkg);
-            using(var gate=new System.Threading.Mutex(false,@"Global\HoneyClit.Zapret.Install")){
+            using(var gate=new System.Threading.Mutex(false,ServiceMutex)){
                 try{if(!gate.WaitOne(0))return Active;}catch(System.Threading.AbandonedMutexException){}
                 try{return Execute(args[1],pkg,options,language,theme);}
                 finally{gate.ReleaseMutex();}

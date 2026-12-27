@@ -1,7 +1,7 @@
 param([switch]$Online)
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
-$release=(Resolve-Path 'release\1.13-beta').Path
+$release=(Resolve-Path 'release\1.14-beta').Path
 $f="$env:windir\Microsoft.NET\Framework64\v4.0.30319"
 foreach($kind in 'Client','Portable'){
  $dir=Join-Path (Resolve-Path build).Path ('probe-'+[guid]::NewGuid().ToString('N'))

@@ -31,7 +31,6 @@ partial class Shell
     }
     string ServiceState()
     {
-        if(engine.FlowPaused)return T("tunPaused");
         var status=FlowService.Status();
         if(status==null)return T("flowReady");
         if(status==ServiceControllerStatus.Running)return T("serviceOn");
@@ -40,7 +39,7 @@ partial class Shell
     }
     void FlowConfirm(string action,string button)
     {
-        if(serviceBusy||flowDownloading||closing||isolated||Busy||(engine.FlowPaused&&action!="apply"))return;
+        if(serviceBusy||flowDownloading||closing||isolated||Busy)return;
         if(action=="test"&&(Online||Busy||FlowService.Status()==ServiceControllerStatus.Running)){
             Notify(T("flowNeedStop"),true);return;
         }
@@ -51,7 +50,7 @@ partial class Shell
     }
     async void RunFlow(string action)
     {
-        if(isolated||closing||serviceBusy||flowDownloading||Busy||(engine.FlowPaused&&action!="apply"))return;
+        if(isolated||closing||serviceBusy||flowDownloading||Busy)return;
         if(action=="test"&&(Online||Busy)){Notify(T("flowNeedStop"),true);return;}
         serviceBusy=true;flowTesting=action=="test";RefreshPage();
         try{
@@ -64,7 +63,6 @@ partial class Shell
             using(var p=Process.Start(info)){
                 await Task.Run((Action)p.WaitForExit);result=p.ExitCode;
             }
-            if(action=="apply"&&result==0)engine.FlowApplied();
             if(closing)return;
             if(action=="test"&&result>=FlowService.BestBase&&result-FlowService.BestBase<flow.Strategies.Length){
                 options.Strategy=result-FlowService.BestBase;SaveFlow(false);
@@ -231,12 +229,12 @@ partial class Shell
                 Chip(foreign?T("flowExternal"):ServiceState(),foreign?"Warning":runningNow?"Good":"Muted"),6));
             left.Children.Add(Gap(Detail(T("flowInfo")),0,12,4,0));
             string warning=foreign?T("flowLocked"):!bfe?T("flowBFE"):other?T("flowActive"):
-                engine.FlowPaused?T("tunPauseError"):registered!=null&&!FlowService.SupportsTun(FlowService.Image)?T("tunResumeInfo"):null;
+                registered!=null&&!FlowService.SupportsTun(FlowService.Image)?T("tunResumeInfo"):null;
             if(warning!=null)left.Children.Add(Gap(Txt(warning,13,"Warning",true,true),0,10));
             if(registered!=null){
                 var stop=Small(T("stop"),()=>FlowConfirm("stop",T("stop")));stop.IsEnabled=runningNow&&!isolated;
                 var remove=Link(T("flowRemove"),()=>FlowConfirm("remove",T("flowRemove")));
-                remove.Foreground=Ink("Danger");remove.IsEnabled=!isolated&&!engine.FlowPaused;
+                remove.Foreground=Ink("Danger");remove.IsEnabled=!isolated;
                 left.Children.Add(Gap(Between(Txt(registered,13,"AccentInk",true),H(stop,Gap(remove,13))),0,10));
             }
             left.Children.Add(Line(14));

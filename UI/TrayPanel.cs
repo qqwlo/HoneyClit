@@ -102,8 +102,8 @@ partial class Shell
         var selected=DisplayNode;
         if(id==0){
             var brand=new Image{Source=Icons.Brand(),Width=32,Height=32};
-            var status=Busy?T(phase):SignalMissing?T("connectionLost"):Online?T("connected"):T("offline");
-            var color=Busy?trayOrange:SignalMissing?trayRed:Online?trayGreen:trayMuted;
+            var status=Busy?T(phase):RetryPending?T("retrySoon"):unmeasured?T("noMeasure"):SignalMissing?T("connectionLost"):Online?T("connected"):T("offline");
+            var color=Busy||RetryPending||unmeasured?trayOrange:SignalMissing?trayRed:Online?trayGreen:trayMuted;
             var header=Between(After(brand,V(TrayText(App.Product,trayInk,15,true),
                 TrayText(Online&&selected!=null?DisplayTitle(selected):T("mode"+s.Mode),trayMuted,12)),10),
                 TrayText("●  "+status,color,11,true),5);
@@ -145,12 +145,13 @@ partial class Shell
                 if(nodes.Count>0)list.Children.Add(items);
                 else list.Children.Add(Gap(TrayText(T(id==2?"warpEmpty":"emptyServers"),trayMuted),10,10,10,10));
             }else{
-                for(int i=0;i<(id==3?4:3);i++){
+                for(int i=id==3?0:1;i<(id==3?4:3);i++){
                     int k=i;bool active=(id==3?s.Mode:s.Policy)==k;
                     var item=TrayRow(active?"check":"minus",T((id==3?"mode":"policy")+k),()=>{
                         CloseTrayPanel();
                         if(id==3)ChangeMode(k);
-                        else{var d=Snapshot();d.Policy=k;Change(d,s.Active,false);}
+                        else if(k==1&&RouteSummary.Read(s.Rules).Empty){Reveal();Navigate(Routes);SelectRoutePolicy(k);}
+                        else{var d=Snapshot();d.Policy=k;d.Mode=2;if(!SameRoute(d,s))Change(d,s.Active,false);}
                     },active?trayInk:null);
                     item.IsEnabled=!Busy;list.Children.Add(item);
                 }

@@ -1,4 +1,4 @@
-Honey Clit   /   1.13 (beta)   /   Windows x64
+Honey Clit   /   1.14 (beta)   /   Windows x64
 Windows 10 или 11, .NET Framework 4.8. Требуется подписка или клиентская конфигурация AmneziaWG, WireGuard или WARP.
 
 Обновления

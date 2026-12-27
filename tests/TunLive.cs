@@ -20,6 +20,9 @@ class TunLive {
   l.Start();try{return ((IPEndPoint)l.LocalEndpoint).Port;}finally{l.Stop();}
  }
  static int Main(string[] args){
+  if(args.Length==1&&(args[0]=="--split-live"||args[0]=="--split-service")){
+   try{return SplitLive(args[0]=="--split-service");}catch(Exception e){Console.WriteLine(e.GetType().Name);return 1;}
+  }
   if(args.Length==1&&args[0]=="--side-by-side"){
    sideBySide=true;args=new string[0];
   }
@@ -31,7 +34,7 @@ class TunLive {
   }catch(Exception e){Console.WriteLine(e.GetType().Name);return 1;}
   if(args.Length==2&&args[0]=="--local-http")try{External(int.Parse(args[1]));return 0;}catch(Exception e){Console.WriteLine(e.GetType().Name+" "+e.StackTrace);return 1;}
   if(args.Length==1)try{Provider(args[0]);return 0;}catch(Exception e){Console.WriteLine(e.GetType().Name);return 1;}
-  try{for(int policy=0;policy<3;policy++)Test(policy);Test(1,true);Test(2,true);return 0;}
+  try{for(int policy=0;policy<3;policy++)Test(policy);Test(1,true);Test(2,true);DirectMedia();return 0;}
   catch(Exception e){Console.WriteLine(e);return 1;}
  }
  static int Full(bool global){
@@ -45,7 +48,7 @@ class TunLive {
    IPAddress address;
    Console.WriteLine("Numeric endpoint "+IPAddress.TryParse(((Map[])cfg["outbounds"])[0]["server"].ToString(),out address));
    engine.Start(s,s.Active,()=>{},CancellationToken.None).GetAwaiter().GetResult();
-   Console.WriteLine("TUN started, paused service "+engine.FlowPaused);
+   Console.WriteLine("TUN started");
    var probes=new Action[]{
     ()=>{Console.WriteLine("Outbound "+engine.Internet(CancellationToken.None).GetAwaiter().GetResult());},
     ()=>{Console.WriteLine("OS DNS "+Dns.GetHostAddresses("www.iana.org").Length);},
@@ -84,6 +87,7 @@ class TunLive {
    var node=selected??new Node{Config=new Map{{"type","http"},{"server","127.0.0.1"},{"server_port",port}}};
    var cfg=Engine.Config(state,node,38080,"test");
    var tun=((Map[])cfg["inbounds"])[0];
+   tun["address"]=new[]{"198.18.237.1/30","fd8a:8751:abcd::1/126"};
    tun["interface_name"]="HoneyTest102";tun["route_address"]=new[]{"192.0.2.0/24"};
    tun["strict_route"]=false;tun["dns_mode"]="disabled";
    var rules=(System.Collections.Generic.List<Map>)((Map)cfg["route"])["rules"];
@@ -195,15 +199,124 @@ class TunLive {
    DnsCheck();
   }finally{engine.Stop();via.Stop();local.Stop();}
  }
- static void DnsCheck(){
+ // An unlisted executable must be able to exchange TCP and media-sized UDP
+ // with the direct destination even if the selected proxy is unreachable.
+ static void DirectMedia(){
+  using(var peer=new UdpClient(new IPEndPoint(IPAddress.Loopback,0)))
+  using(var caller=new UdpClient(0)){
+   var engine=new Engine();
+   var listener=new TcpListener(IPAddress.Loopback,0);
+   listener.Start();
+   try{
+    var state=new State{Mode=2,Port=TestPort(),Policy=1,Rules="Other.exe\nexample.net"};
+    var cfg=Engine.Config(state,new Node{Config=new Map{{"type","http"},{"server","127.0.0.1"},{"server_port",TestPort()}}},38080,"test");
+    var tun=((Map[])cfg["inbounds"])[0];
+    if((bool)tun["strict_route"]||(string)tun["dns_mode"]!="native")throw new Exception("selective interface DNS");
+    tun["address"]=new[]{"198.18.237.1/30","fd8a:8751:abcd::1/126"};
+    tun["interface_name"]="HoneyTest102";tun["route_address"]=new[]{"192.0.2.0/24"};
+    tun["dns_mode"]="disabled";
+    var route=(Map)cfg["route"];
+    var rules=(System.Collections.Generic.List<Map>)route["rules"];
+    rules.Add(new Map{{"action","route"},{"outbound",route["final"]},{"override_address","127.0.0.1"}});
+    Engine.Check(cfg);engine.LimitedTun(cfg);engine.WaitForTun(cfg,CancellationToken.None).GetAwaiter().GetResult();
+    Thread.Sleep(250);
+    caller.Client.ReceiveTimeout=peer.Client.ReceiveTimeout=2500;
+    var buffer=new byte[1200];
+    for(int i=1;i<=30;i++){
+     buffer[0]=(byte)i;
+     caller.Send(buffer,buffer.Length,"192.0.2.20",((IPEndPoint)peer.Client.LocalEndPoint).Port);
+     IPEndPoint remote=null;
+     var request=peer.Receive(ref remote);
+     peer.Send(request,request.Length,remote);
+     if(!caller.Receive(ref remote).SequenceEqual(buffer))throw new IOException("UDP echo");
+    }
+    using(var tcp=new TcpClient{ReceiveTimeout=3000}){
+     if(!tcp.ConnectAsync("192.0.2.20",((IPEndPoint)listener.LocalEndpoint).Port).Wait(3000))throw new IOException("TCP media");
+     tcp.GetStream().WriteByte(42);
+     var wait=listener.AcceptTcpClientAsync();
+     if(!wait.Wait(3000))throw new IOException("TCP direct");
+     using(var remote=wait.Result){
+      remote.ReceiveTimeout=3000;
+      remote.GetStream().WriteByte((byte)remote.GetStream().ReadByte());
+      if(tcp.GetStream().ReadByte()!=42)throw new IOException("TCP echo");
+     }
+    }
+    Console.WriteLine("Unselected EXE direct TCP and 30 x 1200-byte UDP echo OK");
+   }finally{engine.Stop();listener.Stop();}
+  }
+ }
+ // This opt-in check only routes documentation addresses. Test the public
+ // connectivity endpoints without sending account credentials or cookies.
+ static int SplitLive(bool restart){
+  var engine=new Engine();
+  var state=new State{Mode=2,Port=TestPort(),Policy=1,Rules="Other.exe"};
+  var cfg=Engine.Config(state,new Node{Config=new Map{{"type","http"},{"server","127.0.0.1"},{"server_port",TestPort()}}},38080,"test");
+  var tun=((Map[])cfg["inbounds"])[0];
+  // Use the application's own adapter addresses for the coexistence test.
+  if(System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces().Any(x=>
+    x.GetIPProperties().UnicastAddresses.Any(y=>y.Address.ToString()=="172.25.0.1"||y.Address.ToString()=="fdfe:1234::1")))return 2;
+  tun["interface_name"]="HoneyTest102";tun["route_address"]=new[]{"192.0.2.0/24"};
+  tun["dns_mode"]="disabled";
+  var route=(Map)cfg["route"];
+  var rules=(System.Collections.Generic.List<Map>)route["rules"];
+  string[] hosts={"www.msftconnecttest.com","discord.com"};
+  for(int i=0;i<hosts.Length;i++)
+   rules.Add(new Map{{"ip_cidr",new[]{"192.0.2."+(30+i)+"/32"}},{"action","route"},{"outbound",route["final"]},{"override_address",hosts[i]}});
+  bool ok=true;
+  try{
+   Engine.Check(cfg);engine.LimitedTun(cfg);engine.WaitForTun(cfg,CancellationToken.None).GetAwaiter().GetResult();
+   if(restart){
+    var before=FlowService.Image;
+    if(!FlowService.SupportsTun(before)||!FlowService.SafeFolder(FlowService.OwnedFolder(before))||
+       FlowService.Status()!=System.ServiceProcess.ServiceControllerStatus.Running)return 3;
+    using(var previous=System.Diagnostics.Process.GetProcessesByName("winws2").Single()){
+     FlowService.RestartForTun();
+     if(!previous.WaitForExit(3000)||FlowService.Image!=before||FlowService.Status()!=System.ServiceProcess.ServiceControllerStatus.Running)return 4;
+     Console.WriteLine("Owned Zapret service restarted after TUN, configuration unchanged");
+    }
+   }
+   foreach(string host in hosts)try{DnsCheck(host);}catch(Exception e){ok=false;Console.WriteLine("DNS "+host+" "+e.GetType().Name);}
+   string stage="start";
+   for(int i=0;i<hosts.Length;i++)try{
+    stage="TCP";
+    using(var client=new TcpClient{ReceiveTimeout=7000,SendTimeout=5000}){
+     if(!client.ConnectAsync("192.0.2."+(30+i),i==0?80:443).Wait(6000))throw new TimeoutException();
+     Stream stream=client.GetStream();
+     if(i==1){
+      stage="TLS";
+      var tls=new System.Net.Security.SslStream(stream);
+      tls.AuthenticateAsClient(hosts[i]);stream=tls;
+     }
+     using(stream){
+      stage="HTTPS GET";
+      var req=Encoding.ASCII.GetBytes("GET "+(i==0?"/connecttest.txt":"/api/v10/gateway")+" HTTP/1.1\r\nHost: "+hosts[i]+"\r\nUser-Agent: HoneyClit-Connectivity-Test/1\r\nConnection: close\r\n\r\n");
+      stream.Write(req,0,req.Length);
+      using(var reader=new StreamReader(stream)){
+       var line=reader.ReadLine();
+       stage="status "+(line==null?"EOF":System.Text.RegularExpressions.Regex.Match(line,@"^HTTP/[\d.]+ \d{3}").Value);
+       if(line==null||!line.Contains(" 200 "))throw new IOException();
+       if(i==0){
+        while(!String.IsNullOrEmpty(reader.ReadLine())){}
+        if(!reader.ReadToEnd().Contains("Microsoft Connect Test"))throw new IOException();
+       }
+       Console.WriteLine("Unselected EXE direct HTTP 200 "+hosts[i]);
+      }
+     }
+    }
+   }catch(Exception e){ok=false;Console.WriteLine("HTTP "+hosts[i]+" "+stage+" "+e.GetType().Name+" "+e.GetBaseException().GetType().Name);}
+   return ok?0:1;
+  }finally{engine.Stop();}
+ }
+ static void DnsCheck(string host="example.org"){
    using(var udp=new UdpClient()){
     udp.Client.ReceiveTimeout=6000;
-    var q=new byte[]{1,2,1,0,0,1,0,0,0,0,0,0,7,101,120,97,109,112,108,101,3,111,114,103,0,0,1,0,1};
+    var q=new byte[]{1,2,1,0,0,1,0,0,0,0,0,0}.Concat(host.Split('.').SelectMany(
+     part=>new[]{(byte)part.Length}.Concat(Encoding.ASCII.GetBytes(part)))).Concat(new byte[]{0,0,1,0,1}).ToArray();
     int port=sideBySide?1053:53;
     udp.Send(q,q.Length,"192.0.2.53",port);IPEndPoint remote=null;
     var reply=udp.Receive(ref remote);
     if(reply.Length<12||reply[0]!=1||reply[1]!=2||reply[7]==0)throw new Exception("DNS");
-    Console.WriteLine("UDP DNS OK port "+port);
+    Console.WriteLine("UDP DNS "+host+" OK port "+port);
    }
  }
 }

@@ -304,9 +304,8 @@ partial class Shell
                 samples.Add(new TrafficPoint{Time=j,Down=load*1000000,Up=(.25+.12*Math.Cos(j*.52))*1000000});
             }
             rx=samples.Last().Down;tx=samples.Last().Up;
+            s.Mode=2;s.Policy=1;s.Rules="browser.exe\r\nexample.org\r\n192.0.2.0/24";
             routeDraft=Snapshot();routeBase=Snapshot();
-            routeDraft.Mode=2;routeDraft.Policy=1;
-            routeDraft.Rules="browser.exe\r\nexample.org\r\n192.0.2.0/24";
             foreach(int lang in new[]{1,2}){
                 s.Palette=1;
                 s.Lang=lang;Words.Language(lang);

@@ -10,14 +10,14 @@ using System.Windows.Threading;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
 [assembly:AssemblyTitle("Honey Clit")]
 [assembly:AssemblyProduct("Honey Clit")]
-[assembly:AssemblyVersion("1.13.0.0")]
-[assembly:AssemblyFileVersion("1.13.0.0")]
-[assembly:AssemblyInformationalVersion("1.13-beta")]
+[assembly:AssemblyVersion("1.14.0.0")]
+[assembly:AssemblyFileVersion("1.14.0.0")]
+[assembly:AssemblyInformationalVersion("1.14-beta")]
 
 static class App
 {
     internal const string Product="Honey Clit";
-    internal const string Version="1.13-beta";
+    internal const string Version="1.14-beta";
     internal static string DisplayVersion {get{return Version.Replace("-beta"," (beta)");}}
     internal static readonly string Executable=Assembly.GetExecutingAssembly().Location;
     const string LockName=@"Local\HoneyClit.Instance";
