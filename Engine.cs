@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
+using System.Net.NetworkInformation;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Threading;
@@ -70,6 +71,23 @@ partial class Engine {
   Verify("sing-box.exe","60B7336156E510111D69EBE58A82D3CEF4F96450EE1C4AA65927BD2C4BF4F663");
   Verify("libcronet.dll","605AF9EFEB8DAEAB3926F6C3F34E0F075EDF31645E2952BE2E2A5DCA13A97FC2");
  }
+ internal static bool DirectIPv4Only(){
+  // TUN advertises an IPv6 default route even on an IPv4-only uplink.
+  // A direct socket cannot use that route to reach a public IPv6 address.
+  try{
+   bool ipv4=false;
+   foreach(var nic in NetworkInterface.GetAllNetworkInterfaces()){
+    if(nic.OperationalStatus!=OperationalStatus.Up||nic.NetworkInterfaceType==NetworkInterfaceType.Loopback)continue;
+    var ip=nic.GetIPProperties();
+    if(ip.UnicastAddresses.Any(a=>a.Address.ToString()=="172.25.0.1"))continue;
+    if(ip.UnicastAddresses.Any(a=>a.Address.AddressFamily==AddressFamily.InterNetworkV6&&
+       !a.Address.IsIPv6LinkLocal&&!a.Address.IsIPv6SiteLocal&&
+       ((a.Address.GetAddressBytes()[0]&0xe0)==0x20||ip.GatewayAddresses.Any(g=>g.Address.AddressFamily==AddressFamily.InterNetworkV6))))return false;
+    if(ip.GatewayAddresses.Any(g=>g.Address.AddressFamily==AddressFamily.InterNetwork))ipv4=true;
+   }
+   return ipv4;
+  }catch(NetworkInformationException){return false;}
+ }
  public static Map Config(State s,Node n,int api,string key){
   bool tun=s.Mode==2;
   bool selectedOnly=tun&&s.Policy==1;
@@ -111,9 +129,16 @@ partial class Engine {
     bool listsDiscord=parsed.Any(x=>x.IsProgram&&
         new[]{"Discord.exe","DiscordCanary.exe","DiscordPTB.exe","DiscordDevelopment.exe"}
         .Contains(Path.GetFileName(x.Value),StringComparer.OrdinalIgnoreCase));
-    if(selectedOnly!=listsDiscord)dnsRules.Add(new Map{{"domain_suffix",new[]{
-       "discord.com","discord.gg","discordapp.com","discordapp.net","discord.media","discordcdn.com"}},
-       {"action","route"},{"server","outside"}});
+    if(selectedOnly!=listsDiscord){
+     var domains=new[]{"discord.com","discord.gg","discordapp.com","discordapp.net","discord.media","discordcdn.com"};
+     if(DirectIPv4Only()){
+      var noV6=new Map{{"domain_suffix",domains},{"query_type",new[]{"AAAA"}},{"action","predefined"},{"rcode","NOERROR"}};
+      // Explicit proxy rules retain precedence. An excluded EXE may send
+      // its own DNS queries instead of using the Windows DNS Client.
+      if(selectedOnly)dnsRules.Add(noV6);else dnsRules.Insert(0,noV6);
+     }
+     dnsRules.Add(new Map{{"domain_suffix",domains},{"action","route"},{"server","outside"}});
+    }
    }
   }
   var cfg=new Map{{"log",new{disabled=true}},{"inbounds",new[]{inbound}},{"outbounds",new[]{via,new Map{{"type","direct"},{"tag","local"}}}},

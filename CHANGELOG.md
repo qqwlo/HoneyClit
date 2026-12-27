@@ -1,3 +1,13 @@
+**v1.17-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- Когда Discord работает вне VPN, а у сети нет IPv6, DNS в TUN возвращает для Discord только IPv4-адреса.
+
+### English
+
+- When Discord connects directly on an IPv4-only network, TUN DNS returns only IPv4 addresses for Discord.
+
 **v1.16-beta — 27.12.2026**
 
 ### Русский

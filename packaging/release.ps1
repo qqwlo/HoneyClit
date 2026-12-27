@@ -1,7 +1,7 @@
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 $root=(Get-Location).Path
-$version='1.16-beta'
+$version='1.17-beta'
 & ./tools/history.ps1 -Version $version
 $prefix="Honey-Clit-$version"
 $out=Join-Path $root "release\$version"

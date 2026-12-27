@@ -20,6 +20,12 @@ class TunLive {
   l.Start();try{return ((IPEndPoint)l.LocalEndpoint).Port;}finally{l.Stop();}
  }
  static int Main(string[] args){
+  if(args.Length==1&&args[0]=="--media-dns"){
+   try{MediaDns();return 0;}catch(Exception e){Console.WriteLine(e.GetType().Name);return 1;}
+  }
+  if(args.Length==1&&args[0]=="--media"){
+   try{DirectMedia();return 0;}catch(Exception e){Console.WriteLine(e);return 1;}
+  }
   if(args.Length==1&&(args[0]=="--split-live"||args[0]=="--split-service")){
    try{return SplitLive(args[0]=="--split-service");}catch(Exception e){Console.WriteLine(e.GetType().Name);return 1;}
   }
@@ -202,6 +208,7 @@ class TunLive {
  // An unlisted executable must be able to exchange TCP and media-sized UDP
  // with the direct destination even if the selected proxy is unreachable.
  static void DirectMedia(){
+  using(var video=new UdpClient(new IPEndPoint(IPAddress.Loopback,0)))
   using(var peer=new UdpClient(new IPEndPoint(IPAddress.Loopback,0)))
   using(var caller=new UdpClient(0)){
    var engine=new Engine();
@@ -221,14 +228,18 @@ class TunLive {
     Engine.Check(cfg);engine.LimitedTun(cfg);engine.WaitForTun(cfg,CancellationToken.None).GetAwaiter().GetResult();
     Thread.Sleep(250);
     caller.Client.ReceiveTimeout=peer.Client.ReceiveTimeout=2500;
-    var buffer=new byte[1200];
-    for(int i=1;i<=30;i++){
-     buffer[0]=(byte)i;
-     caller.Send(buffer,buffer.Length,"192.0.2.20",((IPEndPoint)peer.Client.LocalEndPoint).Port);
+    video.Client.ReceiveTimeout=2500;
+    var buffer=new byte[1350];
+    for(int i=0;i<2000;i++){
+     var target=i%2==0?peer:video;
+     string host=i%2==0?"192.0.2.20":"192.0.2.21";
+     int port=((IPEndPoint)target.Client.LocalEndPoint).Port;
+     BitConverter.GetBytes(i).CopyTo(buffer,0);
+     caller.Send(buffer,buffer.Length,host,port);
      IPEndPoint remote=null;
-     var request=peer.Receive(ref remote);
-     peer.Send(request,request.Length,remote);
-     if(!caller.Receive(ref remote).SequenceEqual(buffer))throw new IOException("UDP echo");
+     var request=target.Receive(ref remote);
+     target.Send(request,request.Length,remote);
+     if(!caller.Receive(ref remote).SequenceEqual(buffer)||remote.Port!=port||remote.Address.ToString()!=host)throw new IOException("UDP echo "+i);
     }
     using(var tcp=new TcpClient{ReceiveTimeout=3000}){
      if(!tcp.ConnectAsync("192.0.2.20",((IPEndPoint)listener.LocalEndpoint).Port).Wait(3000))throw new IOException("TCP media");
@@ -241,7 +252,7 @@ class TunLive {
       if(tcp.GetStream().ReadByte()!=42)throw new IOException("TCP echo");
      }
     }
-    Console.WriteLine("Unselected EXE direct TCP and 30 x 1200-byte UDP echo OK");
+    Console.WriteLine("Unselected EXE direct TCP and 2000 x 1350-byte UDP echo to two destinations OK");
    }finally{engine.Stop();listener.Stop();}
   }
  }
@@ -307,16 +318,41 @@ class TunLive {
    return ok?0:1;
   }finally{engine.Stop();}
  }
- static void DnsCheck(string host="example.org"){
+ static void MediaDns(){
+  Console.WriteLine("IPv4-only uplink: "+Engine.DirectIPv4Only());
+  foreach(var policy in new[]{1,2,0}){
+   var engine=new Engine();
+   try{
+    var state=new State{Mode=2,Port=TestPort(),Policy=policy==0?1:policy,Rules=policy==1?"Other.exe":"Discord.exe"};
+    var cfg=Engine.Config(state,new Node{Config=new Map{{"type","direct"}}},38080,"test");
+    var port=TestPort();
+    cfg["inbounds"]=new[]{new Map{{"type","direct"},{"network","udp"},{"listen","127.0.0.1"},{"listen_port",port}}};
+    var rules=(System.Collections.Generic.List<Map>)((Map)cfg["route"])["rules"];
+    rules.Insert(0,new Map{{"action","hijack-dns"}});
+    Engine.Check(cfg);engine.LimitedTun(cfg);
+    bool filter=policy!=0&&Engine.DirectIPv4Only();
+    string host=Environment.GetEnvironmentVariable("HONEY_MEDIA_TEST_HOST");
+    bool live=!String.IsNullOrEmpty(host);
+    if(!live)host="discord.com";
+    if(!System.Text.RegularExpressions.Regex.IsMatch(host,@"\A([a-z0-9-]+\.discord\.media|discord\.com)\z"))throw new FormatException();
+    if(live||filter)DnsCheck(host,port,28,filter);
+    DnsCheck(host,port);
+    DnsCheck("example.org",port,28);
+    Console.WriteLine("DNS policy "+policy+" OK");
+   }finally{engine.Stop();}
+  }
+ }
+ static void DnsCheck(string host="example.org",int testPort=0,byte type=1,bool empty=false){
    using(var udp=new UdpClient()){
     udp.Client.ReceiveTimeout=6000;
     var q=new byte[]{1,2,1,0,0,1,0,0,0,0,0,0}.Concat(host.Split('.').SelectMany(
      part=>new[]{(byte)part.Length}.Concat(Encoding.ASCII.GetBytes(part)))).Concat(new byte[]{0,0,1,0,1}).ToArray();
-    int port=sideBySide?1053:53;
-    udp.Send(q,q.Length,"192.0.2.53",port);IPEndPoint remote=null;
+    q[q.Length-3]=type;
+    int port=testPort!=0?testPort:sideBySide?1053:53;
+    udp.Send(q,q.Length,testPort!=0?"127.0.0.1":"192.0.2.53",port);IPEndPoint remote=null;
     var reply=udp.Receive(ref remote);
-    if(reply.Length<12||reply[0]!=1||reply[1]!=2||reply[7]==0)throw new Exception("DNS");
-    Console.WriteLine("UDP DNS "+host+" OK port "+port);
+    if(reply.Length<12||reply[0]!=1||reply[1]!=2||(reply[3]&15)!=0||(reply[7]==0)!=empty)throw new Exception("DNS");
+    Console.WriteLine("UDP DNS type "+type+" answers "+reply[7]+" OK");
    }
  }
 }

@@ -1,4 +1,4 @@
-Honey Clit   /   1.16 (beta)   /   Windows x64
+Honey Clit   /   1.17 (beta)   /   Windows x64
 Windows 10 или 11, .NET Framework 4.8. Требуется подписка или клиентская конфигурация AmneziaWG, WireGuard или WARP.
 
 Обновления
@@ -31,7 +31,7 @@ Portable
 Portable также может менять параметры сети при использовании этих режимов.
 
 Компоненты и лицензии
-sing-box 1.16.10 — LICENSE, GPL-3.0.txt
+sing-box 1.17.10 — LICENSE, GPL-3.0.txt
 https://github.com/SagerNet/sing-box/tree/b6687472371b340a3eb800beeba34d899c5df659
 HoneyWarp — LICENSE-Warp.txt, GPL-3.0.txt. Исходники в NativeWarp-Source.zip рядом с релизом.
 Flowseal 2.0.0 — LICENSE-Flowseal.txt
