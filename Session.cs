@@ -94,7 +94,7 @@ partial class Shell
         if(Testing||s.Nodes.Count==0)return;
         probe=CancellationTokenSource.CreateLinkedTokenSource(token);
         var cancel=probe.Token;
-        var list=s.Nodes.Where(n=>!n.IsWarp&&(group==null||n.InGroup(group))&&(Busy?s.Eligible(n):s.Visible(n))).ToArray();count=list.Length;completed=0;
+        var list=s.Nodes.Where(n=>(group==null||n.InGroup(group))&&s.Eligible(n)).ToArray();count=list.Length;completed=0;
         if(Busy&&count>0){
             // Advance past unresponsive first entries on the next bounded scan.
             int offset=scanOffset%count;
@@ -182,7 +182,7 @@ partial class Shell
     void SetLteFilter(bool enabled)
     {
         if(Busy)return;
-        s.ExcludeLte=enabled;Save();
+        s.ExcludeLte=enabled;s.EnsureVisible();Save();
         if(page!=Settings)RefreshPage();
     }
     void SetAuto(bool value){if(!Busy){s.Auto=value;Save();if(page!=Settings)RefreshPage();}}
@@ -194,7 +194,7 @@ partial class Shell
     }
     void ChooseNode(Node node)
     {
-        if(Busy||!s.Visible(node)||!s.Nodes.Contains(node))return;
+        if(Busy||!s.Listed(node)||!s.Nodes.Contains(node))return;
         var desired=Snapshot();desired.Auto=false;
         if(desired.Mode==3)desired.Mode=s.LastProxyMode;
         Change(desired,node,false);

@@ -71,7 +71,7 @@ partial class Shell
     void TrayOpen(int target){CloseTrayPanel();Reveal();Navigate(target);}
     async void TrayConnect(Node node){
         CloseTrayPanel();
-        if(Busy||closing||registering||!s.Nodes.Contains(node)||!s.Visible(node))return;
+        if(Busy||closing||registering||!s.Nodes.Contains(node)||!s.Listed(node))return;
         if(current==node&&Online){await Toggle();return;}
         var desired=Snapshot();desired.Auto=false;
         if(desired.Mode==3)desired.Mode=s.LastProxyMode;
@@ -131,7 +131,7 @@ partial class Shell
             list.Children.Add(TrayRow("back",T(new[]{"","servers","warp","mode","profile"}[id]),()=>TrayPage(0)));
             list.Children.Add(TrayRule());
             if(id<=2){
-                var nodes=s.Nodes.Where(n=>n.IsWarp==(id==2)&&s.Visible(n)).OrderByDescending(n=>n==selected).ThenByDescending(n=>n.Star).ToList();
+                var nodes=s.Nodes.Where(n=>n.IsWarp==(id==2)&&s.Listed(n)).OrderByDescending(n=>n==selected).ThenByDescending(n=>n.Star).ToList();
                 var items=new ItemList<Node>(n=>{
                     var row=After(Icons.Make(n==selected?"check":n.Star?"star":n.IsWarp?"warp":"servers",16),
                         Between(TrayText(DisplayTitle(n),n==selected&&Online?trayGreen:trayInk,13,true),TrayText(Latency(n),trayMuted,12)),10);

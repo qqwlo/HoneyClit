@@ -15,7 +15,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Honey Clit Setup")]
-[assembly: AssemblyVersion("1.14.0.0")]
+[assembly: AssemblyVersion("1.15.0.0")]
 [assembly: AssemblyProduct("Honey Clit")]
 class Setup {
  static readonly Assembly Self=Assembly.GetExecutingAssembly();

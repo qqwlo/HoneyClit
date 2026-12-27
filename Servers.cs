@@ -195,7 +195,7 @@ partial class Shell
         if(page!=Servers||nodeList==null)return;
         if(filter!=""&&filter!=null&&!s.Feeds.Any(f=>!f.Hidden&&f.Name==filter))filter=null;
         Relabel(pingTest,Testing?completed+" / "+count+"   ×":T("test"));
-        pingTest.IsEnabled=!Busy&&s.Nodes.Any(n=>!n.IsWarp&&s.Visible(n))&&!updating;
+        pingTest.IsEnabled=!Busy&&s.Nodes.Any(s.Eligible)&&!updating;
         foreach(var b in new[]{allButton,favButton}){
             bool on=(b==favButton)==stars;
             b.Background=Ink(on?"Accent":"Soft");b.Foreground=Ink(on?"OnAccent":"Muted");
@@ -205,9 +205,10 @@ partial class Shell
         groupButton.ToolTip=T("clearFilter");
         Relabel(sortButton,T("sort"+s.Sort));
         var term=query.Trim();
-        var found=s.Nodes.Where(n=>s.Visible(n)&&(!stars||n.Star)&&(filter==null||n.InGroup(filter))&&
+        Func<Node,bool> matches=n=>s.Visible(n)&&(!stars||n.Star)&&(filter==null||n.InGroup(filter))&&
             (term==""||(DisplayTitle(n)+" "+Countries.Search(Code(n))+" "+Protocol(n)+" "+SourceOf(n))
-            .IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0));
+            .IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0);
+        var found=s.Nodes.Where(n=>matches(n)&&s.Listed(n));
         var data=(s.Sort==1?found.OrderBy(n=>DisplayTitle(n)):s.Sort==2?found.OrderBy(n=>n.Score):
             found.OrderBy(n=>n.Last>0?n.Last:int.MaxValue)).ToArray();
         serverFound.Text=T("found",data.Length);
@@ -218,11 +219,14 @@ partial class Shell
         if(data.Length==0){
             bool empty=s.Nodes.Count==0;
             bool hidden=!empty&&!s.Nodes.Any(s.Visible);
-            serverEmpty.Content=EmptyBox("servers",T(empty?"emptyServers":hidden?"hiddenSources":"nothing"),T(empty?"welcomeHint":hidden?"noVisible":"adjustSearch"),
+            if(s.ExcludeLte&&s.Nodes.Any(matches))
+                serverEmpty.Content=EmptyBox("servers",T("lteHidden"),T("lteHelp"),Btn(T("showLte"),()=>SetLteFilter(false),null,"Primary"));
+            else serverEmpty.Content=EmptyBox("servers",T(empty?"emptyServers":hidden?"hiddenSources":"nothing"),T(empty?"welcomeHint":hidden?"noVisible":"adjustSearch"),
                 Btn(T(empty?"addSubscription":hidden?"subscriptions":"reset"),()=>{if(empty)ImportDialog();else if(hidden)Navigate(Subscriptions);else OpenServers(null);},null,"Primary"));
         }
         serverAuto.IsChecked=s.Auto&&s.Mode!=3;
-        serverAuto.IsEnabled=serverLte.IsEnabled=!Busy&&s.Mode!=3;
+        serverAuto.IsEnabled=!Busy&&s.Mode!=3;
+        serverLte.IsEnabled=!Busy;
         serverLte.IsChecked=s.ExcludeLte;
         policyName.Text=T(new[]{"policyStable","policyFast","policyFav"}[s.SelectionPolicy])+" ›";
         UpdateChip(serverStatus);

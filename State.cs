@@ -139,10 +139,11 @@ public class State {
  [ScriptIgnore] public Node Active {get{return Nodes.ElementAtOrDefault(Selected);}}
  public bool GroupVisible(string g){return string.IsNullOrEmpty(g)||!Feeds.Any(f=>f.Name==g&&f.Hidden);}
  public bool Visible(Node n){return n!=null&&(GroupVisible(n.Group)||n.OtherGroups.Any(GroupVisible));}
- public bool Eligible(Node n){return Visible(n)&&!n.IsWarp&&(!ExcludeLte||!n.MarkedLte(GroupVisible));}
+ public bool Listed(Node n){return Visible(n)&&(n.IsWarp||!ExcludeLte||!n.MarkedLte(GroupVisible));}
+ public bool Eligible(Node n){return Listed(n)&&!n.IsWarp;}
  public void EnsureVisible(){
   foreach(var n in Nodes)n.ShowLabel(GroupVisible);
-  if(!Visible(Active))Selected=Nodes.FindIndex(Visible);
+  if(!Listed(Active))Selected=Nodes.FindIndex(Listed);
  }
  public void Normalize(){
   if(AnimationMode<0||AnimationMode>2)AnimationMode=1;

@@ -1,14 +1,14 @@
 ![Honey Clit for Windows x64](cover.svg)
 
-[Русский](#русский) · [English](#english) · [1.14 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.14-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
+[Русский](#русский) · [English](#english) · [1.15 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.15-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
 
-[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.14-beta/Honey-Clit-1.14-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.14-beta/Honey-Clit-1.14-beta-Portable-x64.zip)
+[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.15-beta/Honey-Clit-1.15-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.15-beta/Honey-Clit-1.15-beta-Portable-x64.zip)
 
 ## Русский
 
 Honey Clit управляет прокси и VPN-подключениями в Windows. Можно направить через сервер только браузер, исключить игру из туннеля или включить системный прокси. В трее можно сменить сервер и режим подключения.
 
-![Главная страница Honey Clit 1.14, демонстрационные данные](ru-0.png)
+![Главная страница Honey Clit 1.15, демонстрационные данные](ru-0.png)
 
 ### Первое подключение
 
@@ -25,7 +25,7 @@ Honey Clit управляет прокси и VPN-подключениями в 
 <details>
 <summary>Серверы и проверка связи</summary>
 
-Найдите страну или сервер. При ручном выборе автовыбор отключается. Можно исключить LTE из автовыбора и продолжать выбирать эти серверы вручную. Клиент проверяет до 18 запасных серверов. На главной показана медиана задержки HTTPS через подключённый сервер. Нажмите на пинг для повторной проверки.
+Найдите страну или сервер. При ручном выборе автовыбор отключается. Отключите «Исключать LTE», чтобы увидеть LTE-серверы. Клиент проверяет до 18 запасных серверов. На главной показана медиана задержки HTTPS через подключённый сервер. Нажмите на пинг для повторной проверки.
 
 ![Список серверов и задержка](ru-1.png)
 </details>
@@ -88,7 +88,7 @@ Zapret обрабатывает прямые подключения. Для уп
 
 Honey Clit manages proxy and VPN connections on Windows. You can route a browser through a server, exclude a game from the tunnel or use the Windows system proxy. The tray menu lets you switch servers and connection modes.
 
-![Honey Clit 1.14 home screen with sample data](en-0.png)
+![Honey Clit 1.15 home screen with sample data](en-0.png)
 
 ### First connection
 
@@ -105,7 +105,7 @@ Expand a section to see the controls with sample data.
 <details>
 <summary>Servers and latency</summary>
 
-Search by country or server name. Manual selection turns off automatic selection. You can exclude LTE servers from automatic selection and still choose them manually. Honey Clit checks up to 18 backup servers. Home shows median HTTPS delay through the active server. Click the value to check again.
+Search by country or server name. Manual selection turns off automatic selection. Turn off Exclude LTE to show LTE servers. Honey Clit checks up to 18 backup servers. Home shows median HTTPS delay through the active server. Click the value to check again.
 
 ![Servers and latency](en-1.png)
 </details>

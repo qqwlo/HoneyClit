@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.15-beta",
+    "date": "",
+    "ru": [
+      "Фильтр «Исключать LTE» скрывает серверы LTE в списке, поиске, избранном и трее."
+    ],
+    "en": [
+      "Exclude LTE hides LTE servers in the list, search results, favorites and tray."
+    ]
+  },
+  {
     "version": "1.14-beta",
     "date": "2026-12-27",
     "ru": [

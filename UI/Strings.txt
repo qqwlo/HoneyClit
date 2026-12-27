@@ -290,7 +290,7 @@ currentTraffic|По данным провайдера|Provider traffic
 noQuota|Провайдер не указал лимит|No limit reported by provider
 refreshQuota|Обновите подписку для получения лимита|Refresh to fetch quota
 motion|Анимации интерфейса|Interface animations
-noLTE|Исключать LTE из автовыбора|Exclude LTE from auto selection
+noLTE|Исключать LTE|Exclude LTE
 noEligible|Нет подходящих серверов. Проверьте скрытые подписки и фильтр LTE.|No eligible servers. Check hidden feeds and the LTE filter.
 hideFeed|Скрыть|Hide
 unhideFeed|Показать|Show
@@ -407,7 +407,9 @@ connectionLost|Нет интернета|No internet
 noMeasure|Нет замера|No reading
 connectionTimeout|Подключение заняло больше 75 секунд. Проверьте сеть и повторите попытку.|Connection took longer than 75 seconds. Check your network and try again.
 feedsHidden|Все скрыты|All hidden
-lteHelp|Автовыбор и восстановление связи пропускают серверы LTE. Их можно выбрать вручную.|Automatic selection and recovery skip LTE servers. You can still select them manually.
+lteHelp|Фильтр скрывает LTE в списке серверов и трее. Автовыбор и восстановление связи пропускают эти серверы.|The filter hides LTE servers in the list and tray. Automatic selection and recovery skip them.
+lteHidden|Серверы LTE скрыты|LTE servers hidden
+showLte|Показать LTE|Show LTE
 noLTEshort|Исключать LTE|Exclude LTE
 hiddenSources|Подписки скрыты|Subscriptions hidden
 hoverTraffic|{0} с назад|{0} s ago

@@ -62,8 +62,14 @@ partial class Shell
             var lte=s.Nodes[1];var original=s.Active;
             lte.Alias="manual";
             AssertCheck(!s.Eligible(lte)&&s.Visible(lte)&&!s.Visible(s.Nodes[2]),"LTE original label and hidden source");
+            OpenServers("main");
+            AssertCheck(nodeList.Items.Count==1&&!nodeList.Items.Contains(lte),"LTE hidden in subscription list");
+            SetLteFilter(false);
+            AssertCheck(nodeList.Items.Count==2&&nodeList.Items.Contains(lte),"LTE restored without refresh");
             ChooseNode(lte);
-            AssertCheck(s.Active==lte,"manual LTE allowed");
+            AssertCheck(s.Active==lte,"manual LTE allowed when visible");
+            SetLteFilter(true);
+            AssertCheck(s.Active==original&&!s.Listed(lte),"hidden LTE no longer selected");
             pathOverride=(a,b,c)=>Task.FromResult<bool?>(true);
             await Toggle(true);
             AssertCheck(Online&&current==original&&lte.Good==0&&s.Nodes[2].Good==0,"startup excludes LTE even with manual selection");
