@@ -59,7 +59,10 @@ partial class Shell
     }
     void PowerChanged(object sender,PowerModeChangedEventArgs e)
     {
-        if(e.Mode==PowerModes.Resume)NetworkChanged(sender,e);
+        if(e.Mode==PowerModes.Resume){
+            NetworkChanged(sender,e);
+            if(!closing)Dispatcher.BeginInvoke(new Action(ScheduleSmart));
+        }
     }
     void Appearance(object sender,UserPreferenceChangedEventArgs e)
     {

@@ -154,6 +154,9 @@ public class AppearanceSettings {
  }
 }
 public class State : AppearanceSettings {
+ public const int SmartMode=4;
+ public bool DirectYouTube=true,DirectDiscord=true;
+ public int BeforeSmartMode=1;
  public List<AppearanceSettings> Looks=new List<AppearanceSettings>();
  public List<string> RecentColors=new List<string>();
  public bool AppUpdates=true;
@@ -207,8 +210,9 @@ public class State : AppearanceSettings {
    if(!node.Labels.Any(x=>x.Group==node.Group))node.SetTag(node.Group,Convert.ToString(node.Config["tag"]));
   }
   if(Selected<0||Selected>=Nodes.Count)Selected=0;
-  if(Mode<0||Mode>3)Mode=0;
-  if(LastProxyMode<0||LastProxyMode>2)LastProxyMode=0;
+  if(Mode<0||Mode>SmartMode)Mode=0;
+  if(BeforeSmartMode<0||BeforeSmartMode>3)BeforeSmartMode=1;
+  if(LastProxyMode<0||LastProxyMode==3||LastProxyMode>SmartMode)LastProxyMode=0;
   if(Policy<0||Policy>2)Policy=0;
   if(Lang<0||Lang>2)Lang=0;
   if(Sort<0||Sort>2)Sort=0;

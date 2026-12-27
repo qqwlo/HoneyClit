@@ -18,9 +18,23 @@ using Map=System.Collections.Generic.Dictionary<string,object>;
 class ProxyBackup {
  public string Server,Own;
  public int Enabled;
- const string PathKey=@"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
+ const string InternetSettings=@"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
+#if TEST
+ internal static string PathKey=InternetSettings;
+#else
+ const string PathKey=InternetSettings;
+#endif
+ public static bool HasPac(){
+  using(var k=Registry.CurrentUser.OpenSubKey(PathKey))
+   return k!=null&&!String.IsNullOrWhiteSpace(k.GetValue("AutoConfigURL") as string);
+ }
  [DllImport("wininet.dll")]static extern bool InternetSetOption(IntPtr h,int option,IntPtr data,int len);
- static void Notify(){foreach(int i in new[]{39,37})InternetSetOption(IntPtr.Zero,i,IntPtr.Zero,0);}
+ static void Notify(){
+#if TEST
+  if(PathKey!=InternetSettings)return;
+#endif
+  foreach(int i in new[]{39,37})InternetSetOption(IntPtr.Zero,i,IntPtr.Zero,0);
+ }
  public static void Apply(int port){
   using(var k=Registry.CurrentUser.OpenSubKey(PathKey,true)){
    if(!String.IsNullOrEmpty(k.GetValue("AutoConfigURL") as string))throw new InvalidOperationException();
@@ -89,7 +103,7 @@ partial class Engine {
   }catch(NetworkInformationException){return false;}
  }
  public static Map Config(State s,Node n,int api,string key){
-  bool tun=s.Mode==2;
+  bool tun=s.Mode==2,smart=s.Mode==State.SmartMode;
   bool selectedOnly=tun&&s.Policy==1;
   var mixed=new Map{{"type","mixed"},{"listen","127.0.0.1"},{"listen_port",s.Port}};
   var inbound=tun?new Map{{"type","tun"},{"address",new[]{"172.25.0.1/30","fdfe:1234::1/126"}},{"auto_route",true},{"strict_route",!selectedOnly},{"mtu",s.Mtu}}:mixed;
@@ -103,7 +117,7 @@ partial class Engine {
    inbound["dns_mode"]=selectedOnly?"native":"hijack";
    rules.Add(new Map{{"port",53},{"action","hijack-dns"}});
   }
-  if(s.Policy!=0&&s.Mode!=3){
+  if(s.Policy!=0&&s.Mode!=3&&!smart){
    var parsed=RouteRule.Parse(s.Rules);
    domainRules=parsed.Any(x=>x.Field=="domain_suffix");
    programRules=parsed.Any(x=>x.IsProgram);
@@ -145,6 +159,7 @@ partial class Engine {
    {"route",new Map{{"auto_detect_interface",tun},{"rules",rules},{"final",s.Policy==1?"local":"via"},{"default_domain_resolver","os"}}},
    {"dns",new{servers=new object[]{new{type="local",tag="os"}}}},
    {"experimental",new{clash_api=new{external_controller="127.0.0.1:"+api,secret=key}}}};
+  if(smart)SmartRules.Configure((Map)cfg["route"],rules);
   if(tun){
    // Leave other ambiguous Windows DNS queries inside the tunnel when
    // selecting applications or IPs.
@@ -281,6 +296,10 @@ partial class Engine {
   }
  }
  async Task StartOnce(State s,Node n,Action exited,CancellationToken token){
+  if(s.Mode==State.SmartMode){
+   await Task.Run(()=>SmartRules.WriteBypass(s.DirectYouTube,s.DirectDiscord),token);
+   token.ThrowIfCancellationRequested();
+  }
   Prepare();
   var config=Config(s,n,Api,secret);
   if(s.Mode!=3&&n.IsWarp){
@@ -334,15 +353,17 @@ partial class Engine {
   return LaunchCore(cfg,()=>{},token);
  }
  // In TUN mode UseProxy=false alone still follows the broken adapter.
- // Keep a short-lived, authenticated loopback listener for the feed fetch only.
- internal async Task<IWebProxy> StartRefreshPath(CancellationToken token){
+ // The authenticated loopback listener lives only for the refresh request.
+ // Subscription recovery uses local, a smart-list bootstrap can use a chosen server.
+ internal async Task<IWebProxy> StartRefreshPath(CancellationToken token,Node via=null){
+  if(via!=null&&via.IsWarp)throw new InvalidOperationException();
   Prepare();
   int port=FreePort();while(port==Api)port=FreePort();
   string password=Guid.NewGuid().ToString("N");
-  var cfg=Config(new State{Mode=3},null,Api,secret);
+  var cfg=Config(new State{Mode=via==null?3:0},via,Api,secret);
   cfg["inbounds"]=new[]{new{type="http",listen="127.0.0.1",listen_port=port,
     users=new[]{new{username="refresh",password=password}}}};
-  cfg["route"]=new{auto_detect_interface=true,final="local",default_domain_resolver="os"};
+  cfg["route"]=new{auto_detect_interface=true,final=via==null?"local":"via",default_domain_resolver="os"};
   await LaunchCore(cfg,()=>{},token);
   return new WebProxy("http://127.0.0.1:"+port){Credentials=new NetworkCredential("refresh",password)};
  }

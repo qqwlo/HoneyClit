@@ -183,7 +183,7 @@ partial class Shell
                 problem.Foreground=Ink("Danger");
                 problem.ToolTip=T("routeInvalid");
             }
-            scope.Text=T(routeDraft.Mode==3?"routeDirect":"routeScope"+routeDraft.Policy);
+            scope.Text=T(routeDraft.Mode==State.SmartMode?"smartRouteHint":routeDraft.Mode==3?"routeDirect":"routeScope"+routeDraft.Policy);
             var numbers=new[]{summary.Apps,summary.Domains,summary.Networks};
             for(int i=0;i<3;i++)totals[i].Text=pending||summary.Invalid?"—":numbers[i].ToString();
             notice.Text=warning!=null?T(warning):Online&&dirty?T("routeRestart"):"";

@@ -75,7 +75,7 @@ partial class Shell
         if(current==node&&Online){await Toggle();return;}
         var desired=Snapshot();desired.Auto=false;
         if(desired.Mode==3)desired.Mode=s.LastProxyMode;
-        if(desired.Policy!=0&&desired.Mode!=2&&RouteRule.Parse(desired.Rules).Any(r=>r.IsProgram)){
+        if(desired.Policy!=0&&desired.Mode!=2&&desired.Mode!=State.SmartMode&&RouteRule.Parse(desired.Rules).Any(r=>r.IsProgram)){
             Reveal();Notify(T("badMode"),true);return;
         }
         await StartSession(desired,node,false);
@@ -121,7 +121,8 @@ partial class Shell
             list.Children.Add(TrayRow("servers",T("servers"),()=>TrayPage(1),null,null,true));
             list.Children.Add(TrayRow("warp",T("warp"),()=>TrayPage(2),trayInk,Online&&current!=null&&current.IsWarp?"●":null,true));
             list.Children.Add(TrayRow("routes",T("mode"),()=>TrayPage(3),null,T("mode"+s.Mode),true));
-            list.Children.Add(TrayRow("subscriptions",T("profile"),()=>TrayPage(4),null,T("policy"+s.Policy),true));
+            if(s.Mode==State.SmartMode)list.Children.Add(TrayRow("smart",T("smart"),()=>TrayOpen(Smart),null,null,true));
+            else list.Children.Add(TrayRow("subscriptions",T("profile"),()=>TrayPage(4),null,T("policy"+s.Policy),true));
             list.Children.Add(TrayRule());
             list.Children.Add(TrayRow("zapret",T("zapret"),()=>TrayOpen(Zapret)));
             list.Children.Add(TrayRow("settings",T("settings"),()=>TrayOpen(Settings)));
@@ -145,7 +146,7 @@ partial class Shell
                 if(nodes.Count>0)list.Children.Add(items);
                 else list.Children.Add(Gap(TrayText(T(id==2?"warpEmpty":"emptyServers"),trayMuted),10,10,10,10));
             }else{
-                for(int i=id==3?0:1;i<(id==3?4:3);i++){
+                for(int i=id==3?0:1;i<(id==3?State.SmartMode+1:3);i++){
                     int k=i;bool active=(id==3?s.Mode:s.Policy)==k;
                     var item=TrayRow(active?"check":"minus",T((id==3?"mode":"policy")+k),()=>{
                         CloseTrayPanel();

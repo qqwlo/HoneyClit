@@ -12,9 +12,9 @@ using System.Windows.Threading;
 
 partial class Shell : Window
 {
-    const int Home=0, Servers=1, Routes=2, Zapret=3, Warp=4, Settings=5,Customize=6,Subscriptions=7;
-    static readonly string[] Sections={"home","servers","routes","zapret","warp","settings","customize","subscriptions"};
-    static readonly int[] MenuPages={Home,Servers,Subscriptions,Warp,Routes,Zapret,Customize,Settings};
+    const int Home=0, Servers=1, Routes=2, Zapret=3, Warp=4, Settings=5,Customize=6,Subscriptions=7,Smart=8;
+    static readonly string[] Sections={"home","servers","routes","zapret","warp","settings","customize","subscriptions","smart"};
+    static readonly int[] MenuPages={Home,Servers,Subscriptions,Warp,Routes,Smart,Zapret,Customize,Settings};
     readonly State s;
     readonly Engine engine=new Engine();
     readonly bool isolated;
@@ -103,6 +103,7 @@ partial class Shell : Window
     {
         if(closing)return;
         HookWindows();
+        ScheduleSmart();
         UpdateLoop();
         if(s.Min)Hide();
         CheckHistory();
@@ -192,7 +193,7 @@ partial class Shell : Window
             int k=i;
             var strip=Cols(24,-1,0);
             At(strip,Icons.Make(Sections[i],18));
-            navNames[k]=At(strip,Gap(Txt(T(Sections[i]),i==Routes?12:13,null,true),5),1);
+            navNames[k]=At(strip,Gap(Txt(T(i==Smart?"smartNav":Sections[i]),i==Routes?12:13,null,true),5),1);
             var button=nav[i]=ButtonBox(strip,()=>Navigate(k),"Flat",T(Sections[k]));
             button.HorizontalContentAlignment=HorizontalAlignment.Stretch;
             button.Height=41;button.Margin=new Thickness(0,2.5,0,2.5);
@@ -274,6 +275,7 @@ partial class Shell : Window
                 case Zapret:view=ZapretPage();break;
                 case Settings:view=SettingsPage();break;
                 case Customize:view=CustomizationPage();break;
+                case Smart:view=SmartPage();break;
                 default:throw new ArgumentOutOfRangeException("section");
             }
             pages.Add(page,view);
@@ -345,9 +347,11 @@ partial class Shell : Window
             return;
         }
         if(Keyboard.Modifiers!=ModifierKeys.Control)return;
-        if(e.Key>=Key.D1&&e.Key<=Key.D6)Navigate(MenuPages[(int)e.Key-(int)Key.D1]);
+        if(e.Key>=Key.D1&&e.Key<=Key.D5)Navigate(MenuPages[(int)e.Key-(int)Key.D1]);
+        else if(e.Key==Key.D6)Navigate(Zapret);
         else if(e.Key==Key.D7)Navigate(Settings);
         else if(e.Key==Key.D8)Navigate(Customize);
+        else if(e.Key==Key.D9)Navigate(Smart);
         else if(e.Key==Key.K)PickServer();
         else if(e.Key==Key.I)ImportDialog();
         else if(e.Key==Key.F){Navigate(Servers);FocusSearch();}

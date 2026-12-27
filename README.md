@@ -1,14 +1,14 @@
 ![Honey Clit for Windows x64](cover.svg)
 
-[Русский](#русский) · [English](#english) · [1.18 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.18-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
+[Русский](#русский) · [English](#english) · [1.19 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.19-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
 
-[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.18-beta/Honey-Clit-1.18-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.18-beta/Honey-Clit-1.18-beta-Portable-x64.zip)
+[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.19-beta/Honey-Clit-1.19-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.19-beta/Honey-Clit-1.19-beta-Portable-x64.zip)
 
 ## Русский
 
 Honey Clit управляет прокси и VPN-подключениями в Windows. Можно направить через сервер только браузер, исключить игру из туннеля или включить системный прокси. В трее можно сменить сервер и режим подключения.
 
-![Главная страница Honey Clit 1.18, демонстрационные данные](ru-0.png)
+![Главная страница Honey Clit 1.19, демонстрационные данные](ru-0.png)
 
 ### Первое подключение
 
@@ -36,6 +36,20 @@ Honey Clit управляет прокси и VPN-подключениями в 
 Выберите интервал обновления или обновите список вручную. Скрытая подписка хранится в профиле. Её серверы исчезают из списка и автовыбора, если нет другого видимого источника. Лимит отображается, когда его передаёт провайдер.
 
 ![Подписки](ru-7.png)
+</details>
+
+<details>
+<summary>Умная маршрутизация</summary>
+
+1. Выберите сервер в разделе «Серверы». Откройте «Умный режим» и нажмите «Подключить». Режим также доступен на главной и в трее.
+2. Оставьте исключения YouTube и Discord включёнными, чтобы эти сервисы работали напрямую с Zapret. Выключите нужное исключение, чтобы направить сервис через VPN. Изменения действуют для новых соединений.
+3. Проверьте дату базы. Пока выбран этот режим, клиент проверяет списки каждые 5 часов. Кнопка «Обновить базу» запускает проверку вручную. При ошибке остаётся предыдущая база.
+
+Клиент использует системный прокси Windows без виртуального адаптера. Программы, которые игнорируют настройки прокси, подключаются напрямую. Для правил по EXE используйте TUN. Сценарий настройки прокси Windows (PAC) нужно отключить до подключения.
+
+Список охватывает домены [Re:filter](https://github.com/1andrevich/Re-filter-lists) и [itdoginfo](https://github.com/itdoginfo/allow-domains), IP и подсети [Antifilter](https://antifilter.download/), а также адреса ChatGPT, Claude и Gemini. Это открытые списки. Доступность зависит от провайдера и страны сервера. Для домена учитываются имя и заблокированные подсети. Отдельные IP из списка Antifilter проверяются при обращении по IP, чтобы не отправлять через VPN другие сайты на общем адресе.
+
+![Умная маршрутизация в Honey Clit, демонстрационные данные](ru-8.png)
 </details>
 
 <details>
@@ -92,7 +106,7 @@ Zapret обрабатывает прямые подключения. Для уп
 
 Honey Clit manages proxy and VPN connections on Windows. You can route a browser through a server, exclude a game from the tunnel or use the Windows system proxy. The tray menu lets you switch servers and connection modes.
 
-![Honey Clit 1.18 home screen with sample data](en-0.png)
+![Honey Clit 1.19 home screen with sample data](en-0.png)
 
 ### First connection
 
@@ -120,6 +134,20 @@ Search by country or server name. Manual selection turns off automatic selection
 Choose a refresh interval or update manually. Hidden subscriptions stay in your profile. Their servers disappear from the list and automatic selection unless another visible source supplies them. The data limit appears when the provider supplies it.
 
 ![Subscriptions](en-7.png)
+</details>
+
+<details>
+<summary>Smart routing</summary>
+
+1. Choose a server, open **Smart routing** and click **Connect**. You can also select this mode on Home or in the tray.
+2. Keep the YouTube and Discord exclusions on to use direct connections with Zapret. Turn either exclusion off to send that service through the VPN. Changes affect new connections.
+3. Check the database date. Honey Clit checks the lists every 5 hours while this mode is selected. Click **Refresh database** to check manually. A failed check leaves the previous database in place.
+
+This mode uses the Windows system proxy without a virtual adapter. Apps that ignore the system proxy connect directly. Use TUN for EXE rules. Disable any Windows proxy setup script (PAC) before connecting.
+
+The database uses domains from [Re:filter](https://github.com/1andrevich/Re-filter-lists) and [itdoginfo](https://github.com/itdoginfo/allow-domains), IPs and subnets from [Antifilter](https://antifilter.download/) and rules for ChatGPT, Claude and Gemini. These are public lists. Availability varies by provider and server country. Named destinations match domains and blocked subnets. Individual IPs from Antifilter match literal addresses only, so other sites sharing an IP stay direct.
+
+![Honey Clit smart routing with sample data](en-8.png)
 </details>
 
 <details>

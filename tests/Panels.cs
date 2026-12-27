@@ -112,6 +112,28 @@ partial class Shell
         var summary=RouteSummary.Read(rulesEditor.Text);
         Expect(!summary.Invalid&&summary.Apps==2&&summary.Domains==1&&summary.Networks==1,"unique rule counts");
         Expect(s.Mode==2&&s.Policy==1&&s.Rules.Contains("browser.exe"),"EXE selects TUN and saves without Apply");
+        Navigate(Smart,false);await Task.Delay(100);
+        Expect(s.Mode==2&&!smartTimer.IsEnabled,"opening Smart keeps TUN selected");
+        PanelImage("smart-empty");
+        PressControl(T("smartEnable"));await Task.Delay(100);
+        Expect(s.Mode==State.SmartMode&&s.BeforeSmartMode==2&&s.Policy==1&&s.Rules.Contains("browser.exe"),"Smart preserves EXE rules");
+        PressControl("YouTube");await Task.Delay(100);
+        Expect(!s.DirectYouTube&&s.DirectDiscord&&File.ReadAllText(SmartRules.Bypass).Contains("discord.com")&&!File.ReadAllText(SmartRules.Bypass).Contains("youtube.com"),"independent service switches");
+        PressControl("Discord");await Task.Delay(110);
+        Expect(!s.DirectYouTube&&!s.DirectDiscord,"both services routed by the list");
+        SaveNow();
+        var storedSmart=Store.Read<State>();storedSmart.Normalize();
+        Expect(storedSmart.Mode==State.SmartMode&&!storedSmart.DirectYouTube&&!storedSmart.DirectDiscord,"new mode and switches persisted");
+        PressControl("YouTube");await Task.Delay(110);PressControl("Discord");await Task.Delay(110);
+        smartRecord=new SmartRecord{Domains=82108,Addresses=34809,Networks=69,Checked=DateTime.UtcNow.Ticks,Changed=DateTime.UtcNow.Ticks};
+        RefreshPage();PanelImage("smart-dark");
+        Width=800;Height=550;await Task.Delay(100);PanelImage("smart-small");
+        Navigate(Home,false);await Task.Delay(70);PanelImage("smart-home");
+        Expect(modeText.Text==T("mode4")&&policyText.Text==T("smartProfile"),"Smart home profile");
+        ModeDialog();await Task.Delay(50);FindControl(T("mode4")+"  ·  "+T("modeUse4"));Dismiss();
+        Navigate(Smart,false);PressControl(T("smartEnable"));await Task.Delay(100);
+        Expect(s.Mode==2&&s.Rules.Contains("browser.exe")&&s.Policy==1,"restore TUN selection and EXE rules");
+        Width=1274;Height=696;await Task.Delay(120);
         Navigate(Customize,false);PressControl(T("palette1"));await Task.Delay(80);
         Expect(s.Palette==1&&Design.Brush("AccentInk").Color==Design.Swatch(1),"accent");
         Navigate(Routes,false);await Task.Delay(90);
@@ -155,6 +177,8 @@ partial class Shell
         Expect(workspace.Effect==null&&!dialogOpen&&!overlay.IsVisible,"animated picker closes");
         PressControl(T("lookLight"));await Task.Delay(430);
         Expect(!Design.Dark&&root.Children.OfType<Image>().Count()==0,"theme transition released");
+        Navigate(Smart,false);await Task.Delay(90);PanelImage("smart-light");
+        Navigate(Customize,false);
         PressControl(T("lookCustom"));await Task.Delay(330);PanelImage("studio-picker-light");
         Dismiss();await Task.Delay(300);
     }
@@ -170,6 +194,9 @@ class Panels
         var w=new Shell(state,true){ShowInTaskbar=false,ShowActivated=false,WindowStartupLocation=WindowStartupLocation.Manual,Left=-8000,Top=80};
         w.Loaded+=async(o,e)=>{try{await w.ExercisePanels();}catch(Exception ex){Console.WriteLine(ex);Environment.ExitCode=1;}finally{w.Close();}};
         app.Run(w);
-        File.Delete(Path.Combine(Store.Dir,"state"));if(Directory.Exists(Store.Dir))Directory.Delete(Store.Dir);
+        File.Delete(Path.Combine(Store.Dir,"state"));
+        if(File.Exists(SmartRules.Bypass))File.Delete(SmartRules.Bypass);
+        if(Directory.Exists(SmartRules.DirectoryPath))Directory.Delete(SmartRules.DirectoryPath);
+        if(Directory.Exists(Store.Dir))Directory.Delete(Store.Dir);
     }
 }

@@ -20,6 +20,7 @@ static class Icons
 
     static Icons()
     {
+        Add("smart","M5 19V17C5 11 12 13 12 7V4 M12 7C12 13 19 11 19 17V19 M2 16L5 19L8 16 M16 16L19 19L22 16 M9 5L12 2L15 5");
         Add("warp","M6 18H18A4 4 0 1 0 17.4 10A6.2 6.2 0 0 0 5.3 11A3.6 3.6 0 0 0 6 18Z");
         Add("subscriptions","M2 7L12 2 22 7 12 12Z M2 12L12 17 22 12 M2 17L12 22 22 17");
         Add("home", "M3 10.5L12 3 21 10.5V19Q21 21 19 21H14.7V14H9.3V21H5Q3 21 3 19Z");

@@ -32,12 +32,12 @@ partial class Shell
     {
         if(Busy)return;
         var panel=V();panel.VerticalAlignment=VerticalAlignment.Top;
-        for(int i=0;i<4;i++){
+        for(int i=0;i<=State.SmartMode;i++){
             int id=i;
             var caption=T("mode"+i)+"  ·  "+T("modeUse"+i);
-            panel.Children.Add(Option(caption,new[]{"monitor","globe","routes","right"}[i],
+            panel.Children.Add(Option(caption,new[]{"monitor","globe","routes","right","smart"}[i],
                 ()=>{Dismiss();ChangeMode(id);},T("modeGuide"+i,LocalAddress),s.Mode==i,false,
-                T("modeBadge"+i),new[]{"Blue","Muted","Warning","Danger"}[i]));
+                T("modeBadge"+i),new[]{"Blue","Muted","Warning","Danger","Good"}[i]));
             panel.Children.Add(Line(4));
         }
         panel.Children.Add(Gap(Detail(T("modeSafety")),10,6,10,4));
@@ -114,12 +114,12 @@ partial class Shell
         At(lower,Card(network,24,15));
 
         var route=Rows(0,-1,1,-1);
-        var edit=Small(T("changePolicy"),()=>Navigate(Routes));
+        var edit=Small(T("changePolicy"),()=>Navigate(s.Mode==State.SmartMode?Smart:Routes));
         var routeTitle=Heading(T("routes"));
         At(route,Between(routeTitle,edit,4));
         modeText=InfoRow(route,1,"routes",T("setMode"),ModeDialog);
         At(route,Line(),0,2);
-        policyText=InfoRow(route,3,"subscriptions",T("profile"),()=>Navigate(Routes));
+        policyText=InfoRow(route,3,"subscriptions",T("profile"),()=>Navigate(s.Mode==State.SmartMode?Smart:Routes));
         var side=At(lower,Rows(-1,15,62),2);
         var routing=new Border{Child=route};
         At(side,Card(routing,0,0));
@@ -231,7 +231,7 @@ partial class Shell
         pingRefresh.IsEnabled=n!=null&&!Busy&&!Testing&&!checking;
         autoSwitch.ToolTip=T(n!=null&&n.IsWarp?"warpManual":direct?"directAuto":"autoHint");
         modeText.Text=T("mode"+s.Mode);modeText.ToolTip=T("modeHelp"+s.Mode,LocalAddress);
-        policyText.Text=direct?T("directTitle"):T("policy"+s.Policy);policyText.ToolTip=policyText.Text;
+        policyText.Text=direct?T("directTitle"):s.Mode==State.SmartMode?T("smartProfile"):T("policy"+s.Policy);policyText.ToolTip=policyText.Text;
         if(IsLoaded)UpdateServiceLabel();
         RenderMetrics(false);
     }

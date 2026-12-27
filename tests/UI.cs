@@ -223,7 +223,7 @@ partial class Shell
             }
         }
         s.Nodes.Remove(warpNode);SaveNow();
-        Check(MenuPages.Length==8&&nav.Count(x=>x!=null)==8&&nav[Customize]!=null,"navigation contains eight destinations");
+        Check(MenuPages.Length==9&&nav.Count(x=>x!=null)==9&&nav[Customize]!=null&&nav[Smart]!=null,"navigation contains nine destinations");
         s.AnimationMode=2;Design.Apply(s);Check(!Motion.Enabled,"animations off");
         s.AnimationMode=1;Design.Apply(s);Check(Motion.Enabled,"animation override on");
         var actionTest=new Button();
@@ -312,7 +312,13 @@ partial class Shell
                 var cities=lang==1?new[]{"Франкфурт","Стокгольм","Амстердам","Хельсинки","Варшава"}:new[]{"Frankfurt","Stockholm","Amsterdam","Helsinki","Warsaw"};
                 for(int i=0;i<5;i++){s.Nodes[i].Alias=cities[i]+" · "+ids[i];s.Nodes[i].Last=32+17*i;}
                 s.Feeds[0].Title=lang==1?"Основная":"Primary";s.Feeds[1].Title=lang==1?"Резервная":"Backup";
-                foreach(int screen in new[]{Home,Servers,Subscriptions,Warp,Settings,Zapret,Routes,Customize}){
+                foreach(int screen in new[]{Home,Servers,Subscriptions,Warp,Settings,Zapret,Routes,Customize,Smart}){
+                    s.Mode=screen==Smart?State.SmartMode:2;
+                    if(screen==Smart){
+                        smartLoaded=true;
+                        var now=DateTime.UtcNow.AddMinutes(-14).Ticks;
+                        smartRecord=new SmartRecord{Checked=now,Changed=now,Domains=82108,Addresses=34809,Networks=69};
+                    }
                     s.AnimationMode=screen==Customize?1:2;
                     Theme(1);
                     Navigate(screen,false);await Frame(350);

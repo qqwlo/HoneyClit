@@ -1,3 +1,17 @@
+**v1.19-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- Добавлена умная маршрутизация через системный прокси Windows без TUN. Через VPN идут адреса из базы и отдельные сервисы с региональными ограничениями.
+- База проверяется каждые 5 часов, пока выбран умный режим. Новые правила применяются без перезапуска подключения.
+- YouTube и Discord можно по отдельности оставить на прямом подключении для Zapret.
+
+### English
+
+- Smart routing uses the Windows system proxy without TUN. It sends listed destinations and selected region-restricted services through the VPN.
+- The app checks the lists every 5 hours while Smart routing is selected. New rules take effect without restarting the connection.
+- YouTube and Discord can connect directly for Zapret. Each has a separate switch.
+
 **v1.18-beta — 27.12.2026**
 
 ### Русский

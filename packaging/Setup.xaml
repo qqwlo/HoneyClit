@@ -47,7 +47,7 @@
      </ControlTemplate></CheckBox.Template>
     </CheckBox>
    </StackPanel>
-   <TextBlock Grid.Row="2" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" FontSize="13" Text="1.18 (beta)    ·    Windows x64"/>
+   <TextBlock Grid.Row="2" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" FontSize="13" Text="1.19 (beta)    ·    Windows x64"/>
    <Button x:Name="Action" IsDefault="True" Grid.Row="2" HorizontalAlignment="Right" MinWidth="172" Padding="20,0" Background="{DynamicResource Accent}" Foreground="{DynamicResource ButtonInk}" FontWeight="SemiBold" FontSize="15" Content="Установить  →"/>
   </Grid>
  </Border>

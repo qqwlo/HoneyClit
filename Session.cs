@@ -37,6 +37,7 @@ partial class Shell
         health.Tick+=async(o,e)=>await Health();
         retryTimer.Tick+=async(o,e)=>await ResumeConnection();
         feedTimer.Tick+=async(o,e)=>await RefreshDue();
+        smartTimer.Tick+=(o,e)=>ScheduleSmart();
         feedTimer.Start();
     }
     void UpdateCadence()
@@ -201,13 +202,17 @@ partial class Shell
     }
     State Snapshot()
     {
-        return new State{Mode=s.Mode,Policy=s.Policy,Rules=s.Rules,Port=s.Port,Mtu=s.Mtu,Timeout=s.Timeout,Auto=s.Auto};
+        return new State{Mode=s.Mode,Policy=s.Policy,Rules=s.Rules,Port=s.Port,Mtu=s.Mtu,Timeout=s.Timeout,Auto=s.Auto,
+            DirectYouTube=s.DirectYouTube,DirectDiscord=s.DirectDiscord};
     }
     void Commit(State desired,Node node)
     {
+        bool smartChanged=(desired.Mode==State.SmartMode)!=(s.Mode==State.SmartMode);
+        if(smartChanged&&desired.Mode==State.SmartMode)s.BeforeSmartMode=s.Mode;
         if(desired.Mode==3&&s.Mode!=3)s.LastProxyMode=s.Mode;
         s.Mode=desired.Mode;s.Policy=desired.Policy;s.Rules=desired.Rules;s.Auto=desired.Auto;
         if(node!=null&&s.Nodes.Contains(node))s.Selected=s.Nodes.IndexOf(node);
+        if(smartChanged)ScheduleSmart();
     }
     async void Change(State desired,Node node,bool reselect)
     {
@@ -217,7 +222,7 @@ partial class Shell
     {
         if(Busy||closing)return;
         try{
-            if(desired.Mode!=3&&desired.Policy!=0){
+            if(desired.Mode!=3&&desired.Mode!=State.SmartMode&&desired.Policy!=0){
                 var rules=RouteRule.Parse(desired.Rules);
                 if(desired.Policy==1&&rules.Count==0){Notify(T("routeEmpty"),true);return;}
                 if(desired.Mode!=2&&rules.Any(r=>r.IsProgram)){Notify(T("badMode"),true);return;}
@@ -249,7 +254,7 @@ partial class Shell
     async Task StartSession(State desired,Node node,bool reselect,bool recovering=false,bool automatic=false)
     {
         if(Busy||closing)return;
-        if(Testing||updating||serviceBusy||flowTesting){Notify(T("busy"),true);return;}
+        if(Testing||updating||serviceBusy||flowTesting||smartWriting){Notify(T("busy"),true);return;}
         if(desired.Mode!=3&&node==null&&!recovering){Notify(T("serverEmpty"),true);return;}
         CancelRetry();
         if(!automatic)retryCount=unstableSwitches=0;
@@ -317,6 +322,7 @@ partial class Shell
                 if((automatic||reselect&&desired.Auto)&&!s.Eligible(node)){Notify(T("noEligible"),true);return;}
             }
             token.ThrowIfCancellationRequested();
+            if(desired.Mode==State.SmartMode)await PrepareSmart(desired,node,token);
             if(previous!=null&&Online){
                 phase="loadProfile";RefreshPage();
                 var cfg=Engine.Config(desired,node,38401,"preflight");
@@ -330,7 +336,7 @@ partial class Shell
                     if(node.Last==0){errorKey="tcpFailed";throw new InvalidOperationException();}
                 }
             }
-            if((desired.Mode==1||desired.Mode==2)&&!isolated&&(watcher==null||watcher.HasExited))
+            if((desired.Mode==1||desired.Mode==2||desired.Mode==State.SmartMode)&&!isolated&&(watcher==null||watcher.HasExited))
                 watcher=Process.Start(App.Executable,"--watch "+Process.GetCurrentProcess().Id);
             phase="connecting";RefreshPage();
             bool retryPath=false;
@@ -364,6 +370,7 @@ partial class Shell
             }
             if(!Online||running==desired)StopSession();
         }catch(Exception error){
+            if(error.Message=="smartUnavailable"||error.Message=="smartProxyConflict"||error.Message=="smartWriteError")errorKey=error.Message;
             if(error.Message=="pathUnavailable")errorKey="noConnectivity";
             if(error.Message=="tunAdmin"||error.Message=="tunConflict"||error.Message=="flowResume")errorKey=error.Message;
             if(node!=null&&node.IsWarp){
@@ -418,7 +425,7 @@ partial class Shell
             if(node!=null&&delay>0)quality.Record(delay.Value);
         }
         if(!engine.Live)throw new InvalidOperationException();
-        if(cfg.Mode==1)engine.EnableSystemProxy(cfg.Port);
+        if(cfg.Mode==1||cfg.Mode==State.SmartMode)engine.EnableSystemProxy(cfg.Port);
         if(node!=null)rejected.Remove(node.Key);
         running=cfg;current=node;failures=0;linkFailed=interrupted=unmeasured=false;
         samples.Add(new TrafficPoint{Time=0});
@@ -432,13 +439,14 @@ partial class Shell
     }
     void StopSession()
     {
+        if(smartRelay!=null)smartRelay.Cancel();
         pulse.Stop();health.Stop();quality.Reset();
         running=null;current=null;linkFailed=unmeasured=false;clock.Reset();samples.Clear();down=up=stamp=0;rx=tx=0;
         try{engine.Stop();}catch(Exception e){Notify(T(e.Message=="flowResume"?"flowResume":"restoreError"),true);}
     }
     void StopWork()
     {
-        CancelRetry();lifetime.Cancel();health.Stop();pulse.Stop();feedTimer.Stop();
+        CancelRetry();lifetime.Cancel();health.Stop();pulse.Stop();feedTimer.Stop();smartTimer.Stop();
         StopSession();if(watcher!=null)watcher.Dispose();
     }
     async void Quit()

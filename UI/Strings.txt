@@ -67,6 +67,50 @@ mode0|Локальный|Local
 mode1|Системный|System
 mode2|TUN|TUN
 mode3|Прямой|Direct
+mode4|Умная маршрутизация|Smart routing
+modeUse4|Сайты из базы|Listed sites
+modeBadge4|Без TUN|No TUN
+modeHelp4|Системный прокси направляет через VPN только адреса из базы. Приложения без поддержки системного прокси работают напрямую.|The system proxy sends only listed destinations through the VPN. Apps that ignore the system proxy connect directly.
+modeGuide4|Через VPN идут сайты из базы и сервисы с региональными ограничениями. Остальные подключения идут напрямую. Вкладка «Умный режим» содержит базу и исключения.|Use the VPN for listed and region-restricted sites. Other traffic goes directly. Manage the database and exclusions in Smart routing.
+smart|Умная маршрутизация|Smart routing
+smartNav|Умный режим|Smart routing
+intro8|Сайты из базы через VPN, остальной трафик напрямую.|Use VPN for listed sites and connect directly to other sites.
+smartProfile|По базе адресов|By destination
+smartRouteHint|Сейчас действует база адресов. Изменение списка или профиля переключит подключение на TUN.|The destination database is active. Editing the list or profile switches to TUN.
+smartEnable|Включить режим|Use this mode
+smartScope|Работает через системный прокси Windows. Программы, которые его игнорируют, выходят в сеть напрямую.|Uses the Windows system proxy. Apps that ignore the system proxy connect directly.
+smartOffHint|При выключении VPN отключится и вернётся прежний режим.|Turning this off disconnects the VPN and restores the previous mode.
+smartVia|Через VPN|Via VPN
+smartViaHint|Адреса из базы, ChatGPT, Claude и Gemini|Listed destinations, ChatGPT, Claude and Gemini
+smartDirect|Напрямую|Direct
+smartDirectHint|Остальные сайты и локальная сеть|Other sites and the local network
+smartSwitch|Переключить|Switch mode
+smartBypass|Исключения из VPN|VPN exclusions
+smartBypassHint|Включите, чтобы оставить сервис на прямом подключении для Zapret. Изменения действуют для новых соединений.|Turn on to keep the service on a direct connection for Zapret. Changes apply to new connections.
+smartDatabase|База адресов|Destination database
+smartUpdate|Обновить базу|Refresh database
+smartGetting|Загрузка базы…|Downloading lists…
+smartUpdated|База адресов проверена|Destination database checked
+smartLastCheck|Последняя проверка|Last check
+smartEvery|Проверка каждые 5 часов, пока выбран этот режим. При сбое используется последняя рабочая база.|Checks every 5 hours while this mode is selected. If a check fails, the last working database stays active.
+smartNoData|Не загружена|Not downloaded
+smartAvailable|Готова|Ready
+smartCached|Из кеша|Cached
+smartPaused|Режим выключен|Mode off
+smartSources|Источники|Sources
+smartDomains|Домены|Domains
+smartAddresses|IP-адреса|IP addresses
+smartNetworks|Подсети|Subnets
+smartUnavailable|Нет рабочей базы адресов. Откройте «Умный режим» и обновите базу.|No usable database. Open Smart routing and refresh the database.
+smartProxyConflict|В Windows уже задан сценарий настройки прокси. Отключите его или выберите другой режим.|A proxy setup script is active in Windows. Disable it or choose another mode.
+smartWriteError|Не удалось сохранить правила. Проверьте доступ к папке данных Honey Clit.|Could not save rules. Check access to the Honey Clit data folder.
+smartDomainsError|Не удалось получить список доменов Re:filter. Повторите позже.|Could not load the Re:filter domains. Try again later.
+smartSitesError|Не удалось получить список itdoginfo. Повторите позже.|Could not load the itdoginfo list. Try again later.
+smartAddressError|Не удалось получить IP-адреса Antifilter. Повторите позже.|Could not load the Antifilter IP list. Try again later.
+smartNetworkError|Не удалось получить подсети Antifilter. Повторите позже.|Could not load the Antifilter subnets. Try again later.
+smartBuildError|Ядро не смогло собрать базу. Проверьте файлы приложения.|The core could not compile the database. Check the application files.
+smartTruncated|Новый список заметно короче предыдущего. База сохранена без изменений. Повторите позже.|A list shrank unexpectedly. The previous database is still in use. Try again later.
+smartLinkError|Не удалось открыть сайт источника. Проверьте браузер по умолчанию.|Could not open the data source. Check your default browser.
 policy0|Без правил|No rules
 policy1|Только выбранные|Only selected
 policy2|Кроме выбранных|Except selected
