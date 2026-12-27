@@ -1,7 +1,7 @@
 [
   {
     "version": "1.17-beta",
-    "date": "",
+    "date": "2026-12-27",
     "ru": [
       "Когда Discord работает вне VPN, а у сети нет IPv6, DNS в TUN возвращает для Discord только IPv4-адреса."
     ],
