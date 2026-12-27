@@ -54,8 +54,8 @@ sealed class CountryBackdrop : Grid
     {
             if(portrait){
                 OpacityMask=null;
-                layer.OpacityMask=FadeMask(false,0,0,.03,255,.88,255,1,0);
-                picture.OpacityMask=FadeMask(true,0,0,.13,255,.96,255,1,0);
+                layer.OpacityMask=FadeMask(false,0,0,.12,255,.78,255,.915,116,1,0);
+                picture.OpacityMask=FadeMask(true,0,0,.21,255,.85,255,1,0);
                 picture.Effect=null;
                 return;
             }

@@ -1,14 +1,14 @@
 ![Honey Clit for Windows x64](cover.svg)
 
-[Русский](#русский) · [English](#english) · [1.17 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.17-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
+[Русский](#русский) · [English](#english) · [1.18 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.18-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
 
-[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.17-beta/Honey-Clit-1.17-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.17-beta/Honey-Clit-1.17-beta-Portable-x64.zip)
+[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.18-beta/Honey-Clit-1.18-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.18-beta/Honey-Clit-1.18-beta-Portable-x64.zip)
 
 ## Русский
 
 Honey Clit управляет прокси и VPN-подключениями в Windows. Можно направить через сервер только браузер, исключить игру из туннеля или включить системный прокси. В трее можно сменить сервер и режим подключения.
 
-![Главная страница Honey Clit 1.17, демонстрационные данные](ru-0.png)
+![Главная страница Honey Clit 1.18, демонстрационные данные](ru-0.png)
 
 ### Первое подключение
 
@@ -67,7 +67,11 @@ Zapret обрабатывает прямые подключения. Для уп
 <details>
 <summary>Кастомизация</summary>
 
-Выберите светлую тему, AMOLED или тему Windows. Настройте цвет акцента, анимации, подписи меню и фон карточки сервера. Сброс оформления сохраняет подписки и правила.
+Выберите тему Windows, светлую или тёмную. Для чёрного фона в тёмной теме выберите «Фон окна» → «Без рисунка». Ползунки меняют прозрачность карточек, яркость фона, скругление и скорость анимаций.
+
+Нажмите на разноцветный круг в строке «Цвет акцента». Выберите оттенок на шкале и точку на палитре или введите HEX либо RGB. В этой же палитре можно задать цвет рамки фокуса, подсветки и линий графика. Кнопка «Авто» возвращает цвет темы.
+
+В «Моих стилях» есть четыре готовых варианта. Нажмите «Сохранить стиль» и введите имя, чтобы сохранить свой. Можно сохранить до 12 стилей. Сброс оформления сохраняет стили, подписки и маршрутизацию.
 
 ![Цвета и вид карточки сервера](ru-6.png)
 </details>
@@ -88,7 +92,7 @@ Zapret обрабатывает прямые подключения. Для уп
 
 Honey Clit manages proxy and VPN connections on Windows. You can route a browser through a server, exclude a game from the tunnel or use the Windows system proxy. The tray menu lets you switch servers and connection modes.
 
-![Honey Clit 1.17 home screen with sample data](en-0.png)
+![Honey Clit 1.18 home screen with sample data](en-0.png)
 
 ### First connection
 
@@ -147,7 +151,11 @@ Zapret handles direct connections. Managing the Windows service requires adminis
 <details>
 <summary>Customization</summary>
 
-Choose Light, AMOLED or the Windows theme. Set the accent color, animations, sidebar labels and server card background. Resetting appearance keeps subscriptions and routing rules.
+Choose System, Light or Dark. For a black background in Dark mode, select **Window background → Solid**. Use the sliders to adjust card transparency, background intensity, corner radii and animation speed.
+
+Click the multicolor circle under **Accent color**. Pick a hue and a point on the palette, or enter a hex or RGB value. The same picker sets the focus ring, background tint and chart lines. **Auto** restores the theme color.
+
+**My styles** includes four presets. Click **Save style** and enter a name to save your own. You can keep up to 12 styles. Resetting appearance keeps saved styles, subscriptions and routing rules.
 
 ![Appearance and card preview](en-6.png)
 </details>

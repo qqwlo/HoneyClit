@@ -158,7 +158,12 @@ partial class Shell
             var shift=thumb.RenderTransform as TranslateTransform;
             if(shift==null||shift.IsFrozen)thumb.RenderTransform=shift=new TranslateTransform();
             double end=toggle.IsChecked==true?18:0;
-            if(animate)Motion.To(shift,TranslateTransform.XProperty,shift.X,end,225);
+            var lit=toggle.Template.FindName("lit",toggle) as Border;
+            if(lit!=null){
+                if(animate)Motion.Fade(lit,lit.Opacity,end==0?0:1,240);
+                else {lit.BeginAnimation(UIElement.OpacityProperty,null);lit.Opacity=end==0?0:1;}
+            }
+            if(animate)Motion.To(shift,TranslateTransform.XProperty,shift.X,end,285);
             else {shift.BeginAnimation(TranslateTransform.XProperty,null);shift.X=end;}
         };
         toggle.Loaded+=(o,e)=>position(false);
@@ -171,13 +176,22 @@ partial class Shell
     {
         var buttons=new List<Button>();
         var layout=new Grid();
+        var plate=At(layout,new Border{CornerRadius=new CornerRadius(11),BorderThickness=new Thickness(1),IsHitTestVisible=false});
+        plate.SetResourceReference(Border.BackgroundProperty,"ControlFill");
+        plate.SetResourceReference(Border.BorderBrushProperty,"ButtonRim");
+        var shift=new TranslateTransform();
+        plate.RenderTransform=shift;
         Action<int> select=i=>{
+            if(i<0||i>=buttons.Count){ShowIf(plate,false);return;}
+            ShowIf(plate,true);
+            var cols=layout.ColumnDefinitions;
+            double delta=cols[Grid.GetColumn(plate)].Offset+shift.X-cols[i].Offset;
+            Grid.SetColumn(plate,i);
+            if(plate.IsLoaded)Motion.To(shift,TranslateTransform.XProperty,delta,0,290);
             for(int j=0;j<buttons.Count;j++)
             {
                 var button=buttons[j];
-                button.Background=j==i?Ink("Surface"):Brushes.Transparent;
                 button.Foreground=Ink(j==i?"Text":"Muted");
-                button.BorderBrush=j==i?Ink("Line"):Brushes.Transparent;
                 AutomationProperties.SetItemStatus(button,j==i?T("on"):T("off"));
             }
         };
@@ -185,13 +199,13 @@ partial class Shell
         {
             int k=i;
             var b=Btn(labels[k],()=>{select(k);change(k);},icons==null?null:icons[k],"Flat");
-            b.Height=33;b.FontSize=13;b.BorderThickness=new Thickness(1);
+            b.Height=33;b.FontSize=13;b.Tag="segment";
             if(equal)b.Padding=Pad(3,0);
             layout.ColumnDefinitions.Add(new ColumnDefinition{Width=equal?Len(-1):Len(0)});
             At(layout,b,k);buttons.Add(b);
         }
         select(index);
-        return Surface(layout,3,12,"Soft",null);
+        return Surface(layout,3,14,"Soft",null);
     }
     static Border EmptyBox(string icon,string title,string detail,Button action=null)
     {

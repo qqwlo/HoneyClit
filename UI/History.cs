@@ -78,7 +78,7 @@ partial class Shell
         historyClosing=true;
         var blur=historyBlur;
         Motion.To(blur,BlurEffect.RadiusProperty,blur.Radius,0,125);
-        var animation=new DoubleAnimation(overlay.Opacity,0,TimeSpan.FromMilliseconds(135)){
+        var animation=new DoubleAnimation(overlay.Opacity,0,Motion.Duration(165)){
             EasingFunction=new SineEase{EasingMode=EasingMode.EaseInOut}
         };
         animation.Completed+=(o,e)=>{

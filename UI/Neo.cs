@@ -8,8 +8,10 @@ partial class Shell
     static Grid Card(UIElement child,double x=22,double y=16)
     {
         var g=new Grid();
-        At(g,new Border{CornerRadius=new CornerRadius(23),Padding=Pad(x,y),Child=child,
-            BorderThickness=new Thickness(1),BorderBrush=Design.Paint("CardRim"),Background=Design.Paint("CardFill")});
+        var pane=At(g,new GlassPane{Padding=Pad(x,y),Child=child,BorderThickness=new Thickness(1)});
+        pane.SetResourceReference(Border.CornerRadiusProperty,"CardCorner");
+        pane.SetResourceReference(Border.BackgroundProperty,"CardFill");
+        pane.SetResourceReference(Border.BorderBrushProperty,"CardRim");
         return g;
     }
     static FrameworkElement MiniIcon(string icon){return Icons.Make(icon,18,"Muted");}

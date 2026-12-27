@@ -48,6 +48,7 @@ partial class Shell
     {
         themeButton=IconBtn(Design.Dark?"sun":"moon",T(Design.Dark?"light":"dark"),
             ()=>Theme(Design.Dark?2:1),40,20,"Button");
+        themeButton.Tag="round";
         var body=Rows(-.72,20,-1);
         var hero=Cols(-1.63,1,-1);
         var heroFrame=new Border{Child=hero};

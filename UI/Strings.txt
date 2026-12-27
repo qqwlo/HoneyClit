@@ -476,7 +476,7 @@ warpRestoreFailed|Предыдущее подключение восстанов
 warpSend|Windows не смогла отправить данные VPN по UDP.|Windows could not send VPN UDP traffic.
 warpNoReply|Нет ответа от узла VPN по UDP. Проверьте сеть и параметры профиля.|The VPN endpoint did not reply over UDP. Check the network and profile settings.
 customize|Кастомизация|Customization
-intro6|Тема, цвет кнопок и вид главной страницы.|Theme, button colors and home screen layout.
+intro6|Цвета, прозрачность и движение.|Colors, transparency and motion.
 lookTheme|Тема|Theme
 lookSystem|Система|System
 lookLight|Светлая|Light
@@ -498,7 +498,43 @@ lookCompact|Меню без подписей|Icons only in sidebar
 lookSubtitles|Подзаголовки страниц|Page subtitles
 lookFocus|Рамка фокуса|Focus outline
 lookDefaults|Сбросить оформление?|Reset appearance?
-lookConfirm|Вернутся системная тема и стандартный вид карточки, меню и кнопок. Настройки подключения сохранятся.|Restore the system theme and default card, menu and button styles. Connection settings stay unchanged.
+lookConfirm|Вернутся системная тема и исходные цвета. Сохранённые стили и настройки подключения останутся.|Restore the system theme and default colors. Saved styles and connection settings stay unchanged.
+lookDark|Тёмная|Dark
+lookCustom|Свой цвет|Custom color
+lookMaterial|Стекло|Glass
+lookGlass|Прозрачность|Transparency
+lookGlow|Яркость фона|Background intensity
+lookBackdrop|Фон окна|Window background
+lookWave|Волна|Wave
+lookHaze|Сияние|Glow
+lookPlain|Без рисунка|Solid
+lookLightColor|Цвет подсветки|Background tint
+lookShape|Скругление|Corners
+lookCards|Карточки|Cards
+lookButtons|Кнопки|Buttons
+lookTempo|Скорость|Speed
+lookTest|Повторить анимацию|Replay animation
+lookChart|Линии графика|Chart lines
+lookStyles|Мои стили|My styles
+lookSave|Сохранить стиль|Save style
+lookName|Название стиля|Style name
+lookSaved|Стиль сохранён|Style saved
+lookDelete|Удалить стиль «{0}»?|Delete “{0}”?
+lookKeep|Текущее оформление останется.|Your current appearance will stay the same.
+lookLimit|Сохранено 12 стилей. Чтобы добавить новый, удалите один из них.|You have 12 styles. Delete one to save another.
+lookExists|Это имя занято. Выберите другое.|That name is taken. Choose a different name.
+lookEmpty|Сохраните текущие настройки, чтобы вернуться к ним в один клик.|Save your current settings to reuse them later.
+lookPresets|Готовые стили|Presets
+style0|Лёд|Ice
+style1|Лагуна|Lagoon
+style2|Орхидея|Orchid
+style3|Графит|Graphite
+colorSV|Насыщенность и яркость|Saturation and brightness
+colorHue|Цветовой тон|Hue
+colorBefore|Вернуть исходный цвет|Restore original color
+colorAuto|Авто|Auto
+colorFollow|Использовать цвет темы|Use theme color
+colorInvalid|Введите HEX из 6 цифр или RGB от 0 до 255.|Enter a 6-digit hex value or RGB from 0 to 255.
 routeRules|Правила|Rules
 routeHelp|По одной записи в строке. Строки с # в начале пропускаются.|One entry per line. Lines starting with # are ignored.
 routeScope|Как пойдёт трафик|Traffic flow

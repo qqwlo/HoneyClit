@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.18-beta",
+    "date": "",
+    "ru": [
+      "В «Кастомизации» можно настроить прозрачность карточек, фон окна, скругление и скорость анимаций.",
+      "Встроенная палитра поддерживает HEX и RGB для акцента, рамки фокуса, подсветки и линий графика.",
+      "В разделе «Мои стили» можно сохранить до 12 вариантов оформления."
+    ],
+    "en": [
+      "Customization now includes card transparency, window backgrounds, corner radii and animation speed.",
+      "The built-in color picker accepts hex and RGB values for the accent, focus ring, background tint and chart lines.",
+      "My styles stores up to 12 personal themes."
+    ]
+  },
+  {
     "version": "1.17-beta",
     "date": "2026-12-27",
     "ru": [

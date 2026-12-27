@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-$release='release\1.17-beta'
+$release='release\1.18-beta'
 $files=@('Honey Clit.exe','HoneyWarp.exe','sing-box.exe','libcronet.dll','Readme.txt','LICENSE','GPL-3.0.txt','LICENSE-Warp.txt','LICENSE-Flowseal.txt')
 foreach($line in Get-Content "$release\SHA256SUMS.txt"){
  $hash,$name=$line -split '  ',2

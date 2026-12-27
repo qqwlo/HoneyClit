@@ -64,7 +64,7 @@ sealed class TrafficChart : FrameworkElement
         if(emptyBefore&&max==0)return last;
         if(max>0&&animate&&Motion.Enabled&&IsVisible&&count>1&&ActualWidth>0&&!IsMouseOver){
             double step=Math.Min(2,last.Time-points[count-2].Time);
-            Motion.To(slide,TranslateTransform.XProperty,step*ActualWidth/seconds,0,Math.Min(950,step*950));
+            Motion.To(slide,TranslateTransform.XProperty,step*ActualWidth/seconds,0,Math.Min(950,step*950),true);
         }else{slide.BeginAnimation(TranslateTransform.XProperty,null);slide.X=0;}
         if(IsMouseOver)Track(System.Windows.Input.Mouse.GetPosition(this).X);
         InvalidateVisual();

@@ -115,15 +115,53 @@ public class HistoryEntry {
  public int Mode;
  public long Seconds,Down,Up;
 }
-public class State {
+// Keep appearance fields at the top level so older profiles and backups still load.
+// Saved styles are plain AppearanceSettings objects. Never serialize a State as a preset.
+public class AppearanceSettings {
+ public string LookName="",Accent="",CustomAccent="",AmbientColor="",ChartDown="",ChartUp="";
+ public int Theme,Palette,FlagStyle,AnimationMode=1,Backdrop,Glass=68,Glow=74,Curve=24,ButtonCurve=20,Tempo=100;
+ public bool CompactMenu,HideIntro,ReduceMotion,FocusChosen;
+ public static bool IsHex(string text){
+  return text!=null&&text.Length==7&&text[0]=='#'&&text.Skip(1).All(Uri.IsHexDigit);
+ }
+ public void NormalizeLook(){
+  if(Theme<0||Theme>2)Theme=0;
+  if(AnimationMode<0||AnimationMode>2)AnimationMode=1;
+  if(Palette<0||Palette>4)Palette=0;
+  if(FlagStyle<0||FlagStyle>2)FlagStyle=0;
+  if(ReduceMotion)AnimationMode=2;
+  if(Backdrop<0||Backdrop>2)Backdrop=0;
+  Glass=Math.Max(0,Math.Min(100,Glass));
+  Glow=Math.Max(0,Math.Min(100,Glow));
+  Curve=Math.Max(6,Math.Min(32,Curve));
+  ButtonCurve=Math.Max(5,Math.Min(20,ButtonCurve));
+  Tempo=Math.Max(60,Math.Min(150,Tempo));
+  if(!IsHex(Accent)||(!FocusChosen&&(Accent=="#F6B942"||Accent=="#3268E1")))Accent="";
+  if(!IsHex(CustomAccent))CustomAccent="";
+  if(!IsHex(AmbientColor))AmbientColor="";
+  if(!IsHex(ChartDown))ChartDown="";
+  if(!IsHex(ChartUp))ChartUp="";
+ }
+ public void ApplyLook(AppearanceSettings a){
+  Theme=a.Theme;Palette=a.Palette;FlagStyle=a.FlagStyle;CompactMenu=a.CompactMenu;HideIntro=a.HideIntro;
+  AnimationMode=a.AnimationMode;ReduceMotion=a.ReduceMotion;Tempo=a.Tempo;
+  Glass=a.Glass;Glow=a.Glow;Curve=a.Curve;ButtonCurve=a.ButtonCurve;Backdrop=a.Backdrop;
+  Accent=a.Accent;FocusChosen=a.FocusChosen;CustomAccent=a.CustomAccent;AmbientColor=a.AmbientColor;
+  ChartDown=a.ChartDown;ChartUp=a.ChartUp;
+ }
+ public AppearanceSettings CaptureLook(string name){
+  var a=new AppearanceSettings{LookName=name};a.ApplyLook(this);return a;
+ }
+}
+public class State : AppearanceSettings {
+ public List<AppearanceSettings> Looks=new List<AppearanceSettings>();
+ public List<string> RecentColors=new List<string>();
  public bool AppUpdates=true;
  public List<Node> Nodes=new List<Node>();
  public List<Feed> Feeds=new List<Feed>();
  public List<HistoryEntry> History=new List<HistoryEntry>();
- public bool ReduceMotion,CloseHint,ExcludeLte=true,Recover=true;
- public int AnimationMode=1,GraphPeriod=60;
- public int Palette,FlagStyle;
- public bool CompactMenu,HideIntro;
+ public bool CloseHint,ExcludeLte=true,Recover=true;
+ public int GraphPeriod=60;
  public bool Cumulative;
  public string FlowSettings="";
  public bool FlowUpdates;
@@ -132,9 +170,9 @@ public class State {
  public int Sort,LastProxyMode;
  public double WindowWidth,WindowHeight;
  public bool Maximized;
- public int Selected,Mode,Theme,Lang,Policy,Port=2080,Mtu=1500,Timeout=4000,Hours=24,Parallel=4,Check=60;
+ public int Selected,Mode,Lang,Policy,Port=2080,Mtu=1500,Timeout=4000,Hours=24,Parallel=4,Check=60;
  public bool Auto,Min,Tray=true,Connect,Retry=true;
- public string Rules="",Accent="#F6B942";
+ public string Rules="";
  public long Down,Up;
  [ScriptIgnore] public Node Active {get{return Nodes.ElementAtOrDefault(Selected);}}
  public bool GroupVisible(string g){return string.IsNullOrEmpty(g)||!Feeds.Any(f=>f.Name==g&&f.Hidden);}
@@ -146,10 +184,10 @@ public class State {
   if(!Listed(Active))Selected=Nodes.FindIndex(Listed);
  }
  public void Normalize(){
-  if(AnimationMode<0||AnimationMode>2)AnimationMode=1;
-  if(Palette<0||Palette>4)Palette=0;
-  if(FlagStyle<0||FlagStyle>2)FlagStyle=0;
-  if(ReduceMotion)AnimationMode=2;
+  NormalizeLook();
+  Looks=(Looks??new List<AppearanceSettings>()).Where(a=>a!=null&&!string.IsNullOrWhiteSpace(a.LookName)&&a.LookName.Length<=36).Take(12).ToList();
+  foreach(var item in Looks)item.NormalizeLook();
+  RecentColors=(RecentColors??new List<string>()).Where(IsHex).Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList();
   if(GraphPeriod!=30&&GraphPeriod!=60&&GraphPeriod!=300)GraphPeriod=60;
   if(Nodes==null||Feeds==null||Nodes.Any(n=>n==null||n.Config==null||!n.Config.ContainsKey("tag")||!n.Config.ContainsKey("server")||!n.Config.ContainsKey("type")))throw new InvalidDataException();
   if(FeedEvents==null)FeedEvents=new List<FeedEvent>();
@@ -172,7 +210,6 @@ public class State {
   if(Mode<0||Mode>3)Mode=0;
   if(LastProxyMode<0||LastProxyMode>2)LastProxyMode=0;
   if(Policy<0||Policy>2)Policy=0;
-  if(Theme<0||Theme>2)Theme=0;
   if(Lang<0||Lang>2)Lang=0;
   if(Sort<0||Sort>2)Sort=0;
   if(Parallel<1||Parallel>16)Parallel=4;

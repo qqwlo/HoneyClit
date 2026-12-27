@@ -40,6 +40,62 @@ partial class Shell
         if(!condition)throw new Exception(label);
         Console.WriteLine("OK "+label);
     }
+    static IEnumerable<T> Parts<T>(DependencyObject root) where T:DependencyObject{
+        if(root is T)yield return (T)root;
+        for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++)
+            foreach(var item in Parts<T>(VisualTreeHelper.GetChild(root,i)))yield return item;
+    }
+    async Task CheckStudio(){
+        var old=Store.Parse<State>("{\"Accent\":\"#F6B942\",\"Palette\":1,\"Theme\":2,\"Glass\":-999,\"Looks\":[null]}");
+        old.Normalize();
+        Expect(old.Accent==""&&old.Palette==1&&old.Glass==0&&old.Tempo==100&&old.Theme==2&&old.Looks.Count==0,"legacy appearance");
+        var rng=new Random(1);
+        for(int i=0;i<4096;i++){
+            var c=Color.FromRgb((byte)rng.Next(256),(byte)rng.Next(256),(byte)rng.Next(256));
+            double h=0,a,b;ColorModel.ToHsv(c,ref h,out a,out b);
+            if(ColorModel.FromHsv(h,a,b)!=c)throw new Exception("HSV round trip");
+        }
+        PressControl(T("lookCustom"));await Task.Delay(110);PanelImage("studio-picker-small");
+        var fields=Parts<TextBox>(dialog).ToArray();
+        var layers=Parts<Spectrum>(dialog).ToArray();
+        Expect(fields.Length==4&&layers.Length==2&&dialog.ActualHeight<=ActualHeight-60,"picker fits");
+        layers[1].Pick(.5,.5);layers[0].Pick(1,0);
+        Expect(fields[0].Text=="#00FFFF","hue and saturation");
+        fields[0].Text="#BBBBBX";Expect(!FindControl(T("apply")).IsEnabled,"hex validation");
+        fields[0].Text="12abCD";Expect(fields[2].Text=="171","hex to RGB");
+        fields[1].Text="260";Expect(!FindControl(T("apply")).IsEnabled,"RGB validation");
+        fields[1].Text="78";Expect(fields[0].Text=="#4EABCD","RGB to hex");
+        PressControl(T("cancel"));Expect(s.CustomAccent==""&&s.RecentColors.Count==0&&workspace.Effect==null,"cancel restores color");
+        Width=1238;Height=690;await Task.Delay(125);
+        PressControl(T("lookCustom"));await Task.Delay(120);
+        Parts<TextBox>(dialog).First().Text="#60D5FF";PanelImage("studio-picker");
+        PressControl(T("apply"));Expect(s.CustomAccent=="#60D5FF"&&s.RecentColors.Single()==s.CustomAccent,"custom accent");
+        PressControl(T("choose"));await Task.Delay(60);
+        Parts<TextBox>(dialog).First().Text="#FFC566";PressControl(T("apply"));
+        Expect(s.FocusChosen&&s.Accent=="#FFC566","custom focus");
+        PressControl(T("lookPlain"));root.UpdateLayout();PanelImage("studio-plain");
+        PressControl(T("lookWave"));
+        var levels=Parts<Slider>(root).ToArray();
+        levels.Single(x=>AutomationProperties.GetName(x)==T("lookGlass")).Value=85;
+        levels.Single(x=>AutomationProperties.GetName(x)==T("lookCards")).Value=30;
+        levels.Single(x=>AutomationProperties.GetName(x)==T("lookButtons")).Value=9;
+        levels.Single(x=>AutomationProperties.GetName(x)==T("lookTempo")).Value=90;
+        Expect(s.Glass==85&&s.Curve==30&&s.ButtonCurve==9&&Motion.Speed==90,"live material and speed");
+        PressControl(T("lookStyles"));PressControl(T("lookSave"));root.UpdateLayout();
+        Parts<TextBox>(dialog).Single().Text="Полярное сияние";PressControl(T("save"));
+        SaveNow();var saved=Store.Read<State>();saved.Normalize();
+        Expect(saved.Looks.Count==1&&!Store.Json(saved.Looks[0]).Contains("Rules")&&saved.Looks[0].Glass==85,"style serialization without network settings");
+        PressControl(T("lookStyles"));await Task.Delay(100);PanelImage("studio-library");
+        PressControl(T("style3"));await Task.Delay(100);
+        Expect(s.Backdrop==2&&s.CustomAccent==""&&s.Looks.Count==1,"built-in style");
+        PressControl(T("lookStyles"));PressControl("Полярное сияние");await Task.Delay(100);
+        Expect(s.Glass==85&&s.CustomAccent=="#60D5FF"&&s.Rules=="app.exe","restore named style");
+        PanelImage("studio-dark");
+        PressControl(T("lookStyles"));PressControl(T("delete")+" Полярное сияние");PressControl(T("delete"));
+        Expect(s.Looks.Count==0,"delete style");Dismiss();
+        s.ApplyLook(new AppearanceSettings{Palette=1,Theme=1,AnimationMode=2});Theme(1);
+        await Task.Delay(100);
+    }
     internal async Task ExercisePanels(){
         await Task.Delay(150);
         Navigate(Routes,false);
@@ -74,6 +130,7 @@ partial class Shell
         PanelImage("routing-small");
         Navigate(Customize,false);await Task.Delay(150);
         PanelImage("look-small");
+        await CheckStudio();
         PressControl(T("lookCard")+": "+T("art0"));PressControl(T("art1"));
         PressControl(T("lookCompact"));PressControl(T("lookSubtitles"));
         PressControl(T("lookLight"));await Task.Delay(120);
@@ -92,6 +149,14 @@ partial class Shell
         PressControl(T("routeRevert"));
         Expect(routeDraft.Rules==saved.Rules,"restore saved list");
         Navigate(Customize,false);await Task.Delay(120);PanelImage("look-en");
+        PressControl(T("on"));await Task.Delay(180);
+        PressControl(T("lookCustom"));await Task.Delay(320);
+        Dismiss();await Task.Delay(300);
+        Expect(workspace.Effect==null&&!dialogOpen&&!overlay.IsVisible,"animated picker closes");
+        PressControl(T("lookLight"));await Task.Delay(430);
+        Expect(!Design.Dark&&root.Children.OfType<Image>().Count()==0,"theme transition released");
+        PressControl(T("lookCustom"));await Task.Delay(330);PanelImage("studio-picker-light");
+        Dismiss();await Task.Delay(300);
     }
 }
 class Panels

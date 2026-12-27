@@ -117,7 +117,8 @@ partial class Shell : Window
         if(content!=null)content.Content=null;
         if(commands!=null)commands.Children.Clear();
         pages.Clear();page=-1;
-        root=new Grid{Background=Design.Paint("PageFill")};
+        root=new Grid();
+        root.SetResourceReference(Panel.BackgroundProperty,"PageFill");
         Icon=Icons.Brand();
         if(tray!=null){
             var old=tray.Icon;
@@ -178,7 +179,9 @@ partial class Shell : Window
         var layer=At(rail,new Canvas{IsHitTestVisible=false});
 
         navHighlight=Surface(null,0,13,"Tint",null);
-        navHighlight.BorderBrush=Ink("Line");navHighlight.BorderThickness=new Thickness(1);
+        navHighlight.SetResourceReference(Border.BackgroundProperty,"SelectedFill");
+        navHighlight.SetResourceReference(Border.BorderBrushProperty,"SelectedRim");
+        navHighlight.BorderThickness=new Thickness(1);
         navHighlight.Child=new Border{Width=5,Height=5,Margin=new Thickness(0,0,12,0),Background=Ink("AccentInk"),
             HorizontalAlignment=HorizontalAlignment.Right,CornerRadius=new CornerRadius(3)};
         navHighlight.Height=41;navHighlight.RenderTransform=highlightPosition;
@@ -205,7 +208,7 @@ partial class Shell : Window
         rail.SizeChanged+=(o,e)=>PositionNav(false);
         rail.Loaded+=(o,e)=>PositionNav(false);
         var bar=Surface(column,0,0,"Rail","Line");
-        bar.Background=Design.Paint("RailFill");
+        bar.SetResourceReference(Border.BackgroundProperty,"RailFill");
         bar.BorderThickness=new Thickness(0,0,1,0);
         return bar;
     }
@@ -215,7 +218,7 @@ partial class Shell : Window
         if(page<0||rail.ActualWidth<=0||!nav[page].IsLoaded)return;
         double top=nav[page].TranslatePoint(new Point(),rail).Y;
         navHighlight.Width=rail.ActualWidth;
-        if(animate)Motion.To(highlightPosition,TranslateTransform.YProperty,highlightPosition.Y,top,215);
+        if(animate)Motion.To(highlightPosition,TranslateTransform.YProperty,highlightPosition.Y,top,290);
         else {highlightPosition.BeginAnimation(TranslateTransform.YProperty,null);highlightPosition.Y=top;}
     }
 
@@ -289,7 +292,7 @@ partial class Shell : Window
         RefreshPage();
         if(rail.IsLoaded)PositionNav(animate&&previous>=0);
         if(animate&&previous>=0){
-            Motion.Enter(view.Body,0,Array.IndexOf(MenuPages,previous)<Array.IndexOf(MenuPages,page)?3:-3);
+            Motion.Enter(view.Body,0,Array.IndexOf(MenuPages,previous)<Array.IndexOf(MenuPages,page)?5:-5);
             RevealActions();
         }
         UpdateCadence();
@@ -303,8 +306,14 @@ partial class Shell : Window
 
     void Theme(int theme)
     {
+        var old=!dialogOpen&&Motion.Enabled?Motion.Still(root):null;
         s.Theme=theme;Design.Apply(s);ApplyFrameColor();
         Background=Ink("Page");Foreground=Ink("Text");BuildShell(page);Save();
+        if(old!=null&&Motion.Enabled){
+            var host=root;
+            At(host,old);Panel.SetZIndex(old,1);
+            Motion.Exit(old,265,()=>{host.Children.Remove(old);old.Source=null;});
+        }
     }
 
     void WindowChanged()

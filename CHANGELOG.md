@@ -1,3 +1,17 @@
+**v1.18-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- В «Кастомизации» можно настроить прозрачность карточек, фон окна, скругление и скорость анимаций.
+- Встроенная палитра поддерживает HEX и RGB для акцента, рамки фокуса, подсветки и линий графика.
+- В разделе «Мои стили» можно сохранить до 12 вариантов оформления.
+
+### English
+
+- Customization now includes card transparency, window backgrounds, corner radii and animation speed.
+- The built-in color picker accepts hex and RGB values for the accent, focus ring, background tint and chart lines.
+- My styles stores up to 12 personal themes.
+
 **v1.17-beta — 27.12.2026**
 
 ### Русский

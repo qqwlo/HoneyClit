@@ -24,11 +24,11 @@
                 <ControlTemplate TargetType="Button">
                     <Grid>
                         <Border x:Name="plate" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="20"/>
-                        <Border x:Name="over" CornerRadius="20" Opacity="0" Background="{DynamicResource Hover}"/>
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ButtonCorner}"/>
+                        <Border x:Name="over" CornerRadius="{DynamicResource ButtonCorner}" Opacity="0" Background="{DynamicResource Hover}"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                             HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="False"/>
-                        <Border x:Name="focus" IsHitTestVisible="False" CornerRadius="20" BorderThickness="2"/>
+                        <Border x:Name="focus" IsHitTestVisible="False" CornerRadius="{DynamicResource ButtonCorner}" BorderThickness="2"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Tag" Value="routeRow">
@@ -39,6 +39,14 @@
                         <Trigger Property="Tag" Value="power">
                             <Setter TargetName="over" Property="CornerRadius" Value="60"/>
                             <Setter TargetName="focus" Property="CornerRadius" Value="60"/>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="round">
+                            <Setter TargetName="plate" Property="CornerRadius" Value="50"/>
+                            <Setter TargetName="over" Property="CornerRadius" Value="50"/>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="segment">
+                            <Setter TargetName="plate" Property="CornerRadius" Value="11"/>
+                            <Setter TargetName="over" Property="CornerRadius" Value="11"/>
                         </Trigger>
                         <Trigger Property="Tag" Value="caption">
                             <Setter TargetName="plate" Property="CornerRadius" Value="0"/>
@@ -60,7 +68,8 @@
     </Style>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource Button}">
         <Setter Property="Background" Value="{DynamicResource PrimaryFill}"/>
-        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryRim}"/>
+        <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
         <Setter Property="Padding" Value="18,0"/>
     </Style>
@@ -83,7 +92,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="input" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}"
-                            BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="9">
+                            BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="12">
                         <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -104,19 +113,73 @@
                 <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="focus" BorderThickness="1" CornerRadius="15" Padding="2" Background="Transparent">
                         <Border x:Name="track" Background="{DynamicResource Track}" Width="40" Height="22" CornerRadius="11">
-                            <Ellipse x:Name="thumb" Fill="White" Width="16" Height="16" HorizontalAlignment="Left" Margin="3,0">
-                                <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
-                            </Ellipse>
+                            <Grid>
+                                <Border x:Name="lit" Background="{DynamicResource SwitchFill}" CornerRadius="11" Opacity="0"/>
+                                <Ellipse x:Name="thumb" Fill="White" Width="16" Height="16" HorizontalAlignment="Left" Margin="3,0">
+                                    <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
+                                </Ellipse>
+                            </Grid>
                         </Border>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="track" Property="Background" Value="{DynamicResource SwitchFill}"/>
                             <Setter TargetName="thumb" Property="Fill" Value="{DynamicResource SwitchThumb}"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="track" Property="Opacity" Value=".86"/></Trigger>
 
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="LevelStep" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Grid Background="Transparent">
+                        <Border Background="{TemplateBinding Background}" Margin="0,0,-8,0" VerticalAlignment="Center" Height="5" CornerRadius="3"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Level" TargetType="Slider">
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Background="Transparent" Margin="2,0">
+                        <Border Background="{DynamicResource Line}" Height="5" CornerRadius="3"/>
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource LevelStep}" Background="{DynamicResource AccentInk}" Command="Slider.DecreaseLarge"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Style="{StaticResource LevelStep}" Background="Transparent" Command="Slider.IncreaseLarge"/>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="18" Height="24">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Grid Background="Transparent">
+                                                <Ellipse Fill="#3209152C" Height="18" Margin="0,2,0,0"/>
+                                                <Ellipse Name="orb" Fill="White" Height="17" Width="17" Stroke="{DynamicResource ButtonRim}"/>
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="orb" Property="Stroke" Value="{DynamicResource AccentInk}"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".42"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -138,7 +201,7 @@
                                 <Thumb MinHeight="28">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border Background="{DynamicResource Track}" Margin="3,2,1,2" CornerRadius="3" Opacity=".7"/>
+                                            <Border Background="{DynamicResource Track}" Margin="5,2,1,2" CornerRadius="3" Opacity=".55"/>
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>

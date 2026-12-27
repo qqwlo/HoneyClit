@@ -24,6 +24,9 @@ partial class Shell
         overlay=At(root,new Grid{Visibility=Visibility.Collapsed,Background=Ink("Scrim")});
         Panel.SetZIndex(overlay,4);
         dialog=At(overlay,Surface(null,22,18,"Surface","Line"));
+        dialog.SetResourceReference(Border.BackgroundProperty,"PaneFill");
+        dialog.SetResourceReference(Border.BorderBrushProperty,"CardRim");
+        dialog.SetResourceReference(Border.CornerRadiusProperty,"CardCorner");
         dialog.HorizontalAlignment=HorizontalAlignment.Center;
         dialog.VerticalAlignment=VerticalAlignment.Center;
         dialog.Margin=new Thickness(24,44,24,24);
@@ -65,6 +68,7 @@ partial class Shell
         if(!dialogOpen)focusBefore=Keyboard.FocusedElement;
         else Dismiss(false);
         dialogOpen=true;dialogDismiss=onDismiss;
+        overlay.IsHitTestVisible=true;
         HideToast();
         workspace.IsHitTestVisible=false;
         KeyboardNavigation.SetTabNavigation(workspace,KeyboardNavigationMode.None);
@@ -76,7 +80,7 @@ partial class Shell
         dialog.Width=width;dialog.Child=grid;
         AutomationProperties.SetName(dialog,heading);
         ShowIf(overlay,true);
-        Motion.Fade(overlay,.1,1,135);Motion.Enter(dialog,0,13);
+        Motion.Fade(overlay,0,1,195);Motion.Enter(dialog,0,8);
         Dispatcher.BeginInvoke(DispatcherPriority.Input,new Action(()=>{
             if(dialogOpen&&dialog.Child==grid)(initial??close).Focus();
         }));
@@ -91,7 +95,14 @@ partial class Shell
         }
         dialogOpen=false;
         var action=dialogDismiss;dialogDismiss=null;
-        ShowIf(overlay,false);dialog.Child=null;
+        var layer=overlay;var sheet=dialog;
+        layer.IsHitTestVisible=false;
+        Action finish=()=>{
+            if(layer==overlay&&dialogOpen)return;
+            ShowIf(layer,false);sheet.Child=null;
+        };
+        if(restore&&!historyClosing&&Motion.Enabled)Motion.Exit(layer,150,finish);
+        else finish();
         workspace.IsHitTestVisible=true;
         KeyboardNavigation.SetTabNavigation(workspace,KeyboardNavigationMode.Continue);
         if(restore&&focusBefore!=null){Keyboard.Focus(focusBefore);focusBefore=null;}

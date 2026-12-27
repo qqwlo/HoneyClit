@@ -298,12 +298,11 @@ partial class Shell
         var traffic=RunTraffic(local);try{if(Full)await Frame(61800);else await traffic;}catch{local.Stop();throw;}
         if(Environment.GetEnvironmentVariable("HONEY_GALLERY")=="1"){
             // Documentation fixtures only. Do not apply a route or change Windows settings.
-            samples.Clear();
+            var previewData=new List<TrafficPoint>();
             for(int j=0;j<=60;j++){
                 double load=1.6+.32*Math.Sin(j*.65)+.17*Math.Sin(j*2.7)+(j%14)*.05;
-                samples.Add(new TrafficPoint{Time=j,Down=load*1000000,Up=(.25+.12*Math.Cos(j*.52))*1000000});
+                previewData.Add(new TrafficPoint{Time=j,Down=load*1000000,Up=(.25+.12*Math.Cos(j*.52))*1000000});
             }
-            rx=samples.Last().Down;tx=samples.Last().Up;
             s.Mode=2;s.Policy=1;s.Rules="browser.exe\r\nexample.org\r\n192.0.2.0/24";
             routeDraft=Snapshot();routeBase=Snapshot();
             foreach(int lang in new[]{1,2}){
@@ -314,8 +313,13 @@ partial class Shell
                 for(int i=0;i<5;i++){s.Nodes[i].Alias=cities[i]+" · "+ids[i];s.Nodes[i].Last=32+17*i;}
                 s.Feeds[0].Title=lang==1?"Основная":"Primary";s.Feeds[1].Title=lang==1?"Резервная":"Backup";
                 foreach(int screen in new[]{Home,Servers,Subscriptions,Warp,Settings,Zapret,Routes,Customize}){
+                    s.AnimationMode=screen==Customize?1:2;
                     Theme(1);
                     Navigate(screen,false);await Frame(350);
+                    if(screen==Home){
+                        samples.Clear();samples.AddRange(previewData);
+                        rx=samples.Last().Down;tx=samples.Last().Up;RenderMetrics(false);
+                    }
                     Capture((lang==1?"ru-":"en-")+screen);
                 }
             }
