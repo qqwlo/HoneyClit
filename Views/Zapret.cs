@@ -225,7 +225,7 @@ partial class Shell
             Relabel(start,busy?T("wait"):label);start.IsEnabled=canRun;
             left.IsEnabled=right.IsEnabled=!busy;
             left.Children.Add(Between(After(Token("zapret","AccentInk","BlueTint",36),
-                Heading(T("flowHeading",FlowPackage.Version)),9),
+                Heading(T("zapret")),9),
                 Chip(foreign?T("flowExternal"):ServiceState(),foreign?"Warning":runningNow?"Good":"Muted"),6));
             left.Children.Add(Gap(Detail(T("flowInfo")),0,12,4,0));
             string warning=foreign?T("flowLocked"):!bfe?T("flowBFE"):other?T("flowActive"):

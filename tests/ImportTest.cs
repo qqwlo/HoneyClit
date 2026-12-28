@@ -48,11 +48,14 @@ class ImportTest
             state.Merge(Import.Parse("http://127.0.0.1:8080#Filter Europe"),first.Name);
             Check(state.Eligible(state.Active));
             state.Merge(Import.Parse("http://127.0.0.1:8080#LTE+ Europe"),second.Name);
-            Check(state.Nodes.Count==1&&!state.Eligible(state.Active));
+            Check(state.Nodes.Count==1&&state.Active==null&&!state.Eligible(state.Nodes[0]));
             second.Hidden=true;state.EnsureVisible();
             Check(state.Eligible(state.Active)&&state.Active.Name=="Filter Europe");
             first.Hidden=true;second.Hidden=false;state.EnsureVisible();
-            Check(!state.Eligible(state.Active)&&state.Active.Name=="LTE+ Europe");
+            Check(state.Active==null&&!state.Eligible(state.Nodes[0])&&state.Nodes[0].Name=="LTE+ Europe");
+            state.ExcludeLte=false;state.EnsureVisible();
+            Check(state.Active==state.Nodes[0]&&state.Eligible(state.Active));
+            state.ExcludeLte=true;state.EnsureVisible();
             state=Store.Parse<State>(Store.Json(state));state.Normalize();
             state.Feeds[1].Hidden=true;state.Feeds[0].Hidden=false;state.EnsureVisible();
             Check(state.Eligible(state.Active)&&state.Active.Name=="Filter Europe");

@@ -1,14 +1,14 @@
 ![Honey Clit for Windows x64](cover.svg)
 
-[Русский](#русский) · [English](#english) · [1.19 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.19-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
+[Русский](#русский) · [English](#english) · [1.20 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.20-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
 
-[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.19-beta/Honey-Clit-1.19-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.19-beta/Honey-Clit-1.19-beta-Portable-x64.zip)
+[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.20-beta/Honey-Clit-1.20-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.20-beta/Honey-Clit-1.20-beta-Portable-x64.zip)
 
 ## Русский
 
 Honey Clit управляет прокси и VPN-подключениями в Windows. Можно направить через сервер только браузер, исключить игру из туннеля или включить системный прокси. В трее можно сменить сервер и режим подключения.
 
-![Главная страница Honey Clit 1.19, демонстрационные данные](ru-0.png)
+![Главная страница Honey Clit 1.20, демонстрационные данные](ru-0.png)
 
 ### Первое подключение
 
@@ -34,6 +34,12 @@ Honey Clit управляет прокси и VPN-подключениями в 
 <summary>Подписки и лимит трафика</summary>
 
 Выберите интервал обновления или обновите список вручную. Скрытая подписка хранится в профиле. Её серверы исчезают из списка и автовыбора, если нет другого видимого источника. Лимит отображается, когда его передаёт провайдер.
+
+При вставке ссылки или ключа Honey Clit скрывает текст. Нажмите на значок глаза, чтобы проверить данные.
+
+Если нужен ID устройства, проверьте адрес в запросе и нажмите «Разрешить». Для провайдера, который требует ID сразу, перед добавлением переключите «ID устройства · По запросу» на «ID устройства · При импорте». Отправка начинается только после вашего подтверждения.
+
+Honey Clit использует отдельный ID для каждого адреса провайдера. Разрешение действует для одной подписки и одного HTTPS-адреса (домен и порт). Чтобы отозвать его, откройте меню подписки и выберите «Отключить отправку ID». Занятое место освобождается у провайдера. Если провайдер разрешает только свои приложения, запросите совместимую ссылку.
 
 ![Подписки](ru-7.png)
 </details>
@@ -65,7 +71,7 @@ Honey Clit управляет прокси и VPN-подключениями в 
 <details>
 <summary>Amnezia VPN</summary>
 
-Вставьте клиентский ключ или импортируйте файл .vpn, .json или .conf. Для AmneziaWG и WireGuard нужен один узел с полным маршрутом IPv4. Можно импортировать совместимую конфигурацию WARP. Регистрация новых устройств WARP недоступна.
+Вставьте клиентский ключ или импортируйте файл .vpn, .json или .conf. Для AmneziaWG и WireGuard нужен один узел с полным маршрутом IPv4. Готовая конфигурация WARP подходит, если она совместима с WireGuard. Клиент не регистрирует устройства в Cloudflare.
 
 ![Импорт Amnezia VPN](ru-4.png)
 </details>
@@ -106,7 +112,7 @@ Zapret обрабатывает прямые подключения. Для уп
 
 Honey Clit manages proxy and VPN connections on Windows. You can route a browser through a server, exclude a game from the tunnel or use the Windows system proxy. The tray menu lets you switch servers and connection modes.
 
-![Honey Clit 1.19 home screen with sample data](en-0.png)
+![Honey Clit 1.20 home screen with sample data](en-0.png)
 
 ### First connection
 
@@ -132,6 +138,12 @@ Search by country or server name. Manual selection turns off automatic selection
 <summary>Subscriptions and data usage</summary>
 
 Choose a refresh interval or update manually. Hidden subscriptions stay in your profile. Their servers disappear from the list and automatic selection unless another visible source supplies them. The data limit appears when the provider supplies it.
+
+Honey Clit hides pasted links and keys. Select the eye icon to review the input.
+
+If a provider requests a device ID, check the address and select **Allow**. If the provider requires an ID on the first request, change **Device ID · Ask first** to **Device ID · On import** before adding the subscription. Honey Clit still asks for confirmation.
+
+Each provider address gets a separate ID. Permission covers one subscription and one HTTPS origin (host and port). Select **Stop sending device ID** in the subscription menu to revoke it. Remove the device with the provider to free a slot. If a provider only accepts its own apps, ask for a compatible link.
 
 ![Subscriptions](en-7.png)
 </details>

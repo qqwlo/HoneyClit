@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -36,7 +37,25 @@ partial class Shell
         var f=s.Feeds.FirstOrDefault(x=>x.Name==group);
         return f==null?SafeLabel(group,string.IsNullOrEmpty(group)?T("manual"):T("subscriptions")):FeedName(f);
     }
-    string SourceOf(Node n){return n.IsWarp?"Amnezia":s.Visible(n)?SourceName(s.GroupVisible(n.Group)?n.Group:n.OtherGroups.FirstOrDefault(s.GroupVisible)):T("hiddenFeed");}
+    string SourceOf(Node n){
+        if(n.IsWarp)return "Amnezia";
+        string group=s.VisibleSource(n);
+        return group==null?T("hiddenFeed"):SourceName(group);
+    }
+    // Keep only display text. A dropped node must not be kept alive by the search index.
+    sealed class SearchEntry{
+        string name,tag,kind,feed,text;
+        public bool Matches(Node n,string source,string term){
+            var raw=Convert.ToString(n.Config["tag"]);
+            var type=Convert.ToString(n.Config["type"]);
+            if(name!=n.Name||tag!=raw||kind!=type||feed!=source||text==null){
+                name=n.Name;tag=raw;kind=type;feed=source;
+                text=DisplayTitle(n)+" "+Countries.Search(Code(n))+" "+Protocol(n)+" "+source;
+            }
+            return text.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0;
+        }
+    }
+    readonly ConditionalWeakTable<Node,SearchEntry> searchIndex=new ConditionalWeakTable<Node,SearchEntry>();
     static string PingTone(Node n){
         if(n==null||n.Good+n.Bad==0)return "Hint";
         return DelayTone(n.Last);
@@ -204,10 +223,22 @@ partial class Shell
         groupButton.ToolTip=T("clearFilter");
         Relabel(sortButton,T("sort"+s.Sort));
         var term=query.Trim();
-        Func<Node,bool> matches=n=>s.Visible(n)&&(!stars||n.Star)&&(filter==null||n.InGroup(filter))&&
-            (term==""||(DisplayTitle(n)+" "+Countries.Search(Code(n))+" "+Protocol(n)+" "+SourceOf(n))
-            .IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0);
-        var found=s.Nodes.Where(n=>matches(n)&&s.Listed(n));
+        var sources=term.Length==0?null:new Dictionary<string,string>(StringComparer.Ordinal);
+        var found=new List<Node>(s.Nodes.Count);
+        bool hiddenLte=false;
+        foreach(var n in s.Nodes){
+            if((stars&&!n.Star)||(filter!=null&&!n.InGroup(filter)))continue;
+            string group=s.VisibleSource(n);
+            if(group==null)continue;
+            if(sources!=null){
+                string label;
+                if(n.IsWarp)label="Amnezia";
+                else if(!sources.TryGetValue(group,out label))sources[group]=label=SourceName(group);
+                if(!searchIndex.GetOrCreateValue(n).Matches(n,label,term))continue;
+            }
+            if(s.FilteredLte(n)){hiddenLte=true;continue;}
+            found.Add(n);
+        }
         var data=(s.Sort==1?found.OrderBy(n=>DisplayTitle(n)):s.Sort==2?found.OrderBy(n=>n.Score):
             found.OrderBy(n=>n.Last>0?n.Last:int.MaxValue)).ToArray();
         serverFound.Text=T("found",data.Length);
@@ -218,7 +249,7 @@ partial class Shell
         if(data.Length==0){
             bool empty=s.Nodes.Count==0;
             bool hidden=!empty&&!s.Nodes.Any(s.Visible);
-            if(s.ExcludeLte&&s.Nodes.Any(matches))
+            if(hiddenLte)
                 serverEmpty.Content=EmptyBox("servers",T("lteHidden"),T("lteHelp"),Btn(T("showLte"),()=>SetLteFilter(false),null,"Primary"));
             else serverEmpty.Content=EmptyBox("servers",T(empty?"emptyServers":hidden?"hiddenSources":"nothing"),T(empty?"welcomeHint":hidden?"noVisible":"adjustSearch"),
                 Btn(T(empty?"addSubscription":hidden?"subscriptions":"reset"),()=>{if(empty)ImportDialog();else if(hidden)Navigate(Subscriptions);else OpenServers(null);},null,"Primary"));

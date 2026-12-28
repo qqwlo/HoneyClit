@@ -150,6 +150,8 @@ partial class Shell
         apps.Activate(chosen);Check(rulesEditor.Text.EndsWith("UI.exe"),"insert process rule");
         rulesEditor.Clear();
         Navigate(Zapret,false);await Frame(230);Capture("Zapret-Dark");
+        Check(Descendants<TextBlock>(this.content).Any(x=>x.Text=="Zapret")&&
+            !Descendants<TextBlock>(this.content).Any(x=>x.Text.Contains("Flowseal module")||x.Text.Contains("Модуль Flowseal")),"Zapret card title");
         Check(options!=null&&flow.Strategies.Length==24,"embedded strategy catalog in UI");
         Compatibility();await Frame(700);Capture("zapret-compatibility");Dismiss();
         FlowRules();await Frame(235);Capture("zapret-lists");Dismiss();
@@ -286,7 +288,16 @@ partial class Shell
             Console.WriteLine("Input caret "+x);
             Check(x>=12&&x<=17,"import inset");
         }
-        Capture("input-alignment");Dismiss();await Frame(220);
+        var confidential=Descendants<PrivateInput>(dialog).Single();
+        Check(!confidential.Revealed&&confidential.Opacity==0&&!confidential.IsUndoEnabled,"pasted credentials concealed");
+        var peer=System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(confidential);
+        Check(peer!=null&&peer.IsPassword()&&peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Value)==null,"no credentials in automation value");
+        Capture("input-masked");
+        confidential.Reveal(true);await Frame(50);
+        Check(confidential.Opacity==1,"explicit reveal");
+        Capture("input-alignment");confidential.Conceal();
+        Dismiss();await Frame(220);
+        Check(confidential.Text.Length==0&&!confidential.Revealed,"input cleared on close");
         await s.Nodes.Last().Probe(600);
         Check(s.Nodes.Last().Last==0,"unavailable loopback");
         serverSearch.Text="Швеция";Check(nodeList.Items.Count==1,"search by country");serverSearch.Clear();

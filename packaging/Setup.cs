@@ -15,7 +15,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Honey Clit Setup")]
-[assembly: AssemblyVersion("1.19.0.0")]
+[assembly: AssemblyVersion("1.20.0.0")]
 [assembly: AssemblyProduct("Honey Clit")]
 class Setup {
  static readonly Assembly Self=Assembly.GetExecutingAssembly();
@@ -104,7 +104,7 @@ class Setup {
    Stage("Устанавливаем","Проверяем пакет и копируем файлы приложения.","Подождите несколько секунд","Все компоненты уже в пакете","Установка…");
    await Task.Run(()=>Install(desktop));
    busy=false;done=true;
-   Stage("Всё готово","Откройте приложение, чтобы добавить подписку или выбрать профиль WARP.","Honey Clit в меню «Пуск»","Для удаления откройте «Установленные приложения»","Открыть  →");
+   Stage("Установка завершена","Откройте Honey Clit и добавьте подписку или импортируйте конфигурацию VPN.","Honey Clit в меню «Пуск»","Для удаления откройте «Установленные приложения»","Открыть  →");
   }catch{
    busy=false;
    Stage(done?"Не удалось открыть":"Установка прервана","Проверьте доступ к папке, свободное место и целостность пакета.","Повторите попытку","При необходимости скачайте установщик заново","Повторить");

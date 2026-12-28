@@ -11,7 +11,7 @@ using System.Windows.Threading;
 
 partial class Shell
 {
-    readonly DispatcherTimer feedTimer=new DispatcherTimer{Interval=TimeSpan.FromMinutes(1)};
+    readonly DispatcherTimer feedTimer=new DispatcherTimer();
     bool updating;
     Feed inFlight;
     Button addFeed,refreshAll;
@@ -28,17 +28,27 @@ partial class Shell
         return T(one?"serverOne":few?"serverFew":"serverMany",n);
     }
     string FeedName(Feed f){return SafeLabel(f.Title,SafeLabel(f.Name,T("subscriptions")));}
+    string NextFeedName()
+    {
+        var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach(var f in s.Feeds){names.Add(f.Name);names.Add(FeedName(f));}
+        int i=s.Feeds.Count+1;
+        string prefix=T("subscriptions")+" ";
+        while(names.Contains(prefix+i))i++;
+        return prefix+i;
+    }
     static string FeedError(string code)
     {
         bool ru=Words.Russian;
         switch(code){
+            case "deviceRequired":case "deviceLimit":case "deviceRejected":case "deviceUnavailable":return T(code);
             case "redirect":return ru?"Небезопасное перенаправление или цикл":"Unsafe redirect or redirect loop";
             case "charset":return ru?"Неизвестная кодировка ответа":"Unknown response charset";
             case "html":return ru?"Получена страница HTML. Проверьте ссылку подписки.":"Received HTML. Check the subscription link.";
             case "denied":return ru?"Провайдер отклонил Honey Clit. Запросите ссылку для сторонних клиентов.":"The provider rejected Honey Clit. Ask for a third-party client link.";
             case "HTTP 401":return ru?"HTTP 401. Требуется авторизация":"HTTP 401. Authorization required";
             case "HTTP 403":return ru?"HTTP 403. Провайдер запретил доступ":"HTTP 403. Provider denied access";
-            case "HTTP 406":return ru?"HTTP 406. Формат недоступен":"HTTP 406. Format unavailable";
+            case "HTTP 406":case "HTTP 415":return ru?code+". Формат недоступен. Выберите другой формат подписки.":code+". Format unavailable. Choose a different subscription format.";
             case "HTTP 429":return ru?"HTTP 429. Превышен лимит запросов":"HTTP 429. Rate limit reached";
         }
         if(code!=null&&code.StartsWith("HTTP "))return code;
@@ -54,7 +64,7 @@ partial class Shell
     void SetInterval(int hours)
     {
         if(hours>0)s.PreferredHours=hours;
-        s.Hours=hours;Save();RefreshPage();
+        s.Hours=hours;ArmFeedTimer();Save();RefreshPage();
     }
     void IntervalDialog()
     {
@@ -197,11 +207,39 @@ partial class Shell
         if(Busy||updating||Testing)return;
         feed.Hidden=!feed.Hidden;
         if(filter==feed.Name)filter=null;
-        s.EnsureVisible();Save();RefreshPage();
+        s.EnsureVisible();ArmFeedTimer();Save();RefreshPage();
         if(feed.Hidden&&Online&&current!=null&&!s.Visible(current))Notify(T("keepActive"));
     }
     static string[] FeedFormats(){return new[]{Words.Russian?"Авто":"Auto",Words.Russian?"Ссылки / Base64":"Links / Base64","JSON","YAML"};}
     static string FormatTitle(){return Words.Russian?"Формат подписки":"Subscription format";}
+    async Task<bool> RequestDevice(string origin)
+    {
+        if(closing||dialogOpen||!IsVisible||WindowState==WindowState.Minimized)return false;
+        var result=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool approved=false;
+        var allow=Btn(T("deviceAllow"),()=>{approved=true;Dismiss();},null,"Primary");
+        OpenDialog(T("deviceQuestion"),Detail(T("deviceDetail",origin)),470,null,Actions(allow),
+            ()=>result.TrySetResult(approved));
+        using(lifetime.Token.Register(()=>result.TrySetResult(false)))return await result.Task&&!closing;
+    }
+    async void DeviceMenu(Feed feed)
+    {
+        Dismiss();
+        if(!string.IsNullOrEmpty(feed.DeviceOrigin)){
+            Confirm(T("deviceForget"),T("deviceOff"),T("deviceForget"),()=>{
+                feed.DeviceOrigin="";SaveNow();RefreshPage();
+            });
+        }else{
+            Uri uri;
+            if(!Uri.TryCreate(feed.Url,UriKind.Absolute,out uri)||uri.Scheme!="https"||uri.UserInfo.Length!=0){
+                Notify(T("invalid"),true);return;
+            }
+            string origin=SubscriptionDevice.Origin(uri);
+            if(await RequestDevice(origin)&&s.Feeds.Contains(feed)){
+                feed.DeviceOrigin=origin;SaveNow();RefreshPage();
+            }
+        }
+    }
     void FeedMenu(Feed feed)
     {
         var list=V(Option(T("refresh"),"refresh",async()=>{Dismiss();await UpdateFeeds(new[]{feed},true);}),
@@ -214,11 +252,12 @@ partial class Shell
                 if(Busy||updating||current!=null&&current.InGroup(feed.Name)){Notify(T("badSelection"),true);return;}
                 var old=s.Active;s.Feeds.Remove(feed);s.Nodes.RemoveAll(n=>n.Detach(feed.Name));
                 s.FeedEvents.RemoveAll(h=>h.Name==feed.Name);
-                s.Selected=Math.Max(0,s.Nodes.IndexOf(old));s.EnsureVisible();Save();RefreshPage();
+                s.Selected=Math.Max(0,s.Nodes.IndexOf(old));s.EnsureVisible();ArmFeedTimer();Save();RefreshPage();
             },true),null,false,true));
         var formats=FeedFormats();
         int profile=feed.Profile>=0&&feed.Profile<formats.Length?feed.Profile:0;
         list.Children.Add(Option(FormatTitle()+" · "+formats[profile],"settings",()=>SelectDialog(FormatTitle(),formats,profile,i=>{feed.Profile=i;Save();RefreshPage();})));
+        list.Children.Add(Option(T(string.IsNullOrEmpty(feed.DeviceOrigin)?"devicePermit":"deviceForget"),"lock",()=>DeviceMenu(feed)));
         if(!feed.Hidden)list.Children.Insert(1,Option(T("test"),"signal",async()=>{Dismiss();await TestGroup(feed.Name);},T("feedPing")));
         list.Children.Add(Gap(Detail(QuotaText(feed)),0,10,0,6));
         if(feed.Expires>0)list.Children.Add(Detail(T("expires",When(DateTimeOffset.FromUnixTimeSeconds(feed.Expires).LocalDateTime))));
@@ -228,16 +267,22 @@ partial class Shell
     void ImportDialog()
     {
         if(Busy||updating||Testing){Notify(T("busy"));return;}
-        var url=Field("",T("pasteHint"));
-        url.MaxLength=1500000;url.AcceptsReturn=true;url.Height=94;url.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;
-        url.TextWrapping=TextWrapping.Wrap;url.VerticalContentAlignment=VerticalAlignment.Top;url.SpellCheck.IsEnabled=false;
-        url.IsUndoEnabled=false;
+        var url=new PrivateInput();
+        var input=PrivateInputField(url);
         var name=Field("",T("feedName"));name.MaxLength=72;
         var paste=Btn(T("paste"),()=>{
-            try{if(!Clipboard.ContainsText())throw new FormatException();url.Text=Clipboard.GetText();}
+            try{
+                var text=Clipboard.GetText();
+                if(string.IsNullOrWhiteSpace(text))throw new FormatException();
+                if(text.Length>url.MaxLength){Notify(T("inputTooLong"),true);return;}
+                url.Conceal();url.Text=text;
+            }
             catch{Notify(T("pasteError"),true);}
         },"clip","Flat");
         int profile=0;
+        bool withDevice=false;
+        Button device=null;
+        device=Small(T("deviceAsk"),()=>{withDevice=!withDevice;device.Content=T(withDevice?"deviceWith":"deviceAsk");});
         var formats=FeedFormats();
         Button format=null;
         format=Small(FormatTitle()+" · "+formats[0],()=>{profile=(profile+1)%formats.Length;format.Content=FormatTitle()+" · "+formats[profile];});
@@ -250,16 +295,21 @@ partial class Shell
             if(Store.IsSubscription(raw)||raw.StartsWith("https://",StringComparison.OrdinalIgnoreCase)&&group!=""&&Uri.IsWellFormedUriString(raw,UriKind.Absolute)){
                 source=s.Feeds.FirstOrDefault(f=>f.Url==raw);
                 if(source==null){
-                    if(group==""||SafeLabel(group,"")=="")group=T("subscriptions")+" "+(s.Feeds.Count+1);
+                    if(group==""||SafeLabel(group,"")=="")group=NextFeedName();
                     if(s.Feeds.Any(f=>f.Name==group)){Notify(T("duplicateName"),true);return;}
                     source=new Feed{Name=group,Url=raw,Profile=profile,Named=name.Text.Trim()!=""};
                 }
             }
-            if(source!=null&&profile!=0)source.Profile=profile;
             Dismiss();
-            await ImportOne(raw,source,true);
+            await ImportOne(raw,source,true,formatOverride:profile==0?(int?)null:profile,withDevice:withDevice);
         },null,"Primary");
-        OpenDialog(T("addDialog"),V(Detail(T("pasteHint")),Gap(url,0,12),Gap(HintBox(name,T("optionalName")),0,10),Gap(format,0,10)),515,url,Between(paste,Actions(submit)),()=>url.Clear());
+        EventHandler conceal=(o,e)=>url.Conceal();
+        Deactivated+=conceal;
+        var preferences=Cols(-1.07,8,-1);
+        At(preferences,format);At(preferences,device,2);
+        OpenDialog(T("addDialog"),V(Detail(T("pasteHint")),Gap(input,0,12),Gap(HintBox(name,T("optionalName")),0,10),Gap(preferences,0,10)),515,url,Between(paste,Actions(submit)),()=>{
+            Deactivated-=conceal;url.Clear();
+        });
     }
 
     async Task PendingFeed()
@@ -269,18 +319,47 @@ partial class Shell
         try{
             var pending=Store.Read<Feed>("pending-feed");
             if(Store.IsSubscription(pending.Url)&&!s.Feeds.Any(f=>f.Url==pending.Url)){
-                pending.Name=T("subscriptions")+" "+(s.Feeds.Count+1);
+                pending.Name=NextFeedName();
                 if(!await ImportOne("",pending,true))return;
             }
             File.Delete(path);
         }catch{Notify(T("incompatible"),true);}
     }
 
+    // A single wake-up for the earliest visible subscription. The previous
+    // one-minute poll also ran when no subscriptions or updates were enabled.
+    internal TimeSpan? FeedDelay(DateTime now)
+    {
+        if(s.Hours<=0)return null;
+        DateTime first=DateTime.MaxValue;
+        foreach(var feed in s.Feeds)if(!feed.Hidden){
+            var due=Due(feed);
+            if(due<first)first=due;
+        }
+        if(first==DateTime.MaxValue)return null;
+        var wait=first-now;
+        if(wait<=TimeSpan.Zero)return TimeSpan.FromSeconds(Busy||Testing||updating?30:1);
+        // DispatcherTimer intervals must fit into an Int32 of milliseconds.
+        return wait>TimeSpan.FromDays(7)?TimeSpan.FromDays(7):
+            wait<TimeSpan.FromSeconds(1)?TimeSpan.FromSeconds(1):wait;
+    }
+    void ArmFeedTimer()
+    {
+        feedTimer.Stop();
+        if(closing||isolated)return;
+        var wait=FeedDelay(DateTime.Now);
+        if(!wait.HasValue)return;
+        feedTimer.Interval=wait.Value;
+        feedTimer.Start();
+    }
     async Task RefreshDue()
     {
-        if(closing||Busy||Testing||updating||s.Hours==0)return;
-        var due=s.Feeds.Where(f=>!f.Hidden&&Due(f)<=DateTime.Now).ToArray();
-        if(due.Length>0)await UpdateFeeds(due,false);
+        feedTimer.Stop();
+        try{
+            if(closing||Busy||Testing||updating||s.Hours==0)return;
+            var due=s.Feeds.Where(f=>!f.Hidden&&Due(f)<=DateTime.Now).ToArray();
+            if(due.Length>0)await UpdateFeeds(due,false);
+        }finally{ArmFeedTimer();}
     }
     async Task UpdateFeeds(Feed[] feeds,bool manual)
     {
@@ -288,12 +367,15 @@ partial class Shell
         int ok=0;
         foreach(var feed in feeds){
             if(closing)return;
-            if(s.Feeds.Contains(feed)&&await ImportOne(null,feed,false))ok++;
+            if(s.Feeds.Contains(feed)&&await ImportOne(null,feed,false,interactive:manual))ok++;
         }
-        if(manual&&!closing)Notify(T("refreshAllResult",ok,feeds.Length),ok!=feeds.Length);
+        if(manual&&!closing){
+            if(feeds.Length==1&&ok==0&&!string.IsNullOrEmpty(feeds[0].Failure))Notify(FeedError(feeds[0].Failure),true);
+            else Notify(T("refreshAllResult",ok,feeds.Length),ok!=feeds.Length);
+        }
     }
 
-    async Task<bool> ImportOne(string raw,Feed source,bool manual,CancellationToken? recovery=null,IWebProxy recoveryProxy=null)
+    async Task<bool> ImportOne(string raw,Feed source,bool manual,CancellationToken? recovery=null,IWebProxy recoveryProxy=null,int? formatOverride=null,bool interactive=false,bool withDevice=false)
     {
         if(updating||closing||Busy&&!recovery.HasValue)return false;
         updating=true;inFlight=source;RefreshPage();
@@ -301,9 +383,25 @@ partial class Shell
         try{
             Feed feed=null;
             if(source!=null){
-                feed=new Feed{Name=source.Name,Url=source.Url,Hidden=source.Hidden,Profile=source.Profile,Named=source.Named};
-                raw=recovery.HasValue&&!isolated?await Store.Fetch(feed,recovery.Value,true,recoveryProxy):
-                    await downloadFeed(feed,recovery??lifetime.Token);
+                feed=new Feed{Name=source.Name,Url=source.Url,Hidden=source.Hidden,Profile=formatOverride??source.Profile,Named=source.Named,DeviceOrigin=source.DeviceOrigin};
+                if(withDevice&&manual&&string.IsNullOrEmpty(feed.DeviceOrigin)){
+                    string origin=SubscriptionDevice.Origin(new Uri(feed.Url));
+                    if(!await RequestDevice(origin)){error="cancelled";return false;}
+                    feed.DeviceOrigin=origin;
+                }
+                string requested=null;
+                try{
+                    raw=recovery.HasValue&&!isolated?await Store.Fetch(feed,recovery.Value,true,recoveryProxy):
+                        await downloadFeed(feed,recovery??lifetime.Token);
+                }catch(FeedException ex){
+                    if(ex.Message!="deviceRequired"||ex.Origin==null||recovery.HasValue||!(manual||interactive)||withDevice)throw;
+                    requested=ex.Origin;
+                }
+                if(requested!=null){
+                    if(!await RequestDevice(requested))throw new FeedException("deviceRequired");
+                    feed.DeviceOrigin=requested;
+                    raw=await downloadFeed(feed,lifetime.Token);
+                }
                 if(source.Named||string.IsNullOrWhiteSpace(feed.Title))feed.Title=source.Title;
             }
             int skipped=0;
@@ -336,13 +434,13 @@ partial class Shell
         finally{
             updating=false;inFlight=null;
             if(!closing){
-                if(source!=null&&(!recovery.HasValue||!recovery.Value.IsCancellationRequested)){
+                if(source!=null&&error!="cancelled"&&(!recovery.HasValue||!recovery.Value.IsCancellationRequested)){
                     if(error!=null){source.Attempt=DateTime.Now;source.Failure=error;}
                     s.FeedEvents.Insert(0,new FeedEvent{Name=source.Name,At=DateTime.Now,Error=error});
                     if(s.FeedEvents.Count>30)s.FeedEvents.RemoveRange(30,s.FeedEvents.Count-30);
                 }
-                if(error!=null&&manual)Notify(FeedError(error),true);
-                SaveNow();RefreshPage();
+                if(error!=null&&error!="cancelled"&&manual)Notify(FeedError(error),true);
+                ArmFeedTimer();SaveNow();RefreshPage();
             }
         }
         return error==null;

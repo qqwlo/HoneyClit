@@ -246,15 +246,44 @@ partial class Engine {
   [System.Runtime.Serialization.DataMember(Name="downloadTotal",IsRequired=true)] public long Download{get;set;}
   [System.Runtime.Serialization.DataMember(Name="uploadTotal",IsRequired=true)] public long Upload{get;set;}
  }
+ // The bundled core ends its compact /connections snapshot with the totals.
+ // Anchor both fields to the final object end; per-connection metadata is unrelated.
+ static readonly System.Text.RegularExpressions.Regex TotalFields=new System.Text.RegularExpressions.Regex(
+  @"(?:\]|null),""downloadTotal"":([0-9]{1,19}),(?:""memory"":[0-9]{1,20},)?""uploadTotal"":([0-9]{1,19})\}[\r\n]*\z",
+  System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+ internal static long[] CompactTotals(Stream stream){
+  if(!stream.CanSeek)return null;
+  int count=(int)Math.Min(128L,stream.Length);
+  if(count==0)return null;
+  var tail=new byte[count];
+  stream.Seek(-count,SeekOrigin.End);
+  try{
+   int offset=0;
+   while(offset<count){
+    int read=stream.Read(tail,offset,count-offset);
+    if(read==0)return null;
+    offset+=read;
+   }
+   var match=TotalFields.Match(Encoding.ASCII.GetString(tail));
+   long down,up;
+   if(match.Success&&long.TryParse(match.Groups[1].Value,out down)&&long.TryParse(match.Groups[2].Value,out up))
+    return new[]{down,up};
+   return null;
+  }finally{stream.Position=0;}
+ }
  public async Task<long[]> Totals(){
   var client=counters;
   if(client==null)throw new InvalidOperationException();
-  // Decode just the counters, never materialize the full per-connection object graph on the UI thread.
-  byte[] data=await client.GetByteArrayAsync("http://127.0.0.1:"+Api+"/connections").ConfigureAwait(false);
-  using(var stream=new MemoryStream(data,false)){
-   var serializer=new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(TrafficTotals));
-   var totals=(TrafficTotals)serializer.ReadObject(stream);
-   return new[]{totals.Download,totals.Upload};
+  // Keep the HTTP size and time limits. Read from its buffer without copying the entire body.
+  using(var response=await client.GetAsync("http://127.0.0.1:"+Api+"/connections").ConfigureAwait(false)){
+   response.EnsureSuccessStatusCode();
+   using(var stream=await response.Content.ReadAsStreamAsync().ConfigureAwait(false)){
+    var fast=CompactTotals(stream);
+    if(fast!=null)return fast;
+    var serializer=new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(TrafficTotals));
+    var totals=(TrafficTotals)serializer.ReadObject(stream);
+    return new[]{totals.Download,totals.Upload};
+   }
   }
  }
  [DllImport("kernel32.dll")]static extern IntPtr CreateJobObject(IntPtr attr,string name);

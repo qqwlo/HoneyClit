@@ -35,6 +35,22 @@ copied|Скопировано|Copied
 clear|Очистить|Clear
 paste|Из буфера|Paste
 pasteError|Буфер обмена недоступен или пуст.|Clipboard unavailable or empty.
+inputHidden|Данные скрыты|Input hidden
+showInput|Показать данные|Show input
+hideInput|Скрыть данные|Hide input
+inputTooLong|Слишком много данных. Разделите список и добавьте его по частям.|This list is too long. Split it into smaller parts and import each one separately.
+deviceAsk|ID устройства · По запросу|Device ID · Ask first
+deviceWith|ID устройства · При импорте|Device ID · On import
+devicePermit|Разрешить ID устройства|Allow device ID
+deviceForget|Отключить отправку ID|Stop sending device ID
+deviceQuestion|Передать ID устройства?|Share device ID?
+deviceDetail|Провайдер {0} получит постоянный ID этого компьютера для своей подписки и название ОС Windows. Это может занять одно место в лимите устройств. Разрешение действует и при обновлении подписки. Его можно отозвать в меню подписки.|{0} will receive a device ID specific to this computer and provider, plus the OS name Windows. This may use one device slot. Permission applies to subscription refreshes. You can revoke it in the subscription menu.
+deviceAllow|Разрешить|Allow
+deviceOff|При следующих обновлениях Honey Clit не отправит ID. Чтобы освободить место в лимите, удалите устройство у провайдера.|Honey Clit will no longer send the ID on refresh. To free the device slot, remove the device with your provider.
+deviceRequired|Провайдер запрашивает ID устройства. Обновите подписку вручную и подтвердите отправку.|Device ID required. Refresh the subscription manually to review the request.
+deviceLimit|Достигнут лимит устройств. Удалите старое устройство у провайдера и повторите обновление.|Device limit reached. Remove an old device with your provider and refresh again.
+deviceRejected|Провайдер не принял ID устройства. Уточните у него условия подключения.|The provider did not accept the device ID. Ask the provider about their requirements.
+deviceUnavailable|Windows не вернула ID устройства. Повторите попытку или запросите у провайдера другой способ подключения.|Windows could not supply a device ID. Try again or ask the provider for another connection method.
 ok|Готово|Done
 refresh|Обновить|Refresh
 showMore|Другие действия|More actions
@@ -374,7 +390,6 @@ flowDirect|Проверка напрямую…|Checking the direct connection�
 flowBaseline|До запуска Zapret доступно {0} из {1} сайтов.|Before Zapret, {0} of {1} sites were reachable.
 flowResult|Лучший результат — {0} · {1} мс|Best result — {0} · {1} ms
 flowReady|Готов к запуску|Ready to start
-flowHeading|Модуль Flowseal {0}|Flowseal module {0}
 flowInfo|Zapret обрабатывает прямые подключения. При запуске TUN Honey Clit перезапускает свою службу Zapret, если она работает.|Zapret handles direct connections. When TUN starts, Honey Clit restarts its own Zapret service if it is running.
 flowStart|Установить и запустить|Install and start
 flowApply|Применить и запустить|Apply and start
@@ -385,12 +400,12 @@ flowStrategy|Стратегия|Strategy
 flowAutoStart|Запускать службу с Windows|Start service with Windows
 flowAutomatic|Подобрать автоматически|Find best strategy
 flowNeedStop|Для подбора отключите прокси Honey Clit и остановите Zapret. Службу можно запустить после теста.|Disconnect Honey Clit and stop Zapret for the test. Start the service afterwards.
-flowAskTest|Запустим по очереди до {0} встроенных стратегий с WinDivert и проверим HTTPS на discord.com и youtube.com. Во время теста меняется обработка трафика на всём ПК. Можно отменить в любой момент. Служба не устанавливается.|Up to {0} built-in strategies will run one at a time with WinDivert. HTTPS is tested on discord.com and youtube.com. This affects traffic on the whole PC during testing. Cancel at any time. No Zapret service is installed.
-flowAskStart|Стратегия {0}. Windows запросит права администратора. Установим службу Zapret и запустим WinDivert для всего компьютера. Служба продолжит работу после закрытия приложения. Её можно остановить или удалить здесь.|Strategy {0}. Windows will request administrator access. The Zapret service and WinDivert run system-wide. The service stays active after closing the app. You can stop or remove it here.
+flowAskTest|Zapret проверит до {0} стратегий на discord.com и youtube.com по HTTPS. На время проверки WinDivert обрабатывает трафик всего компьютера. Проверку можно отменить. Служба не устанавливается.|Zapret will test up to {0} strategies over HTTPS on discord.com and youtube.com. WinDivert processes traffic across the computer during the test. You can cancel at any time. No service is installed.
+flowAskStart|Стратегия «{0}». Windows запросит права администратора для установки службы Zapret и запуска WinDivert на всём компьютере. Служба работает и после выхода из Honey Clit. Остановить или удалить её можно здесь.|Strategy “{0}”. Windows will request administrator access to install the Zapret service and start WinDivert system-wide. The service stays active after you exit Honey Clit. You can stop or remove it here.
 flowAskDelete|Остановить и удалить только службу Zapret и файлы, установленные Honey Clit? Настройки профиля сохранятся. Общий драйвер WinDivert может оставаться в памяти до перезагрузки.|Stop and remove only the Zapret service and files installed by Honey Clit? Profile settings are retained. The shared WinDivert driver may remain loaded until reboot.
 flowAskStop|Остановить Zapret для всего компьютера? Если включён запуск с Windows, служба снова запустится при перезагрузке.|Stop Zapret on this computer? If automatic startup is enabled it will restart at the next boot.
-flowLocked|Обнаружена другая установка Zapret. Её файлы и служба останутся без изменений. Для встроенной версии сначала убери конфликтующую установку её штатными средствами.|Another installation of Zapret was found. Its files and service will remain unchanged. Use its own controls to remove the conflicting installation first.
-flowActive|Уже запущен другой экземпляр Zapret или идёт проверка. Заверши его перед запуском.|Another Zapret instance or test is running. Stop it before continuing.
+flowLocked|На компьютере уже установлен Zapret. Чтобы использовать встроенную версию, сначала удалите другую установку её штатными средствами.|Zapret is already installed on this computer. Use its uninstaller before starting the built-in version.
+flowActive|Zapret уже запущен или идёт проверка. Дождитесь окончания проверки или остановите другой экземпляр.|Zapret is running or a test is in progress. Wait for the test to finish or stop the other instance.
 flowBFE|Служба фильтрации Windows (BFE) не запущена. Без неё WinDivert не сможет работать.|The Windows Base Filtering Engine (BFE) is stopped. WinDivert needs it to run.
 flowInvalid|Не удалось проверить пакет или списки. Проверьте порты и правила, при необходимости верните встроенный IPSet.|Could not validate package or lists. Check ports and rules, or use the bundled IPSet.
 flowFailed|Служба не запустилась. Проверьте доступ к WinDivert и наличие других сетевых фильтров.|The service did not start. Check access to WinDivert and other network filters.
@@ -406,7 +421,7 @@ flowDefaults|Вернуть исходные параметры?|Restore default
 flowReset|Порты, стратегия и списки вернутся к встроенным значениям. Для изменения работающей службы понадобится применить настройки.|Restore built-in ports, strategy and lists. Apply settings to update the running service.
 flowFilters|Фильтры трафика|Traffic filters
 flowGame|Игровой фильтр|Game filter
-flowGameHelp|Включай для голосового чата или игр. Сузь диапазон до нужных портов, если фильтр мешает другим приложениям.|For voice or games. Use narrower port ranges if filtering affects other apps.
+flowGameHelp|Для игр и голосового чата. Если фильтр мешает другим приложениям, укажите только нужные порты.|For games and voice chat. If the filter affects other apps, limit it to the ports you need.
 flowPorts|Порты игр|Game ports
 flowPortsHelp|Числа от 1 до 65535 и диапазоны через запятую. Например, 443,5000-5100.|Numbers from 1 to 65535 and comma-separated ranges, e.g. 443,5000-5100.
 flowIp|Фильтр IPSet|IPSet filter
@@ -422,7 +437,7 @@ flowExcludeIP|Исключить IP и сети|Exclude IPs and networks
 flowRulesHelp|По одной записи в строке. Домены указывайте без протокола и пути, сети — в формате CIDR.|One entry per line. Use domains without a protocol or path, and CIDR for networks.
 flowData|Шаблоны UDP|UDP templates
 flowOriginal|По умолчанию|Default
-flowAbout|О модуле|About the module
+flowAbout|О Zapret|About Zapret
 flowPreflight|Проверка перед запуском|Preflight checks
 flowPackage|Пакет проверен · {0} стратегий|Verified bundle · {0} strategies
 flowSystem|Служба фильтрации Windows|Windows filtering service
@@ -431,12 +446,12 @@ flowDraft|Выберите стратегию или запустите авто
 flowTools|Списки и обновления|Lists and updates
 flowUpdates|Проверять версию при запуске|Check version on startup
 flowLatest|Проверить версию|Check version
-flowUpToDate|Установлена актуальная версия Flowseal {0}.|Flowseal {0} is up to date.
-flowNew|На GitHub доступна версия Flowseal {0}. Встроенная версия {1} сохранена.|Flowseal {0} is available on GitHub. Built-in version {1} was retained.
+flowUpToDate|Установлена последняя версия Zapret ({0}).|Zapret is up to date ({0}).
+flowNew|На GitHub доступен Zapret {0}. В Honey Clit используется версия {1}.|Zapret {0} is available on GitHub. Honey Clit uses version {1}.
 flowUpdateIp|Обновить IPSet|Refresh IPSet
-flowUseIp|Использовать проверенный список из {0} сетей с GitHub Flowseal? Применение настроек переключит IPSet на него.|Use the validated list of {0} networks from Flowseal on GitHub? Applying settings will switch IPSet to this list.
+flowUseIp|Загрузить с GitHub список из {0} сетей для IPSet? Новый список начнёт действовать после применения настроек.|Use the list of {0} networks from GitHub for IPSet? Apply the settings to switch lists.
 flowHosts|Посмотреть hosts|Preview hosts
-flowHostsHelp|Список Flowseal для ручной проверки. Системный файл hosts остаётся без изменений. Перед использованием проверьте адреса.|Flowseal list for manual review. The system hosts file is unchanged. Check addresses before using them.
+flowHostsHelp|Проверьте адреса перед использованием. Honey Clit не меняет системный файл hosts.|Check the addresses before using them. Honey Clit leaves the system hosts file unchanged.
 flowListError|Не удалось получить или проверить данные GitHub. Текущие настройки сохранены.|Could not fetch or verify GitHub data. Current settings are retained.
 flowBackup|Сохранить настройки|Export settings
 flowImport|Загрузить настройки|Import settings
@@ -469,7 +484,7 @@ flowDNS|DNS на активном адаптере|DNS on an active adapter
 flowDNSHint|Проверьте подключение и адреса DNS в параметрах сети Windows.|Check your connection and DNS settings in Windows.
 flowProxy|Системный прокси|System proxy
 flowProxyHint|Прокси может изменить результат подбора. Для сравнения проверьте доступность без него.|A proxy may affect test results. Compare connectivity without it.
-flowTimestampHint|Некоторые стратегии Flowseal используют метки времени TCP. При отключённых метках подберите другую стратегию.|Some Flowseal strategies use TCP timestamps. Try another strategy if timestamps are disabled.
+flowTimestampHint|Для некоторых стратегий Zapret нужны метки времени TCP. Если они отключены, выберите другую стратегию.|Some Zapret strategies require TCP timestamps. If they are disabled, choose another strategy.
 flowNoChange|Проверка читает настройки этого компьютера. Службы, параметры TCP и DNS остаются без изменений.|This check reads local settings only. Services, TCP settings and DNS stay unchanged.
 feedPing|Минимальный пинг среди проверенных серверов подписки.|Lowest latency among the tested servers in this subscription.
 flowMissing|Не найден файл модуля или обновлённый список IPSet. Верните встроенный список и проверьте целостность сборки.|A module file or the updated IPSet is missing. Restore the bundled list and check the build.
@@ -488,10 +503,6 @@ PowerLost|Связь потеряна|Connection lost
 warp|Amnezia VPN|Amnezia VPN
 intro4|Подключение по ключу AmneziaWG или WireGuard.|Connect with an AmneziaWG or WireGuard key.
 warpProfiles|Серверы VPN|VPN servers
-warpCreate|Создать профиль|Create profile
-warpTerms|Условия Cloudflare ↗|Cloudflare terms ↗
-warpAccept|Принимаю и создаю|Accept and create
-warpConsent|Будет зарегистрировано новое устройство WARP. Cloudflare получит открытый ключ, ваш IP и подтверждение согласия с условиями. Закрытый ключ останется на компьютере. Регистрация через сторонний клиент может быть недоступна.|Register a new WARP device. Cloudflare receives the public key, your IP and acceptance of its terms. The private key stays on your computer. Registration via a third-party client may be unavailable.
 warpImport|Открыть файл|Open file
 warpNew|Добавить сервер|Add server
 warpHint|Используйте клиентский ключ с одним узлом и полным маршрутом IPv4. Ключ хранится в зашифрованном виде на этом компьютере.|Use a single-peer client key with a full IPv4 route. The key is encrypted on this computer.
@@ -501,9 +512,6 @@ warpStart|Вставьте ключ vpn:// или откройте файл .vpn
 warpSaved|Сохранён|Saved
 warpFile|Импорт|Imported
 warpInvalid|Проверьте PrivateKey, PublicKey, Address, Endpoint, DNS и MTU (1280–1500). Скрипты и несколько узлов не поддерживаются.|Check PrivateKey, PublicKey, Address, Endpoint, DNS and MTU (1280–1500). Scripts and multiple peers are unsupported.
-warpLimit|Cloudflare ограничил регистрацию. Попробуйте позже.|Registration rate limited. Try again later.
-warpRegistration|Cloudflare не подтвердил регистрацию. Можно импортировать готовый .conf.|Cloudflare registration was not confirmed. You can import a .conf file.
-warpIPv6|Cloudflare не выдал адрес IPv6.|Cloudflare did not supply an IPv6 address.
 warpDuplicate|Этот сервер уже добавлен.|This server is already saved.
 warpReady|Сервер добавлен. Нажмите «Подключить» для проверки связи.|Server added. Connect to verify the tunnel.
 warpFailed|Не удалось запустить VPN или подтвердить связь через туннель.|Could not start VPN or verify tunnel connectivity.

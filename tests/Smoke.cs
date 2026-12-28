@@ -4,6 +4,18 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading.Tasks;
+partial class Engine {
+ internal async Task CheckCounterShape(){
+  using(var response=await counters.GetAsync("http://127.0.0.1:"+Api+"/connections"))
+  using(var body=await response.Content.ReadAsStreamAsync()){
+   var totals=CompactTotals(body);
+   if(totals==null)throw new Exception("Core did not use compact counters");
+   var expected=(TrafficTotals)new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(TrafficTotals)).ReadObject(body);
+   if(totals[0]!=expected.Download||totals[1]!=expected.Upload)throw new Exception("Counter mismatch");
+  }
+  Console.WriteLine("Compact counters match core snapshot");
+ }
+}
 class Smoke {
  static void Main(){
   try{Test().GetAwaiter().GetResult();}catch(Exception e){Console.WriteLine(e);Environment.ExitCode=1;}
@@ -47,11 +59,20 @@ class Smoke {
    var m=Import.Parse("http://127.0.0.1:"+port+"#test");
    Engine.Validate(m);s.Merge(m,"");s.Merge(m,"");Store.Save(s);s=Store.Read<State>();
    if(s.Nodes.Count!=1||s.Active.Name!="test")throw new Exception();
+   string statePath=Path.Combine(Store.Dir,"state");
+   bool locked=false;
+   using(var held=new FileStream(statePath,FileMode.Open,FileAccess.Read,FileShare.Read)){
+    try{Store.Save(new State());}catch(IOException){locked=true;}catch(UnauthorizedAccessException){locked=true;}
+   }
+   if(!locked||Store.Read<State>().Active.Name!="test"||Directory.GetFiles(Store.Dir,"*.new").Length!=0)
+    throw new Exception("incomplete profile replacement");
+   Console.WriteLine("Locked profile kept and temporary file removed");
    for(int i=0;i<4;i++){s.Mode=i;s.Policy=1;s.Rules="example.org\n192.0.2.0/24"+(i==2?"\nfoo.exe":"");var cfg=Engine.Config(s,s.Active,38125,"test");
-    try{Engine.Check(cfg);}catch{Console.WriteLine(Store.Json(cfg));throw;}}
+    Engine.Check(cfg);}
    Console.WriteLine("Modes check OK");
    s.Mode=0;s.Policy=0;
    await engine.Start(s,s.Active,()=>{});
+   await engine.CheckCounterShape();
    var reply=Task.Run(async ()=>{
     using(var peer=await server.AcceptTcpClientAsync()){
      var stream=peer.GetStream();var b=new byte[4096];int read=await stream.ReadAsync(b,0,b.Length);
@@ -66,6 +87,7 @@ class Smoke {
     var req=Encoding.ASCII.GetBytes("CONNECT 192.0.2.1:443 HTTP/1.1\r\nHost: 192.0.2.1:443\r\n\r\n");
     stream.Write(req,0,req.Length);
     if(!Encoding.ASCII.GetString(b,0,stream.Read(b,0,b.Length)).Contains("200"))throw new Exception("CONNECT");
+    await engine.CheckCounterShape();
     stream.WriteByte(42);if(stream.ReadByte()!=42)throw new Exception("echo");
    }
    await reply;await Task.Delay(1100);

@@ -61,7 +61,7 @@ partial class Shell
     {
         if(e.Mode==PowerModes.Resume){
             NetworkChanged(sender,e);
-            if(!closing)Dispatcher.BeginInvoke(new Action(ScheduleSmart));
+            if(!closing)Dispatcher.BeginInvoke(new Action(()=>{ScheduleSmart();ArmFeedTimer();}));
         }
     }
     void Appearance(object sender,UserPreferenceChangedEventArgs e)

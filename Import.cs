@@ -318,6 +318,15 @@ public static class Import
         {
             Require(text != null && text.Length <= 4194304);
             text = text.Trim().TrimStart('\ufeff');
+            // Metadata comments may precede a JSON document or Base64 block.
+            int offset=0;
+            while(offset<text.Length&&text[offset]=='#'){
+                int next=text.IndexOf('\n',offset);
+                Require(next>=0);
+                offset=next+1;
+                while(offset<text.Length&&char.IsWhiteSpace(text[offset]))offset++;
+            }
+            if(offset!=0)text=text.Substring(offset);
             if (!text.Contains("://")&&!text.StartsWith("{")&&!text.StartsWith("[")&&!text.Contains("proxies:"))
                 text=Decode(Regex.Replace(text,@"\s+","")).Trim().TrimStart('\ufeff');
             var results = new List<Map>();

@@ -38,14 +38,15 @@ partial class Shell
         retryTimer.Tick+=async(o,e)=>await ResumeConnection();
         feedTimer.Tick+=async(o,e)=>await RefreshDue();
         smartTimer.Tick+=(o,e)=>ScheduleSmart();
-        feedTimer.Start();
     }
     void UpdateCadence()
     {
-        bool visible=IsVisible&&WindowState!=System.Windows.WindowState.Minimized;
+        bool visible=IsVisible&&WindowState!=System.Windows.WindowState.Minimized&&page==Home;
         var target=TimeSpan.FromSeconds(visible?1:10);
+        bool resuming=visible&&pulse.Interval>target;
         if(pulse.Interval!=target)pulse.Interval=target;
         pulse.IsEnabled=!closing&&Online;
+        if(resuming&&pulse.IsEnabled&&clock.ElapsedMilliseconds-stamp>=1000)ReadStats();
     }
     Task ReadStats()
     {

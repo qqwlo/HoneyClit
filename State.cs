@@ -25,9 +25,12 @@ public class Node {
  static readonly System.Text.RegularExpressions.Regex LteMark=new System.Text.RegularExpressions.Regex(
     @"(?<![A-Z])LTE(?![A-Z])",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.CultureInvariant);
  public List<SourceLabel> Labels=new List<SourceLabel>();
- public bool MarkedLte(Func<string,bool> visible){
-  return LteMark.IsMatch(Alias??"")||LteMark.IsMatch(Convert.ToString(Config["tag"]))||
-      Labels.Any(x=>visible(x.Group)&&LteMark.IsMatch(x.Tag));
+ public bool MarkedLte(State state){
+  var tag=Convert.ToString(Config["tag"]);
+  if((!String.IsNullOrEmpty(Alias)&&LteMark.IsMatch(Alias))||LteMark.IsMatch(tag))return true;
+  foreach(var label in Labels)
+   if(label.Tag!=tag&&state.GroupVisible(label.Group)&&LteMark.IsMatch(label.Tag))return true;
+  return false;
  }
  public void SetTag(string group,string tag){
   var label=Labels.FirstOrDefault(x=>x.Group==group);
@@ -84,6 +87,7 @@ public class Node {
 }
 public class Feed {
  public string Name,Url,Info="";
+ public string DeviceOrigin="";
  public DateTime Updated;
  public int Skipped,Profile;
  public bool Hidden,Named;
@@ -178,12 +182,23 @@ public class State : AppearanceSettings {
  public string Rules="";
  public long Down,Up;
  [ScriptIgnore] public Node Active {get{return Nodes.ElementAtOrDefault(Selected);}}
- public bool GroupVisible(string g){return string.IsNullOrEmpty(g)||!Feeds.Any(f=>f.Name==g&&f.Hidden);}
- public bool Visible(Node n){return n!=null&&(GroupVisible(n.Group)||n.OtherGroups.Any(GroupVisible));}
- public bool Listed(Node n){return Visible(n)&&(n.IsWarp||!ExcludeLte||!n.MarkedLte(GroupVisible));}
+ public bool GroupVisible(string g){
+  if(!String.IsNullOrEmpty(g))foreach(var f in Feeds)if(f.Hidden&&f.Name==g)return false;
+  return true;
+ }
+ public string VisibleSource(Node n){
+  if(n==null)return null;
+  if(GroupVisible(n.Group))return n.Group??"";
+  foreach(var group in n.OtherGroups)if(GroupVisible(group))return group??"";
+  return null;
+ }
+ public bool Visible(Node n){return VisibleSource(n)!=null;}
+ public bool FilteredLte(Node n){return ExcludeLte&&!n.IsWarp&&n.MarkedLte(this);}
+ public bool Listed(Node n){return Visible(n)&&!FilteredLte(n);}
  public bool Eligible(Node n){return Listed(n)&&!n.IsWarp;}
  public void EnsureVisible(){
-  foreach(var n in Nodes)n.ShowLabel(GroupVisible);
+  Func<string,bool> visible=GroupVisible;
+  foreach(var n in Nodes)n.ShowLabel(visible);
   if(!Listed(Active))Selected=Nodes.FindIndex(Listed);
  }
  public void Normalize(){
@@ -247,7 +262,10 @@ public class State : AppearanceSettings {
   return added;
  }
 }
-class FeedException:Exception {public FeedException(string code):base(code){}}
+class FeedException:Exception {
+ internal readonly string Origin;
+ public FeedException(string code,string origin=null):base(code){Origin=origin;}
+}
 static class Store {
 #if PORTABLE
  public static string Dir=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Data");
@@ -269,13 +287,28 @@ static class Store {
  public static void Save(object o,string name="state"){
   Directory.CreateDirectory(Dir);
   string f=Path.Combine(Dir,name);
-  var b=ProtectedData.Protect(Encoding.UTF8.GetBytes(Json(o)),null,DataProtectionScope.CurrentUser);
-  File.WriteAllBytes(f+".new",b);
-  if(File.Exists(f))File.Replace(f+".new",f,null);else File.Move(f+".new",f);
+  byte[] clear=Encoding.UTF8.GetBytes(Json(o)),encrypted;
+  try{encrypted=ProtectedData.Protect(clear,null,DataProtectionScope.CurrentUser);}
+  finally{Array.Clear(clear,0,clear.Length);}
+  string temporary=f+"."+Guid.NewGuid().ToString("N")+".new";
+  bool created=false;
+  try{
+   using(var output=new FileStream(temporary,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+    created=true;
+    output.Write(encrypted,0,encrypted.Length);
+   }
+   if(File.Exists(f))File.Replace(temporary,f,null);else File.Move(temporary,f);
+   created=false;
+  }finally{
+   if(created)try{File.Delete(temporary);}catch(IOException){}catch(UnauthorizedAccessException){}
+  }
  }
  public static T Read<T>(string name="state") where T:new(){
   string f=Path.Combine(Dir,name);
-  return File.Exists(f)?Parse<T>(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(f),null,DataProtectionScope.CurrentUser))):new T();
+  if(!File.Exists(f))return new T();
+  var clear=ProtectedData.Unprotect(File.ReadAllBytes(f),null,DataProtectionScope.CurrentUser);
+  try{return Parse<T>(Encoding.UTF8.GetString(clear));}
+  finally{Array.Clear(clear,0,clear.Length);}
  }
  public static bool IsSubscription(string raw){
   Uri u;
@@ -300,7 +333,23 @@ static class Store {
  static bool ClientDenied(string body){
   string text=body.Substring(0,Math.Min(4096,body.Length)).TrimStart().ToLowerInvariant();
   if(text.Contains("://")&&!text.StartsWith("<")&&!text.StartsWith("{"))return false;
-  return new[]{"unsupported client","unsupported app","client is not supported","application is not supported","клиент не поддерживается","приложение не поддерживается","неподдерживаемый клиент","неподдерживаемое приложение","только для happ","only for happ"}.Any(text.Contains);
+  return new[]{"unsupported client","unsupported_client","unsupported app","client is not supported","client not supported","application is not supported","app is not supported","клиент не поддерживается","приложение не поддерживается","неподдерживаемый клиент","неподдерживаемое приложение","только для happ","only for happ"}.Any(text.Contains);
+ }
+ static string ExpandBody(string body){
+  body=body.TrimStart('\ufeff',' ','\t','\n','\r');
+  if(body.Length==0||body[0]=='<'||body[0]=='['||body[0]=='{'||body.Contains("://")||body.Contains("proxies:"))return body;
+  int offset=0;
+  while(offset<body.Length&&body[offset]=='#'){
+   int newline=body.IndexOf('\n',offset);
+   if(newline<0)return body;
+   offset=newline+1;
+  }
+  try{
+   var text=System.Text.RegularExpressions.Regex.Replace(body.Substring(offset),@"\s+","").Replace('-','+').Replace('_','/');
+   var bytes=Convert.FromBase64String(text.PadRight((text.Length+3)/4*4,'='));
+   try{return body.Substring(0,offset)+new UTF8Encoding(false,true).GetString(bytes).TrimStart('\ufeff');}
+   finally{Array.Clear(bytes,0,bytes.Length);}
+  }catch(FormatException){return body;}catch(DecoderFallbackException){return body;}
  }
  public static Task<string> Download(Feed f,CancellationToken token=default(CancellationToken)){return Fetch(f,token,false);}
  public static async Task<string> Fetch(Feed f,CancellationToken token,bool direct,IWebProxy proxy=null){
@@ -316,10 +365,19 @@ static class Store {
    using(var deadline=CancellationTokenSource.CreateLinkedTokenSource(token)){
     deadline.CancelAfter(TimeSpan.FromSeconds(25));
     int hops=0;
+    string deviceId=null;
     foreach(int profile in f.Profile>0&&f.Profile<formats.Length?new[]{f.Profile}:new[]{0,1,2,3}){
      c.DefaultRequestHeaders.Accept.Clear();c.DefaultRequestHeaders.Accept.ParseAdd(formats[profile]);
      while(true){
-      using(var response=await c.GetAsync(uri,deadline.Token).ConfigureAwait(false)){
+      var origin=SubscriptionDevice.Origin(uri);
+      bool sendDevice=origin==f.DeviceOrigin;
+      using(var request=new HttpRequestMessage(HttpMethod.Get,uri)){
+       if(sendDevice){
+        if(deviceId==null)deviceId=await Task.Run(()=>SubscriptionDevice.Identifier(origin),deadline.Token).ConfigureAwait(false);
+        request.Headers.Add("x-hwid",deviceId);
+        request.Headers.Add("x-device-os","Windows");
+       }
+      using(var response=await c.SendAsync(request,deadline.Token).ConfigureAwait(false)){
        int status=(int)response.StatusCode;
        if(status==301||status==302||status==303||status==307||status==308){
         Uri next;
@@ -327,42 +385,46 @@ static class Store {
            next.Scheme!="https"||next.UserInfo!=""||next.IsLoopback&&!uri.IsLoopback)throw new FeedException("redirect");
         uri=next;continue;
        }
-       if(status==406&&f.Profile==0&&profile<3)break;
+       SubscriptionDevice.Check(response,origin,sendDevice);
+       if((status==406||status==415)&&f.Profile==0&&profile<3)break;
        if(!response.IsSuccessStatusCode&&status!=403&&status!=401)throw new FeedException("HTTP "+status);
        string body;
-       try{body=await response.Content.ReadAsStringAsync().ConfigureAwait(false);}
+       try{body=response.Content==null?"":await response.Content.ReadAsStringAsync().ConfigureAwait(false);}
        catch(InvalidOperationException){throw new FeedException("charset");}
-       string sample=body.Substring(0,Math.Min(4096,body.Length)).TrimStart().ToLowerInvariant();
-       if(ClientDenied(body))throw new FeedException("denied");
-       if(body.Length<8192&&!body.Contains("://")&&!body.Contains("{")){
-        try{var encoded=body.Trim().Replace('-','+').Replace('_','/');
-            if(ClientDenied(Encoding.UTF8.GetString(Convert.FromBase64String(encoded.PadRight((encoded.Length+3)/4*4,'=')))))throw new FeedException("denied");
-        }catch(FormatException){}
+       body=ExpandBody(body);
+       bool html=body.StartsWith("<",StringComparison.Ordinal);
+       bool denied=ClientDenied(body);
+       // Text in a server label or provider notice is not itself a rejection.
+       if(denied&&response.IsSuccessStatusCode&&!html){
+        int ignored;
+        try{Import.Parse(body,true,out ignored);denied=false;}catch(FormatException){}
        }
+       if((denied||body.Length==0)&&!sendDevice&&SubscriptionDevice.Active(response))
+        throw new FeedException("deviceRequired",origin);
+       if(denied)throw new FeedException("denied");
        if(status==403||status==401)throw new FeedException("HTTP "+status);
-       if(sample.StartsWith("<"))throw new FeedException("html");
+       if(html){
+        if(f.Profile==0&&profile<3)break;
+        throw new FeedException("html");
+       }
        if(profile<3&&f.Profile==0){
         int ignored;
         try{Import.Parse(body,true,out ignored);}
         catch(FormatException){break;}
        }
-    IEnumerable<string> values;
-    if(response.Headers.TryGetValues("profile-title",out values)||response.Content.Headers.TryGetValues("profile-title",out values))
-     f.Title=ProviderTitle(values.FirstOrDefault());
-    if(response.Headers.TryGetValues("subscription-userinfo",out values)||response.Content.Headers.TryGetValues("subscription-userinfo",out values))
-     f.ReadTraffic(values);
-       if(!body.Contains("://")&&!body.Contains("proxies:")&&!body.TrimStart().StartsWith("{")&&!body.TrimStart().StartsWith("[")){
-        try{
-         string b=System.Text.RegularExpressions.Regex.Replace(body,@"\s+","").Replace('-','+').Replace('_','/');
-         body=new UTF8Encoding(false,true).GetString(Convert.FromBase64String(b.PadRight((b.Length+3)/4*4,'=')));
-        }catch(FormatException){}catch(DecoderFallbackException){}
-       }
+       if(body.Length==0)throw new FormatException();
+       IEnumerable<string> values;
+       if(response.Headers.TryGetValues("profile-title",out values)||response.Content.Headers.TryGetValues("profile-title",out values))
+        f.Title=ProviderTitle(values.FirstOrDefault());
+       if(response.Headers.TryGetValues("subscription-userinfo",out values)||response.Content.Headers.TryGetValues("subscription-userinfo",out values))
+        f.ReadTraffic(values);
        foreach(string line in body.TrimStart('\ufeff').Split('\n').Take(16)){
         string header=line.Trim();
         if(header.StartsWith("#profile-title:",StringComparison.OrdinalIgnoreCase)&&string.IsNullOrEmpty(f.Title))f.Title=ProviderTitle(header.Substring(15));
         if(header.StartsWith("#subscription-userinfo:",StringComparison.OrdinalIgnoreCase)&&!f.HasUsage()&&f.Limit==0&&f.Expires==0)f.ReadTraffic(new[]{header.Substring(23)});
        }
        return body;
+      }
       }
      }
     }

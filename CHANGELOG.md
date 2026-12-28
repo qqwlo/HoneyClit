@@ -1,3 +1,21 @@
+**v1.20-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- При импорте и обновлении подписки Honey Clit распознаёт запрос ID устройства (HWID) и сообщает о лимите устройств. Отправку ID нужно разрешить для конкретного адреса. Разрешение можно отозвать в меню подписки.
+- Ссылки и ключи в окне добавления серверов скрыты. Чтобы проверить введённые данные, нажмите на значок глаза.
+- Исправлен импорт Base64 с метаданными. При ошибке сохраняется прежний формат подписки.
+- Ускорены поиск по серверам и чтение счётчиков трафика. Когда все подписки скрыты или автообновление отключено, таймер подписок не работает.
+- Заголовок карточки изменён на «Zapret». Исправлены подсказки установщика.
+
+### English
+
+- Honey Clit recognizes device ID (HWID) requests and device limits when importing or refreshing subscriptions. Sending an ID requires approval for a specific address. Revoke permission in the subscription menu.
+- The Add servers dialog hides links and keys. Select the eye icon to review the input.
+- Fixed Base64 imports with metadata. A failed import keeps the previous subscription format.
+- Server searches and traffic counter reads take less time. The subscription timer stops when all subscriptions are hidden or automatic refresh is off.
+- Renamed the card to Zapret and corrected the setup instructions.
+
 **v1.19-beta — 27.12.2026**
 
 ### Русский
