@@ -54,6 +54,11 @@ sealed class TrafficChart : FrameworkElement
         }
         return length;
     }
+    public void Settle()
+    {
+        if(!slide.HasAnimatedProperties&&slide.X==0)return;
+        slide.BeginAnimation(TranslateTransform.XProperty,null);slide.X=0;
+    }
     public TrafficPoint Plot(IList<TrafficPoint> data,int seconds,bool running,bool animate,bool cumulative)
     {
         bool emptyBefore=max==0&&range==seconds&&active==running&&volume==cumulative;
@@ -61,11 +66,16 @@ sealed class TrafficChart : FrameworkElement
         count=Fill(data,seconds,cumulative,ref points,out max);
         var last=count==0?new TrafficPoint():points[count-1];
         index=-1;
-        if(emptyBefore&&max==0)return last;
+        if(emptyBefore&&max==0){Settle();return last;}
         if(max>0&&animate&&Motion.Enabled&&IsVisible&&count>1&&ActualWidth>0&&!IsMouseOver){
-            double step=Math.Min(2,last.Time-points[count-2].Time);
-            Motion.To(slide,TranslateTransform.XProperty,step*ActualWidth/seconds,0,Math.Min(950,step*950),true);
-        }else{slide.BeginAnimation(TranslateTransform.XProperty,null);slide.X=0;}
+            double step=last.Time-points[count-2].Time;
+            double travel=step*ActualWidth/seconds;
+            // A 300-second graph often moves less than two pixels per sample.
+            // Keep the display cadence but leave the compositor idle between samples.
+            if(step>1.8||travel<.5)Settle();
+            else Motion.To(slide,TranslateTransform.XProperty,travel,0,
+                Math.Min(step*850,Math.Min(360,120+travel*16)),true);
+        }else Settle();
         if(IsMouseOver)Track(System.Windows.Input.Mouse.GetPosition(this).X);
         InvalidateVisual();
         return last;
@@ -89,7 +99,7 @@ sealed class TrafficChart : FrameworkElement
             while(next+1<count&&Math.Abs(points[next].Time-time)>Math.Abs(points[next+1].Time-time))next++;
         }
         if(index==next)return;
-        index=next;slide.BeginAnimation(TranslateTransform.XProperty,null);slide.X=0;InvalidateVisual();
+        index=next;Settle();InvalidateVisual();
     }
     string Value(double value)
     {

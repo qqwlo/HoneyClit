@@ -34,6 +34,14 @@ partial class Shell
         Navigate(Home,false);Navigate(Smart,false);Navigate(Servers,false);
         SetLteFilter(false);RequireRows(1000,"show LTE");
         if(s.Active==null)throw new Exception("no selection");
+        serverSearch.Text="changed";RequireRows(100,"before page switch");
+        Navigate(Subscriptions,false);
+        if(nodeList.ItemsSource!=null||nodeList.SelectedItem!=null||feedRows.Children.Count<10)throw new Exception("server rows retained");
+        Navigate(Home,false);
+        if(feedRows.Children.Count!=0||historyRows.Children.Count!=0)throw new Exception("subscription rows retained");
+        Navigate(Servers,false);RequireRows(100,"restored search");
+        serverSearch.Clear();
+        if(nodeList.SelectedItem!=s.Active)throw new Exception("active selection lost");
         s.Nodes[0].Alias="Paris";serverSearch.Text="Paris";RequireRows(1,"rename");
         s.Nodes[0].Alias="";s.Nodes[0].Config["tag"]="Oslo NO";
         serverSearch.Text="Oslo";RequireRows(1,"changed tag");

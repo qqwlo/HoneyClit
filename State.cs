@@ -13,6 +13,21 @@ using System.Security.Cryptography;
 using System.Web.Script.Serialization;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 public class SourceLabel {public string Group,Tag;}
+// Reuse scratch space within one merge or selection, never across profile changes.
+sealed class EndpointKeys {
+ readonly JavaScriptSerializer serializer=new JavaScriptSerializer{MaxJsonLength=16777216};
+ readonly Map ordered=new Map();
+ string[] keys=new string[8];
+ internal string Get(Map config){
+  if(keys.Length<config.Count)keys=new string[config.Count];
+  int count=0;
+  foreach(var pair in config)if(pair.Key!="tag")keys[count++]=pair.Key;
+  Array.Sort(keys,0,count,StringComparer.Ordinal);
+  for(int i=0;i<count;i++)ordered.Add(keys[i],config[keys[i]]);
+  try{return serializer.Serialize(ordered);}
+  finally{ordered.Clear();}
+ }
+}
 public class Node {
  public Map Config;
  internal string CachedTag,CachedCountry;
@@ -33,13 +48,17 @@ public class Node {
   return false;
  }
  public void SetTag(string group,string tag){
-  var label=Labels.FirstOrDefault(x=>x.Group==group);
-  if(label==null)Labels.Add(new SourceLabel{Group=group,Tag=tag});
-  else label.Tag=tag;
+  foreach(var label in Labels)if(label.Group==group){label.Tag=tag;return;}
+  Labels.Add(new SourceLabel{Group=group,Tag=tag});
  }
  public void ShowLabel(Func<string,bool> visible){
-  var label=Labels.FirstOrDefault(x=>x.Group==Group&&visible(x.Group))??Labels.FirstOrDefault(x=>visible(x.Group));
-  if(label!=null)Config["tag"]=label.Tag;
+  SourceLabel first=null;
+  foreach(var label in Labels){
+   if(!visible(label.Group))continue;
+   if(label.Group==Group){Config["tag"]=label.Tag;return;}
+   if(first==null)first=label;
+  }
+  if(first!=null)Config["tag"]=first.Tag;
  }
  // Old profiles have just Group. A repeated endpoint belongs to each of its sources.
  public List<string> OtherGroups=new List<string>();
@@ -54,7 +73,7 @@ public class Node {
  public DateTime TestedUtc;
  public int Good,Bad,Last,Mean,Jitter;
  [ScriptIgnore] public string Name { get {return Alias.Length>0?Alias:(string)Config["tag"];} }
- [ScriptIgnore] public string Key {get {return Store.Json(Config.Where(x=>x.Key!="tag").OrderBy(x=>x.Key).ToDictionary(x=>x.Key,x=>x.Value));}}
+ [ScriptIgnore] public string Key {get {return new EndpointKeys().Get(Config);}}
  [ScriptIgnore] public int Score {get {return Last<=0?int.MaxValue:Mean+Jitter+1000*Bad/Math.Max(1,Good+Bad)-(Star?30:0);}}
  static void Observe(Task t){
   t.ContinueWith(f=>{var ignored=f.Exception;},CancellationToken.None,TaskContinuationOptions.OnlyOnFaulted,TaskScheduler.Default);
@@ -242,22 +261,27 @@ public class State : AppearanceSettings {
  public int Merge(List<Map> configs,string group){
   if(configs==null||configs.Count==0)throw new FormatException();
   var old=Active;
-  var previous=Nodes.GroupBy(n=>n.Key).ToDictionary(g=>g.Key,g=>g.First());
+  var keys=new EndpointKeys();
+  var previous=new Dictionary<string,Node>(Math.Max(Nodes.Count,configs.Count),StringComparer.Ordinal);
+  foreach(var n in Nodes){
+   string key=keys.Get(n.Config);
+   if(!previous.ContainsKey(key))previous.Add(key,n);
+  }
   int added=0;
   var keep=new HashSet<Node>();
   foreach(var config in configs){
-   var node=new Node{Config=config,Group=group};
-   node.SetTag(group,Convert.ToString(config["tag"]));
-   string key=node.Key;
+   string key=keys.Get(config);
    Node existing;
    if(previous.TryGetValue(key,out existing)){
     if(existing.Group==group)existing.Config=config;
-    existing.Associate(group);existing.SetTag(group,Convert.ToString(config["tag"]));keep.Add(existing);
+    existing.Associate(group);
    }else{
-    previous.Add(key,node);Nodes.Add(node);keep.Add(node);added++;
+    existing=new Node{Config=config,Group=group};
+    previous.Add(key,existing);Nodes.Add(existing);added++;
    }
+   existing.SetTag(group,Convert.ToString(config["tag"]));keep.Add(existing);
   }
-  if(group!="")Nodes.RemoveAll(n=>!keep.Contains(n)&&n.Detach(group));
+  if(group!="")Nodes.RemoveAll(n=>!keep.Contains(n)&&n.InGroup(group)&&n.Detach(group));
   Selected=Math.Max(0,Nodes.IndexOf(old));EnsureVisible();
   return added;
  }
@@ -265,6 +289,14 @@ public class State : AppearanceSettings {
 class FeedException:Exception {
  internal readonly string Origin;
  public FeedException(string code,string origin=null):base(code){Origin=origin;}
+}
+// One import owns this result. It never becomes part of the stored subscription.
+sealed class FeedPayload {
+ internal List<Map> Entries;
+ internal int Skipped;
+ internal void Parse(string body,bool partial){
+  Entries=Import.Parse(body,partial,out Skipped);
+ }
 }
 static class Store {
 #if PORTABLE
@@ -352,11 +384,13 @@ static class Store {
   }catch(FormatException){return body;}catch(DecoderFallbackException){return body;}
  }
  public static Task<string> Download(Feed f,CancellationToken token=default(CancellationToken)){return Fetch(f,token,false);}
- public static async Task<string> Fetch(Feed f,CancellationToken token,bool direct,IWebProxy proxy=null){
+ public static async Task<string> Fetch(Feed f,CancellationToken token,bool direct,IWebProxy proxy=null,FeedPayload parsed=null){
   using(var handler=new HttpClientHandler{UseProxy=proxy!=null||!direct,Proxy=proxy,UseCookies=false,SslProtocols=System.Security.Authentication.SslProtocols.Tls12,AllowAutoRedirect=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate})
-   return await FetchResponse(f,token,handler).ConfigureAwait(false);
+   return await FetchResponse(f,token,handler,parsed).ConfigureAwait(false);
  }
- internal static async Task<string> FetchResponse(Feed f,CancellationToken token,HttpMessageHandler handler){
+ internal static async Task<string> FetchResponse(Feed f,CancellationToken token,HttpMessageHandler handler,FeedPayload parsed=null){
+  if(parsed==null)parsed=new FeedPayload();
+  parsed.Entries=null;parsed.Skipped=0;
   var uri=new Uri(f.Url);
   if(uri.Scheme!="https"||uri.UserInfo!="")throw new FormatException();
   using(var c=new HttpClient(handler,false){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=1500000}){
@@ -396,8 +430,7 @@ static class Store {
        bool denied=ClientDenied(body);
        // Text in a server label or provider notice is not itself a rejection.
        if(denied&&response.IsSuccessStatusCode&&!html){
-        int ignored;
-        try{Import.Parse(body,true,out ignored);denied=false;}catch(FormatException){}
+        try{parsed.Parse(body,true);denied=false;}catch(FormatException){}
        }
        if((denied||body.Length==0)&&!sendDevice&&SubscriptionDevice.Active(response))
         throw new FeedException("deviceRequired",origin);
@@ -407,9 +440,8 @@ static class Store {
         if(f.Profile==0&&profile<3)break;
         throw new FeedException("html");
        }
-       if(profile<3&&f.Profile==0){
-        int ignored;
-        try{Import.Parse(body,true,out ignored);}
+       if(profile<3&&f.Profile==0&&parsed.Entries==null){
+        try{parsed.Parse(body,true);}
         catch(FormatException){break;}
        }
        if(body.Length==0)throw new FormatException();
@@ -418,8 +450,10 @@ static class Store {
         f.Title=ProviderTitle(values.FirstOrDefault());
        if(response.Headers.TryGetValues("subscription-userinfo",out values)||response.Content.Headers.TryGetValues("subscription-userinfo",out values))
         f.ReadTraffic(values);
-       foreach(string line in body.TrimStart('\ufeff').Split('\n').Take(16)){
-        string header=line.Trim();
+       using(var lines=new StringReader(body))for(int line=0;line<16;line++){
+        string header=lines.ReadLine();
+        if(header==null)break;
+        header=header.Trim();
         if(header.StartsWith("#profile-title:",StringComparison.OrdinalIgnoreCase)&&string.IsNullOrEmpty(f.Title))f.Title=ProviderTitle(header.Substring(15));
         if(header.StartsWith("#subscription-userinfo:",StringComparison.OrdinalIgnoreCase)&&!f.HasUsage()&&f.Limit==0&&f.Expires==0)f.ReadTraffic(new[]{header.Substring(23)});
        }

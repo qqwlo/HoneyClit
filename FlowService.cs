@@ -30,7 +30,7 @@ static class FlowService
     }
     // Keep the existing record format so upgrades can also repair a service
     // interrupted between Stop and Start by an older client.
-    const string PauseFile="tun-flow-pause";
+    internal const string PauseFile="tun-flow-pause";
     const string ServiceMutex=@"Global\HoneyClit.Zapret.Install";
     static readonly object PauseLock=new object();
     internal sealed class PauseRecord { public string Command; }

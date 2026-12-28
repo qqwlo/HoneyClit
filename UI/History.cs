@@ -44,7 +44,8 @@ partial class Shell
         list.VerticalAlignment=VerticalAlignment.Top;
         using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("history.json"))){
             foreach(var entry in Store.Parse<HistoryEntry[]>(reader.ReadToEnd())){
-                var date=String.IsNullOrEmpty(entry.date)?(Words.Russian?"Не опубликовано":"Unreleased"):
+                var date=String.IsNullOrEmpty(entry.date)?
+                    (entry.version==App.Version?(Words.Russian?"Текущая версия":"Current version"):(Words.Russian?"Не опубликовано":"Unreleased")):
                     DateTime.ParseExact(entry.date,"yyyy-MM-dd",CultureInfo.InvariantCulture).ToString("dd.MM.yyyy",CultureInfo.InvariantCulture);
                 var head=Between(Heading("v"+entry.version),Detail(date));
                 list.Children.Add(Gap(head,0,list.Children.Count==0?0:20,10,5));

@@ -50,6 +50,34 @@ partial class Shell
         Require(string.IsNullOrEmpty(Store.Read<State>().Feeds[0].DeviceOrigin),"permission revoked");
         Console.WriteLine("Device consent, cancellation, retry, refresh and revocation OK");
     }
+    async Task GroupRefreshTest(){
+        var good=s.Feeds[0];
+        var bad=new Feed{Name="unavailable",Url="https://example.invalid/unavailable"};
+        var hidden=new Feed{Name="hidden",Url="https://example.invalid/hidden",Hidden=true};
+        s.Feeds.Add(bad);s.Feeds.Add(hidden);
+        SaveNow();
+        var initial=File.ReadAllBytes(Path.Combine(Store.Dir,"state"));
+        int calls=0;
+        bool unmodified=false;
+        downloadFeed=(f,t)=>{
+            calls++;
+            if(f.Name==bad.Name){
+                unmodified=initial.SequenceEqual(File.ReadAllBytes(Path.Combine(Store.Dir,"state")));
+                throw new FeedException("denied");
+            }
+            f.Title="Demo";f.ReadTraffic(new[]{"upload=10;download=15;total=100"});
+            return Task.FromResult("socks5://127.0.0.1:31001#Demo");
+        };
+        await UpdateFeeds(new[]{good,bad,hidden},false);
+        var stored=Store.Read<State>();
+        Require(unmodified&&calls==2,"batch should save once and skip hidden feeds");
+        Require(!updating&&inFlight==null&&stored.Feeds.Count==3&&stored.Nodes.Count==1&&
+            stored.Feeds[1].Failure=="denied"&&stored.Feeds[0].Remaining()==75,"partial batch not persisted");
+        s.Feeds.Remove(bad);s.Feeds.Remove(hidden);
+        s.FeedEvents.RemoveAll(item=>item.Name==bad.Name);
+        SaveNow();
+        Console.WriteLine("Grouped refresh, partial failure and hidden subscription OK");
+    }
     public async Task CheckFeed(bool second)
     {
         if(second){
@@ -70,6 +98,7 @@ partial class Shell
             Require(s.Feeds.Count==1&&s.Nodes.Count==1&&s.Feeds[0].Remaining()==75,"pending import");
             Require(!events.Any(item=>item.Contains(uri)),"secret exposure");
             await DeviceFlow();
+            await GroupRefreshTest();
             var f0=s.Feeds[0];var stamp=f0.Updated;
             SetInterval(12);
             Require(FeedDelay(stamp)==TimeSpan.FromHours(12),"scheduled exact visible refresh");

@@ -265,13 +265,13 @@ partial class Shell
     }
     void RenderMetrics(bool animate)
     {
-        if(page!=Home||chart==null||Motion.Suspended)return;
+        if(page!=Home||chart==null||Motion.Suspended||dialogOpen)return;
         var n=DisplayNode;
         UpdatePowerIndicator();
         homeSummary.Text=phase=="autoChecking"&&Busy?TestProgressText:
             (n==null?s.Mode==3?LocalAddress:T("welcomeHint"):Region(n))+(Online?" · "+T("session")+" "+Words.Time(clock.Elapsed):"");
         homeSummary.ToolTip=homeSummary.Text;
-        var total=chart.Plot(samples,s.GraphPeriod,Online,animate,s.Cumulative);
+        var total=chart.Plot(samples,s.GraphPeriod,Online,animate&&(IsActive||isolated),s.Cumulative);
         if(s.Cumulative){
             rxValue.Text=Words.Size(total.Down);txValue.Text=Words.Size(total.Up);
         }else{

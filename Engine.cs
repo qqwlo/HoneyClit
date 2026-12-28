@@ -16,6 +16,7 @@ using Microsoft.Win32;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 
 class ProxyBackup {
+ internal const string BackupFile="restore";
  public string Server,Own;
  public int Enabled;
  const string InternetSettings=@"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
@@ -39,14 +40,14 @@ class ProxyBackup {
   using(var k=Registry.CurrentUser.OpenSubKey(PathKey,true)){
    if(!String.IsNullOrEmpty(k.GetValue("AutoConfigURL") as string))throw new InvalidOperationException();
    var b=new ProxyBackup{Server=k.GetValue("ProxyServer") as string,Enabled=(int)k.GetValue("ProxyEnable",-1),Own="127.0.0.1:"+port};
-   Store.Save(b,"restore");
+   Store.Save(b,BackupFile);
    k.SetValue("ProxyServer",b.Own);k.SetValue("ProxyEnable",1);Notify();
   }
  }
  public static void Restore(){
-  string path=Path.Combine(Store.Dir,"restore");
+  string path=Path.Combine(Store.Dir,BackupFile);
   if(!File.Exists(path))return;
-  var b=Store.Read<ProxyBackup>("restore");
+  var b=Store.Read<ProxyBackup>(BackupFile);
   using(var k=Registry.CurrentUser.OpenSubKey(PathKey,true)){
    if((string)k.GetValue("ProxyServer")==b.Own){
     if(b.Server==null)k.DeleteValue("ProxyServer",false);else k.SetValue("ProxyServer",b.Server);

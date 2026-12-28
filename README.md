@@ -1,14 +1,14 @@
 ![Honey Clit for Windows x64](cover.svg)
 
-[Русский](#русский) · [English](#english) · [1.20 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.20-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
+[Русский](#русский) · [English](#english) · [1.21 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.21-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
 
-[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.20-beta/Honey-Clit-1.20-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.20-beta/Honey-Clit-1.20-beta-Portable-x64.zip)
+[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.21-beta/Honey-Clit-1.21-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.21-beta/Honey-Clit-1.21-beta-Portable-x64.zip)
 
 ## Русский
 
 Honey Clit управляет прокси и VPN-подключениями в Windows. Можно направить через сервер только браузер, исключить игру из туннеля или включить системный прокси. В трее можно сменить сервер и режим подключения.
 
-![Главная страница Honey Clit 1.20, демонстрационные данные](ru-0.png)
+![Главная страница Honey Clit 1.21, демонстрационные данные](ru-0.png)
 
 ### Первое подключение
 
@@ -112,7 +112,7 @@ Zapret обрабатывает прямые подключения. Для уп
 
 Honey Clit manages proxy and VPN connections on Windows. You can route a browser through a server, exclude a game from the tunnel or use the Windows system proxy. The tray menu lets you switch servers and connection modes.
 
-![Honey Clit 1.20 home screen with sample data](en-0.png)
+![Honey Clit 1.21 home screen with sample data](en-0.png)
 
 ### First connection
 

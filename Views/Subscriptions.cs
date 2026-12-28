@@ -19,7 +19,17 @@ partial class Shell
     System.Windows.Controls.Primitives.ToggleButton updateToggle;
     TextBlock nextCheck,interval;
     ScrollViewer feedScroll;
-    Func<Feed,CancellationToken,Task<string>> downloadFeed=Store.Download;
+#if TEST
+    Func<Feed,CancellationToken,Task<string>> downloadFeed;
+#endif
+    Task<string> DownloadForImport(Feed feed,FeedPayload parsed,CancellationToken? recovery=null,IWebProxy proxy=null)
+    {
+        var token=recovery??lifetime.Token;
+#if TEST
+        if(isolated&&downloadFeed!=null)return downloadFeed(feed,token);
+#endif
+        return Store.Fetch(feed,token,recovery.HasValue,proxy,parsed);
+    }
 
     static string ServerCount(int n)
     {
@@ -364,24 +374,53 @@ partial class Shell
     async Task UpdateFeeds(Feed[] feeds,bool manual)
     {
         if(updating||Busy||Testing){if(manual)Notify(T("busy"));return;}
-        int ok=0;
-        foreach(var feed in feeds){
-            if(closing)return;
-            if(s.Feeds.Contains(feed)&&await ImportOne(null,feed,false,interactive:manual))ok++;
-        }
+        int ok=await RefreshGroup(feeds,manual);
         if(manual&&!closing){
             if(feeds.Length==1&&ok==0&&!string.IsNullOrEmpty(feeds[0].Failure))Notify(FeedError(feeds[0].Failure),true);
             else Notify(T("refreshAllResult",ok,feeds.Length),ok!=feeds.Length);
         }
     }
 
-    async Task<bool> ImportOne(string raw,Feed source,bool manual,CancellationToken? recovery=null,IWebProxy recoveryProxy=null,int? formatOverride=null,bool interactive=false,bool withDevice=false)
+    void FinishFeedUpdate()
+    {
+        ArmFeedTimer();SaveNow();RefreshPage();
+    }
+
+    // Keep progress visible, but serialize and encrypt the whole profile just once.
+    async Task<int> RefreshGroup(Feed[] feeds,bool interactive,CancellationToken? recovery=null,IWebProxy proxy=null)
+    {
+        int ok=0;
+        bool started=false;
+        try{
+            foreach(var feed in feeds){
+                if(closing)break;
+                if(recovery.HasValue){
+                    recovery.Value.ThrowIfCancellationRequested();
+                    if(!s.Recover)throw new OperationCanceledException();
+                }
+                if(!s.Feeds.Contains(feed)||(!interactive&&feed.Hidden))continue;
+                started=true;
+                if(recovery.HasValue){
+                    using(var request=CancellationTokenSource.CreateLinkedTokenSource(recovery.Value)){
+                        request.CancelAfter(7500);
+                        if(await ImportOne(null,feed,false,request.Token,proxy,batch:true))ok++;
+                    }
+                }else if(await ImportOne(null,feed,false,interactive:interactive,batch:true))ok++;
+            }
+            return ok;
+        }finally{
+            if(started&&!closing)FinishFeedUpdate();
+        }
+    }
+
+    async Task<bool> ImportOne(string raw,Feed source,bool manual,CancellationToken? recovery=null,IWebProxy recoveryProxy=null,int? formatOverride=null,bool interactive=false,bool withDevice=false,bool batch=false)
     {
         if(updating||closing||Busy&&!recovery.HasValue)return false;
         updating=true;inFlight=source;RefreshPage();
         string error=null;
         try{
             Feed feed=null;
+            var parsed=new FeedPayload();
             if(source!=null){
                 feed=new Feed{Name=source.Name,Url=source.Url,Hidden=source.Hidden,Profile=formatOverride??source.Profile,Named=source.Named,DeviceOrigin=source.DeviceOrigin};
                 if(withDevice&&manual&&string.IsNullOrEmpty(feed.DeviceOrigin)){
@@ -391,8 +430,7 @@ partial class Shell
                 }
                 string requested=null;
                 try{
-                    raw=recovery.HasValue&&!isolated?await Store.Fetch(feed,recovery.Value,true,recoveryProxy):
-                        await downloadFeed(feed,recovery??lifetime.Token);
+                    raw=await DownloadForImport(feed,parsed,recovery,recoveryProxy);
                 }catch(FeedException ex){
                     if(ex.Message!="deviceRequired"||ex.Origin==null||recovery.HasValue||!(manual||interactive)||withDevice)throw;
                     requested=ex.Origin;
@@ -400,15 +438,16 @@ partial class Shell
                 if(requested!=null){
                     if(!await RequestDevice(requested))throw new FeedException("deviceRequired");
                     feed.DeviceOrigin=requested;
-                    raw=await downloadFeed(feed,lifetime.Token);
+                    raw=await DownloadForImport(feed,parsed);
                 }
                 if(source.Named||string.IsNullOrWhiteSpace(feed.Title))feed.Title=source.Title;
             }
-            int skipped=0;
-            var data=await Task.Run(()=>{
-                var list=Import.Parse(raw,feed!=null,out skipped);
-                Engine.Validate(list);return list;
-            });
+            await Task.Run(()=>{
+                if(parsed.Entries==null)parsed.Parse(raw,feed!=null);
+                Engine.Validate(parsed.Entries);
+            },recovery??lifetime.Token);
+            var data=parsed.Entries;
+            int skipped=parsed.Skipped;
             if(closing||recovery.HasValue&&recovery.Value.IsCancellationRequested)return false;
             if(feed!=null&&string.IsNullOrWhiteSpace(feed.Title)&&!feed.Named){
                 string tag=Countries.WithoutFlags(Convert.ToString(data[0]["tag"]));
@@ -440,7 +479,7 @@ partial class Shell
                     if(s.FeedEvents.Count>30)s.FeedEvents.RemoveRange(30,s.FeedEvents.Count-30);
                 }
                 if(error!=null&&error!="cancelled"&&manual)Notify(FeedError(error),true);
-                ArmFeedTimer();SaveNow();RefreshPage();
+                if(!batch)FinishFeedUpdate();
             }
         }
         return error==null;

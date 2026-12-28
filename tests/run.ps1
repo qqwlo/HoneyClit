@@ -6,7 +6,7 @@ try {
     $env:HONEY_TEST_ONLINE='0'
     $env:HONEY_GALLERY='0'
     New-Item -ItemType Directory -Force build | Out-Null
-    foreach($test in 'ImportTest','FeedHttp','Subscription','ServerListTest','CounterPerf','PanelPerf','Startup','Smoke','Crash','SmartTest','RecoveryTest','FlowTest','ChildRules','HistoryTest','FlagTest','Panels','UI'){
+    foreach($test in 'ImportTest','FeedHttp','FeedPerf','Subscription','ServerListTest','CounterPerf','PanelPerf','IdlePerf','Startup','Smoke','Crash','GuardTest','SmartTest','RecoveryTest','FlowTest','ChildRules','HistoryTest','FlagTest','Panels','UI'){
         $log="build/$test-regression.log"
         $compiled="build/$test-regression-build.log"
         try {

@@ -17,7 +17,7 @@ partial class Shell
     string phase="";
     State running;
     Node current;
-    Process watcher;
+    readonly NetworkGuard guard=new NetworkGuard();
     long down,up,stamp;
     double rx,tx;
     int failures,completed,count,scanOffset;
@@ -41,12 +41,13 @@ partial class Shell
     }
     void UpdateCadence()
     {
-        bool visible=IsVisible&&WindowState!=System.Windows.WindowState.Minimized&&page==Home;
+        bool visible=IsVisible&&WindowState!=System.Windows.WindowState.Minimized&&page==Home&&!dialogOpen;
+        if(!visible&&chart!=null)chart.Settle();
         var target=TimeSpan.FromSeconds(visible?1:10);
         bool resuming=visible&&pulse.Interval>target;
         if(pulse.Interval!=target)pulse.Interval=target;
         pulse.IsEnabled=!closing&&Online;
-        if(resuming&&pulse.IsEnabled&&clock.ElapsedMilliseconds-stamp>=1000)ReadStats();
+        if(resuming&&pulse.IsEnabled&&engine.Live&&clock.ElapsedMilliseconds-stamp>=1000)ReadStats();
     }
     Task ReadStats()
     {
@@ -178,8 +179,9 @@ partial class Shell
         token.ThrowIfCancellationRequested();
         var now=DateTime.UtcNow;
         foreach(var key in rejected.Keys.Where(k=>rejected[k]<=now).ToArray())rejected.Remove(key);
-        return Ranked().Where(n=>n.TestedUtc>=started)
-            .OrderBy(n=>rejected.ContainsKey(n.Key)).GroupBy(n=>n.Key).Select(g=>g.First()).ToArray();
+        var keys=new EndpointKeys();
+        return Ranked().Where(n=>n.TestedUtc>=started).GroupBy(n=>keys.Get(n.Config))
+            .OrderBy(g=>rejected.ContainsKey(g.Key)).Select(g=>g.First()).ToArray();
     }
     void SetLteFilter(bool enabled)
     {
@@ -282,7 +284,11 @@ partial class Shell
                     if(reselect&&desired.Auto||automatic&&(!s.Nodes.Contains(node)||!s.Eligible(node))){
                         phase="autoChecking";
                         candidates=await StartupCandidates(token);
-                        if(damaged&&candidates.Length>1)candidates=candidates.OrderBy(n=>n.Key==requested.Key).ToArray();
+                        if(damaged&&candidates.Length>1){
+                            var keys=new EndpointKeys();
+                            string previousKey=keys.Get(requested.Config);
+                            candidates=candidates.OrderBy(n=>keys.Get(n.Config)==previousKey).ToArray();
+                        }
                         node=candidates.FirstOrDefault();
                         // Preflight auto-selected tunnels before restarting
                         // the adapter and the user's running Zapret service.
@@ -337,8 +343,6 @@ partial class Shell
                     if(node.Last==0){errorKey="tcpFailed";throw new InvalidOperationException();}
                 }
             }
-            if((desired.Mode==1||desired.Mode==2||desired.Mode==State.SmartMode)&&!isolated&&(watcher==null||watcher.HasExited))
-                watcher=Process.Start(App.Executable,"--watch "+Process.GetCurrentProcess().Id);
             phase="connecting";RefreshPage();
             bool retryPath=false;
             try{await LaunchSession(desired,node,token);}
@@ -412,6 +416,8 @@ partial class Shell
     async Task LaunchSession(State cfg,Node node,CancellationToken cancel)
     {
         if(isolated&&cfg.Mode!=0&&cfg.Mode!=3)throw new InvalidOperationException();
+        cancel.ThrowIfCancellationRequested();
+        if(!isolated)guard.Ensure(cfg.Mode);
         await engine.Start(cfg,node,()=>{if(!closing)Dispatcher.BeginInvoke(new Action(Lost));},cancel);
         cancel.ThrowIfCancellationRequested();
         quality.Reset();
@@ -436,6 +442,7 @@ partial class Shell
     {
         if(operation!=null)operation.Dispose();
         operation=null;phase="";
+        if(!closing)guard.ReleaseIfIdle(Online?running.Mode:-1);
         if(!closing){UpdateCadence();Save();RefreshPage();if(Online&&!engine.Live)Lost();}
     }
     void StopSession()
@@ -444,11 +451,12 @@ partial class Shell
         pulse.Stop();health.Stop();quality.Reset();
         running=null;current=null;linkFailed=unmeasured=false;clock.Reset();samples.Clear();down=up=stamp=0;rx=tx=0;
         try{engine.Stop();}catch(Exception e){Notify(T(e.Message=="flowResume"?"flowResume":"restoreError"),true);}
+        if(!closing&&!Busy)guard.ReleaseIfIdle(-1);
     }
     void StopWork()
     {
         CancelRetry();lifetime.Cancel();health.Stop();pulse.Stop();feedTimer.Stop();smartTimer.Stop();
-        StopSession();if(watcher!=null)watcher.Dispose();
+        StopSession();guard.Dispose();
     }
     async void Quit()
     {

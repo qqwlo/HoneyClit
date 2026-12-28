@@ -1,3 +1,19 @@
+**v1.21-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- График трафика приостанавливает анимацию, когда открыто диалоговое окно. После закрытия график показывает свежие данные.
+- Процесс восстановления сети расходует меньше памяти и завершается после отключения VPN, если сетевые настройки восстановлены.
+- При обновлении нескольких подписок приложение сохраняет результаты за один раз. Ускорены разбор подписок и объединение списков серверов.
+- При переходе на другую вкладку приложение освобождает строки списков серверов и подписок. Поиск и выбор сервера сохраняются.
+
+### English
+
+- The traffic chart pauses its animation while a dialog is open and shows current data when you close it.
+- The network recovery process uses less memory and exits when the VPN disconnects and network settings have been restored.
+- A subscription refresh saves all results together. Parsing subscriptions and merging server lists take less time.
+- Switching tabs releases the server and subscription rows. The search query and selected server are preserved.
+
 **v1.20-beta — 28.12.2026**
 
 ### Русский

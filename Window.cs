@@ -64,6 +64,7 @@ partial class Shell : Window
         StateChanged+=(o,e)=>WindowChanged();
         SizeChanged+=(o,e)=>ResizeLayout();
         IsVisibleChanged+=(o,e)=>UpdateVisibility();
+        Deactivated+=(o,e)=>{if(chart!=null)chart.Settle();};
         SourceInitialized+=(o,e)=>{
             ConfigureWindowFrame();
             if(isolated)return;
@@ -116,6 +117,7 @@ partial class Shell : Window
     void BuildShell(int target)
     {
         if(content!=null)content.Content=null;
+        ReleaseRows(page);
         if(commands!=null)commands.Children.Clear();
         pages.Clear();page=-1;
         root=new Grid();
@@ -256,6 +258,20 @@ partial class Shell : Window
         }
     }
 
+    // Both pages rebuild their rows on entry. A cached page must not retain old
+    // server configurations or the subscriptions captured by button handlers.
+    void ReleaseRows(int section)
+    {
+        if(section==Servers&&nodeList!=null){
+            nodeList.ItemsSource=null;
+            serverEmpty.Content=serverStatus.Content=null;
+        }
+        if(section==Subscriptions&&feedRows!=null){
+            feedRows.Children.Clear();
+            historyRows.Children.Clear();
+        }
+    }
+
     void Navigate(int section,bool animate=true)
     {
         if(closing||dialogOpen)return;
@@ -284,6 +300,7 @@ partial class Shell : Window
         commands.Children.Clear();
         if(view.Actions!=null)commands.Children.Add(view.Actions);
         content.Content=view.Body;
+        ReleaseRows(previous);
         for(int k=0;k<nav.Length;k++)
         {
             if(nav[k]==null)continue;

@@ -68,6 +68,7 @@ partial class Shell
         if(!dialogOpen)focusBefore=Keyboard.FocusedElement;
         else Dismiss(false);
         dialogOpen=true;dialogDismiss=onDismiss;
+        UpdateCadence();
         overlay.IsHitTestVisible=true;
         HideToast();
         workspace.IsHitTestVisible=false;
@@ -107,6 +108,10 @@ partial class Shell
         KeyboardNavigation.SetTabNavigation(workspace,KeyboardNavigationMode.Continue);
         if(restore&&focusBefore!=null){Keyboard.Focus(focusBefore);focusBefore=null;}
         if(action!=null)action();
+        if(restore&&!closing&&!dialogOpen){
+            UpdateCadence();
+            if(page==Home)RenderMetrics(false);
+        }
         if(historyPending&&restore)Dispatcher.BeginInvoke(new Action(ShowPendingHistory));
         if(updatePending)Dispatcher.BeginInvoke(new Action(ShowPendingUpdate));
     }

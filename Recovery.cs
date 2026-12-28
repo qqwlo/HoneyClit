@@ -101,15 +101,7 @@ partial class Shell
                 catch(OperationCanceledException){throw;}
                 catch{token.ThrowIfCancellationRequested();}
             }
-            foreach(var feed in sources){
-                token.ThrowIfCancellationRequested();
-                if(!s.Recover)throw new OperationCanceledException();
-                if(feed.Hidden||!s.Feeds.Contains(feed))continue;
-                using(var request=CancellationTokenSource.CreateLinkedTokenSource(token)){
-                    request.CancelAfter(7500);
-                    await ImportOne(null,feed,false,request.Token,direct);
-                }
-            }
+            await RefreshGroup(sources,false,token,direct);
         }finally{if(relay!=null)relay.Stop();}
     }
 
@@ -129,12 +121,18 @@ partial class Shell
         string previous=failed==null?null:failed.Key;
         // A broken TUN may swallow TCP probes. Keep unconfirmed candidates
         // behind responsive ones and verify each through its own outbound.
-        var list=responsive.Concat(Ranked(true)).Where(n=>n.Key!=previous&&(fresh||!rejected.ContainsKey(n.Key)))
-            .GroupBy(n=>n.Key).Select(g=>g.First()).Take(CandidateLimit).ToList();
-        if(!Online&&previous!=null){
-            var original=Ranked(true).FirstOrDefault(n=>n.Key==previous&&(fresh||!rejected.ContainsKey(n.Key)));
-            if(original!=null&&list.Count<CandidateLimit)list.Add(original);
+        var list=new List<Node>(CandidateLimit);
+        var keys=new EndpointKeys();
+        var seen=new HashSet<string>();
+        Node original=null;
+        foreach(var n in responsive.Concat(Ranked(true))){
+            var key=keys.Get(n.Config);
+            if(!seen.Add(key)||!fresh&&rejected.ContainsKey(key))continue;
+            if(key==previous){original=n;continue;}
+            list.Add(n);
+            if(list.Count==CandidateLimit)break;
         }
+        if(!Online&&original!=null&&list.Count<CandidateLimit)list.Add(original);
         if(list.Count==0)return null;
         return await VerifyCandidates(list.ToArray(),token,true);
     }
