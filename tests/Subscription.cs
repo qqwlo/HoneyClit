@@ -88,6 +88,10 @@ partial class Shell
             Require(LoadFlow()&&options.Strategy==3&&options.Game==2,"saved Flowseal options");
             Console.WriteLine("Second process: theme, language, quota, favorite, visibility, strategy, recovery and graph settings OK");
         }else{
+            bool blocked=false;
+            try{await DownloadForImport(new Feed(),new FeedPayload());}
+            catch(InvalidOperationException){blocked=true;}
+            Require(blocked,"isolated import requires a local fixture");
             const string uri="https://example.invalid/private";
             Store.Save(new Feed{Url=uri},"pending-feed");
             downloadFeed=(f,t)=>{

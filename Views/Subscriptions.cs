@@ -20,13 +20,16 @@ partial class Shell
     TextBlock nextCheck,interval;
     ScrollViewer feedScroll;
 #if TEST
-    Func<Feed,CancellationToken,Task<string>> downloadFeed;
+    Func<Feed,CancellationToken,Task<string>> downloadFeed {get;set;}
 #endif
     Task<string> DownloadForImport(Feed feed,FeedPayload parsed,CancellationToken? recovery=null,IWebProxy proxy=null)
     {
         var token=recovery??lifetime.Token;
 #if TEST
-        if(isolated&&downloadFeed!=null)return downloadFeed(feed,token);
+        if(isolated){
+            if(downloadFeed==null)throw new InvalidOperationException("Missing subscription test fixture.");
+            return downloadFeed(feed,token);
+        }
 #endif
         return Store.Fetch(feed,token,recovery.HasValue,proxy,parsed);
     }
