@@ -57,9 +57,12 @@ static class SubscriptionDevice
     }
     internal static bool Active(HttpResponseMessage response){return Flag(response,"x-hwid-active");}
     internal static void Check(HttpResponseMessage response,string origin,bool sent){
-        if(Flag(response,"x-hwid-max-devices-reached")||Flag(response,"x-hwid-limit"))
+        if(Flag(response,"x-hwid-max-devices-reached"))
             throw new FeedException("deviceLimit");
+        // Some panels set the legacy limit flag on a missing-ID response too.
+        // Prefer the specific reason and leave device consent to the caller.
         if(Flag(response,"x-hwid-not-supported"))
             throw new FeedException(sent?"deviceRejected":"deviceRequired",origin);
+        if(Flag(response,"x-hwid-limit"))throw new FeedException("deviceLimit");
     }
 }

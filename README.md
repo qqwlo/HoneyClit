@@ -1,8 +1,8 @@
 ![Honey Clit for Windows x64](cover.svg)
 
-[Русский](#русский) · [English](#english) · [1.23 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.23-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
+[Русский](#русский) · [English](#english) · [1.24 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.24-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
 
-[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.23-beta/Honey-Clit-1.23-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.23-beta/Honey-Clit-1.23-beta-Portable-x64.zip)
+[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.24-beta/Honey-Clit-1.24-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.24-beta/Honey-Clit-1.24-beta-Portable-x64.zip)
 
 ## Русский
 
