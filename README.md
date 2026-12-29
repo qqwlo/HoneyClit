@@ -1,18 +1,18 @@
 ![Honey Clit for Windows x64](cover.svg)
 
-[Русский](#русский) · [English](#english) · [1.21 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.21-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
+[Русский](#русский) · [English](#english) · [1.22 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.22-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
 
-[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.21-beta/Honey-Clit-1.21-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.21-beta/Honey-Clit-1.21-beta-Portable-x64.zip)
+[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.22-beta/Honey-Clit-1.22-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.22-beta/Honey-Clit-1.22-beta-Portable-x64.zip)
 
 ## Русский
 
 Honey Clit управляет прокси и VPN-подключениями в Windows. Можно направить через сервер только браузер, исключить игру из туннеля или включить системный прокси. В трее можно сменить сервер и режим подключения.
 
-![Главная страница Honey Clit 1.21, демонстрационные данные](ru-0.png)
+![Главная страница Honey Clit 1.22, демонстрационные данные](ru-0.png)
 
 ### Первое подключение
 
-Нужны Windows 10 или 11 x64, .NET Framework 4.8 и своя подписка или конфигурация. Запустите Setup или распакуйте весь архив Portable в папку с правом записи.
+Нужны Windows 10 или 11 x64, .NET Framework 4.8 и своя подписка или конфигурация для VPN. Для Tor подписка не нужна. Запустите Setup или распакуйте весь архив Portable в папку с правом записи.
 
 1. В «Подписках» нажмите «Добавить подписку» и вставьте ссылку провайдера. Для ключа `vpn://` откройте «Amnezia VPN».
 2. Для правил по приложениям откройте «Маршрутизацию» и добавьте EXE. Клиент сам выберет TUN. Для системного прокси откройте «Режим подключения» на главной.
@@ -77,6 +77,22 @@ Honey Clit использует отдельный ID для каждого ад
 </details>
 
 <details>
+<summary>Tor</summary>
+
+![Вкладка Tor](ru-9.png)
+
+1. Откройте **Tor** и прочитайте предупреждение. Для подключения нажмите на луковицу. Дождитесь сообщения «Tor подключён». Проверка проходит через [сервис Tor Project](https://check.torproject.org/).
+2. В «Приложениях» выберите браузер. Закройте его обычные окна и нажмите «Запустить». Поддерживаются Firefox, Zen, LibreWolf, Chrome, Edge, Brave, Chromium и Vivaldi. Браузер откроется с временным профилем. Windows может запросить права администратора для фильтра.
+3. Открывайте обычные сайты и адреса `.onion` в этом окне. Браузер передаёт имена через SOCKS5. При обрыве связи фильтр блокирует прямые соединения этого EXE, пока открыт временный профиль. Выход из Honey Clit закрывает этот сеанс браузера.
+4. Автовыбор сначала проверяет добавленные мосты, затем встроенные obfs4 и Snowflake. Первым из встроенных проверяется последний рабочий транспорт. Для WebTunnel добавьте мост. В «Получить мосты» запросите настройки Tor Project или CAPTCHA. В «Мои мосты» можно вставить строки вручную, по одной в строке. [Другие способы получить мосты](https://support.torproject.org/tor-browser/circumvention/getting-bridges/).
+
+Пока Tor выключен, запрос мостов выполняется вне сети Tor. Если сервис недоступен, подключитесь через Snowflake и повторите запрос. При активном соединении он пойдёт через Tor. Новые мосты применяются при следующем подключении.
+
+В других приложениях укажите адрес из поля «Локальный SOCKS5», включите разрешение имён на прокси (`socks5h`) и отключите прямое подключение. Автоматический фильтр действует только на браузеры, запущенные с этой вкладки. Поддерживается TCP. Системный прокси и адаптеры не меняются. Включённый VPN может влиять на путь до Tor. Для защиты от отслеживания используйте [Tor Browser](https://www.torproject.org/download/).
+
+</details>
+
+<details>
 <summary>Zapret</summary>
 
 Zapret обрабатывает прямые подключения. Для управления службой Windows нужны права администратора. При запуске TUN Honey Clit перезапускает свою службу Zapret, если она работает. Остановленные и сторонние службы клиент не запускает.
@@ -112,11 +128,11 @@ Zapret обрабатывает прямые подключения. Для уп
 
 Honey Clit manages proxy and VPN connections on Windows. You can route a browser through a server, exclude a game from the tunnel or use the Windows system proxy. The tray menu lets you switch servers and connection modes.
 
-![Honey Clit 1.21 home screen with sample data](en-0.png)
+![Honey Clit 1.22 home screen with sample data](en-0.png)
 
 ### First connection
 
-Use Windows 10 or 11 x64 with .NET Framework 4.8. Bring your own subscription or configuration. Run Setup or extract the entire Portable archive to a writable folder.
+Use Windows 10 or 11 x64 with .NET Framework 4.8. VPN connections require a subscription or configuration. Tor works without a subscription. Run Setup or extract the entire Portable archive to a writable folder.
 
 1. Open Subscriptions, click Add subscription and paste your provider’s URL. For a `vpn://` key, open Amnezia VPN.
 2. For per-app rules, open Routing and add an EXE. Honey Clit selects TUN automatically. To use the Windows proxy instead, open Connection mode on Home.
@@ -181,6 +197,22 @@ Paste a client key or import a .vpn, .json or .conf file. AmneziaWG and WireGuar
 </details>
 
 <details>
+<summary>Tor</summary>
+
+![Tor tab](en-9.png)
+
+1. Open **Tor**, read the warning and select the onion. Wait for “Tor is connected”. Honey Clit checks the connection using the [Tor Project service](https://check.torproject.org/).
+2. Choose a browser under Applications. Close its regular windows and select Launch. Firefox, Zen, LibreWolf, Chrome, Edge, Brave, Chromium and Vivaldi are supported. The browser uses a temporary profile. Windows may ask for administrator permission to apply the filter.
+3. Open regular sites and `.onion` addresses in that window. The browser passes hostnames to SOCKS5. If Tor disconnects, the filter blocks direct connections from that executable while the temporary profile remains open. Exiting Honey Clit closes that browser session.
+4. Automatic selection tries your bridges first and then the built-in obfs4 and Snowflake transports, starting with the last one that worked. WebTunnel requires a bridge. Open Get bridges to request settings or a CAPTCHA from Tor Project. In My bridges, paste one bridge per line. [Other ways to get bridges](https://support.torproject.org/tor-browser/circumvention/getting-bridges/).
+
+When Tor is off, the bridge request goes outside Tor. If the service is unreachable, connect using Snowflake and try again. Once connected, requests go through Tor. New bridges take effect the next time you connect.
+
+For other applications, use the displayed local SOCKS5 address, enable remote DNS (`socks5h`) and turn off direct fallback in the application. Automatic filtering applies only to browsers launched from this tab. The proxy supports TCP. Tor leaves the system proxy and adapters unchanged. An active VPN may affect the route to Tor. For tracking protection, use [Tor Browser](https://www.torproject.org/download/).
+
+</details>
+
+<details>
 <summary>Zapret</summary>
 
 Zapret handles direct connections. Managing the Windows service requires administrator rights. When TUN starts, Honey Clit restarts its own Zapret service if it is running. It leaves stopped and third-party services alone.
@@ -216,4 +248,4 @@ Subscription URLs and configurations contain access credentials. Omit them from 
 
 [Desktop](App.cs) · [UI](UI) · [Pages](Views) · [Updater](Updates.cs) · [Native transport](NativeWarp) · [Installer](packaging) · [Tests](tests)
 
-[sing-box](https://github.com/SagerNet/sing-box) · [Flowseal](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0) · [WinDivert](https://github.com/basil00/WinDivert) · [Flags](https://flagpedia.net/download)
+[Tor Expert Bundle](https://download.torproject.org/tor/) · [sing-box](https://github.com/SagerNet/sing-box) · [Flowseal](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/2.0.0) · [WinDivert](https://github.com/basil00/WinDivert) · [Flags](https://flagpedia.net/download)

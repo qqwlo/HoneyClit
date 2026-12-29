@@ -1,3 +1,17 @@
+**v1.22-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- Добавлена вкладка Tor. Локальный SOCKS5 принимает доменные имена и адреса .onion без дополнительного TUN-адаптера.
+- Можно выбрать obfs4, Snowflake или WebTunnel, добавить мосты вручную и включить автовыбор транспорта.
+- Браузер, запущенный через вкладку Tor, получает временный профиль. При обрыве связи фильтр Windows блокирует прямые подключения этого браузера.
+
+### English
+
+- The Tor tab provides a local SOCKS5 proxy for domain names and .onion addresses without a separate TUN adapter.
+- Choose obfs4, Snowflake or WebTunnel, paste bridge lines, or let the app select a transport.
+- Browsers launched from the Tor tab use a temporary profile. A Windows filter blocks direct connections from that browser if Tor disconnects.
+
 **v1.21-beta — 28.12.2026**
 
 ### Русский

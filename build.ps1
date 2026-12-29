@@ -30,6 +30,8 @@ $flags = @('/resource:Vendor\Flowseal-2.0.0.zip,Flow.zip','/resource:Vendor\LICE
     '/r:System.Web.Extensions.dll','/r:System.Security.dll','/r:System.ServiceProcess.dll','/r:System.Net.Http.dll','/r:System.Runtime.Serialization.dll',
     '/resource:UI\Theme.xaml,Theme.xaml','/resource:UI\Strings.txt,Strings.txt','/resource:Honey.ico,Honey.ico','/resource:UI\Honey.Light.ico,Honey.Light.ico','/r:System.IO.Compression.dll','/resource:UI\Countries.txt,Countries.txt','/resource:UI\Flags.zip,Flags.zip')
 $flags += @('/resource:packaging\update.pub,UpdateKey','/resource:history.json,history.json')
+& ./tools/tor-bundle.ps1
+$flags += '/resource:build\TorExpert\TorExpert-16.0.4.zip,TorExpert.zip'
 # Package only the two artwork regions from the supplied UI sheet.
 Add-Type -AssemblyName System.Drawing
 $sheet=[Drawing.Bitmap]::new((Resolve-Path UI/RussiaTemplate.png).Path)

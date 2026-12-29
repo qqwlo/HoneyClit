@@ -1,5 +1,19 @@
-Honey Clit   /   1.21 (beta)   /   Windows x64
+Honey Clit   /   1.22 (beta)   /   Windows x64
 Windows 10 или 11, .NET Framework 4.8. Добавьте подписку, ссылку на сервер или клиентскую конфигурацию AmneziaWG или WireGuard.
+
+Tor
+Для Tor подписка не нужна. Откройте вкладку Tor, прочитайте предупреждение и нажмите на луковицу.
+Дождитесь проверки подключения и запустите поддерживаемый браузер из этой вкладки.
+Для WebTunnel сначала добавьте мост. Можно вставить строки вручную или запросить их у Tor Project.
+При обрыве связи фильтр Windows блокирует прямой выход для EXE запущенного браузера.
+Для остальных программ настройте SOCKS5 с удалённым DNS и запретом прямого подключения в самой программе.
+Выход из Honey Clit закрывает временные сеансы браузеров. Для защиты от отслеживания используйте Tor Browser.
+
+Tor works without a subscription. Open Tor, read the warning, select the onion and wait for verification.
+Launch a supported browser from that tab. WebTunnel requires a bridge. Paste it or request one from Tor Project.
+The Windows filter blocks direct connections from that browser executable if Tor disconnects.
+Other apps require SOCKS5 with remote DNS and direct fallback disabled in their own settings.
+Exiting Honey Clit closes temporary browser sessions. For tracking protection, use Tor Browser.
 
 Обновления
 Клиент проверяет GitHub через 15 секунд после запуска и каждые 6 часов.
@@ -31,6 +45,11 @@ Portable
 Portable также может менять параметры сети при использовании этих режимов.
 
 Компоненты и лицензии
+Tor Expert Bundle 16.0.4 (tor.exe, lyrebird.exe, pt_config.json)
+https://dist.torproject.org/torbrowser/16.0.4/
+Лицензии / Licenses: Tor\16.0.4\licenses в папке профиля / in the profile directory.
+https://gitlab.torproject.org/tpo/core/tor
+https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird
 sing-box 1.14.10 — LICENSE, GPL-3.0.txt
 https://github.com/SagerNet/sing-box/tree/b6687472371b340a3eb800beeba34d899c5df659
 HoneyWarp — LICENSE-Warp.txt, GPL-3.0.txt. Исходники в NativeWarp-Source.zip рядом с релизом.

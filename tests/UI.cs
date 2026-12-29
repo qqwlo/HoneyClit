@@ -225,7 +225,7 @@ partial class Shell
             }
         }
         s.Nodes.Remove(warpNode);SaveNow();
-        Check(MenuPages.Length==9&&nav.Count(x=>x!=null)==9&&nav[Customize]!=null&&nav[Smart]!=null,"navigation contains nine destinations");
+        Check(MenuPages.Length==10&&nav.Count(x=>x!=null)==10&&nav[Customize]!=null&&nav[Smart]!=null&&nav[TorTab]!=null,"navigation contains ten destinations");
         s.AnimationMode=2;Design.Apply(s);Check(!Motion.Enabled,"animations off");
         s.AnimationMode=1;Design.Apply(s);Check(Motion.Enabled,"animation override on");
         var actionTest=new Button();
@@ -309,6 +309,7 @@ partial class Shell
         var traffic=RunTraffic(local);try{if(Full)await Frame(61800);else await traffic;}catch{local.Stop();throw;}
         if(Environment.GetEnvironmentVariable("HONEY_GALLERY")=="1"){
             // Documentation fixtures only. Do not apply a route or change Windows settings.
+            Store.Save(new TorOptions{Accepted=true},TorOptions.Storage);
             var previewData=new List<TrafficPoint>();
             for(int j=0;j<=60;j++){
                 double load=1.6+.32*Math.Sin(j*.65)+.17*Math.Sin(j*2.7)+(j%14)*.05;
@@ -323,7 +324,7 @@ partial class Shell
                 var cities=lang==1?new[]{"Франкфурт","Стокгольм","Амстердам","Хельсинки","Варшава"}:new[]{"Frankfurt","Stockholm","Amsterdam","Helsinki","Warsaw"};
                 for(int i=0;i<5;i++){s.Nodes[i].Alias=cities[i]+" · "+ids[i];s.Nodes[i].Last=32+17*i;}
                 s.Feeds[0].Title=lang==1?"Основная":"Primary";s.Feeds[1].Title=lang==1?"Резервная":"Backup";
-                foreach(int screen in new[]{Home,Servers,Subscriptions,Warp,Settings,Zapret,Routes,Customize,Smart}){
+                foreach(int screen in new[]{Home,Servers,Subscriptions,Warp,Settings,Zapret,Routes,Customize,Smart,TorTab}){
                     s.Mode=screen==Smart?State.SmartMode:2;
                     if(screen==Smart){
                         smartLoaded=true;
@@ -438,7 +439,8 @@ class UI
             app.Run(f);
             if(Store.Read<State>().Theme!=1)throw new Exception("theme");
             Console.WriteLine("Theme persistence OK");
-            File.Delete(Path.Combine(Store.Dir,"state"));Directory.Delete(Store.Dir);
+            File.Delete(Path.Combine(Store.Dir,"state"));
+            File.Delete(Path.Combine(Store.Dir,TorOptions.Storage));Directory.Delete(Store.Dir);
         }catch(Exception e){Console.WriteLine(e);Environment.ExitCode=1;}
     }
 }

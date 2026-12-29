@@ -2,11 +2,13 @@ $ErrorActionPreference='Stop'
 Push-Location "$PSScriptRoot\.."
 $online=$env:HONEY_TEST_ONLINE
 $gallery=$env:HONEY_GALLERY
+$tor=$env:HONEY_TOR_LIVE
 try {
     $env:HONEY_TEST_ONLINE='0'
     $env:HONEY_GALLERY='0'
+    $env:HONEY_TOR_LIVE='0'
     New-Item -ItemType Directory -Force build | Out-Null
-    foreach($test in 'ImportTest','FeedHttp','FeedPerf','Subscription','ServerListTest','CounterPerf','PanelPerf','IdlePerf','Startup','Smoke','Crash','GuardTest','SmartTest','RecoveryTest','FlowTest','ChildRules','HistoryTest','FlagTest','Panels','UI'){
+    foreach($test in 'ImportTest','FeedHttp','FeedPerf','Subscription','ServerListTest','CounterPerf','PanelPerf','IdlePerf','Startup','Smoke','Crash','GuardTest','SmartTest','RecoveryTest','FlowTest','ChildRules','HistoryTest','FlagTest','Panels','UI','TorTest','TorSocksTest','TorFence','TorUI'){
         $log="build/$test-regression.log"
         $compiled="build/$test-regression-build.log"
         try {
@@ -30,5 +32,6 @@ try {
 }finally{
     $env:HONEY_TEST_ONLINE=$online
     $env:HONEY_GALLERY=$gallery
+    $env:HONEY_TOR_LIVE=$tor
     Pop-Location
 }

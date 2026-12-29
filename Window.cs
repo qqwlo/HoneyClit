@@ -12,9 +12,9 @@ using System.Windows.Threading;
 
 partial class Shell : Window
 {
-    const int Home=0, Servers=1, Routes=2, Zapret=3, Warp=4, Settings=5,Customize=6,Subscriptions=7,Smart=8;
-    static readonly string[] Sections={"home","servers","routes","zapret","warp","settings","customize","subscriptions","smart"};
-    static readonly int[] MenuPages={Home,Servers,Subscriptions,Warp,Routes,Smart,Zapret,Customize,Settings};
+    const int Home=0, Servers=1, Routes=2, Zapret=3, Warp=4, Settings=5,Customize=6,Subscriptions=7,Smart=8,TorTab=9;
+    static readonly string[] Sections={"home","servers","routes","zapret","warp","settings","customize","subscriptions","smart","tor"};
+    static readonly int[] MenuPages={Home,Servers,Subscriptions,Warp,Routes,Smart,TorTab,Zapret,Customize,Settings};
     readonly State s;
     readonly Engine engine=new Engine();
     readonly bool isolated;
@@ -275,6 +275,7 @@ partial class Shell : Window
     void Navigate(int section,bool animate=true)
     {
         if(closing||dialogOpen)return;
+        if(section==TorTab&&!TorAccess())return;
         if(page==section){RefreshPage();return;}
         int previous=page;
         page=section;
@@ -292,6 +293,7 @@ partial class Shell : Window
                 case Settings:view=SettingsPage();break;
                 case Customize:view=CustomizationPage();break;
                 case Smart:view=SmartPage();break;
+                case TorTab:view=TorPage();break;
                 default:throw new ArgumentOutOfRangeException("section");
             }
             pages.Add(page,view);
@@ -372,7 +374,7 @@ partial class Shell : Window
         else if(e.Key==Key.K)PickServer();
         else if(e.Key==Key.I)ImportDialog();
         else if(e.Key==Key.F){Navigate(Servers);FocusSearch();}
-        else if(e.Key==Key.Enter)ToggleRequest();
+        else if(e.Key==Key.Enter){if(page==TorTab)ToggleTor();else ToggleRequest();}
         else if(e.Key==Key.OemComma)Navigate(Settings);
         else return;
         e.Handled=true;

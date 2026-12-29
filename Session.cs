@@ -455,6 +455,7 @@ partial class Shell
     }
     void StopWork()
     {
+        ShutdownTor();
         CancelRetry();lifetime.Cancel();health.Stop();pulse.Stop();feedTimer.Stop();smartTimer.Stop();
         StopSession();guard.Dispose();
     }
