@@ -98,14 +98,27 @@ partial class Shell
         edit.Height=35;edit.FontSize=13;
         edit.Padding=get.Padding=Pad(7,0);
         bridgePanel.Children.Add(actions);
+        var link=Switch(torUseVpn,T("torUseVpn"),value=>{
+            if(torSession!=null)return;
+            torUseVpn=value;
+            if(torStatus.Stage=="torNoEntry")torStatus=new TorStatus("torOff");
+            RefreshPage();
+        });
+        var entry=Between(Txt(T("torUseVpn"),13,"Text",true,true),link,6);
+        entry.ToolTip=T("torUseVpnHint");
+        bridgePanel.Children.Add(Gap(entry,0,10));
         At(right,TorPanel(bridgePanel));
         var apps=Rows(0,-1);
+        var scope=Choice("",T("torRoute"),ChooseTorScope,154);scope.Height=34;
+        At(apps,Between(TorTitle("monitor","torRoute"),scope,5));
         var choose=Btn(T("torChoose"),PickTorProgram,"plus");
         choose.Height=33;choose.FontSize=13;choose.Padding=Pad(13,0);
-        At(apps,Between(TorTitle("app","torPrograms"),choose,7));
+        var programs=Between(TorTitle("app","torPrograms"),choose,7);
         var rows=V();rows.VerticalAlignment=VerticalAlignment.Top;
-        var hint=Detail(T("torAppsHint"));
-        var body=V(Gap(hint,0,10,3,12),rows);
+        var hint=Txt("",13,"Muted",false,true);
+        var release=Btn(T("torRelease"),ResetTorRoute,"restore");
+        release.Height=34;release.FontSize=13;
+        var body=V(Gap(hint,0,10,3,10),programs,rows,release);
         body.VerticalAlignment=VerticalAlignment.Top;
         At(apps,Scroll(body),0,1);
         At(right,TorPanel(apps),0,2);
@@ -114,6 +127,8 @@ partial class Shell
             var status=torStatus;
             bool online=status.Stage=="torOnline",active=torSession!=null;
             bool idle=status.Stage=="torOff",failed=!online&&!idle&&!active;
+            bool held=!active&&torSystem!=null;
+            bool browser=torOptions.Scope==TorSystem.Browser;
             bool stopping=status.Stage=="torStopping";
             face.SetState(online?2:active?1:0);
             network.Text=online?T("connected"):failed?T("torError"):active?status.Percent+"%":T("off");
@@ -122,19 +137,26 @@ partial class Shell
             headline.Text=T(status.Stage);
             if(idle)detail.Text=T(torWindows.Count==0?"torOffHint":"torPaused");
             else if(stopping)detail.Text=T("torPrivacy");
+            else if(held&&torSystem.Live)detail.Text=T("torHeldHint");
+            else if(online&&torOptions.Scope==TorSystem.Proxy)detail.Text=T("torProxyOnline");
             else if(online||failed||status.Stage=="torRecheck")detail.Text=T(status.Stage+"Hint");
             else detail.Text=status.Transport==null?T("torPrivacy"):status.Total>1?
                 T("torAttempt",TorModeName(status.Transport),status.Attempt,status.Total):TorModeName(status.Transport);
             double target=status.Percent/100d;
             if(Math.Abs(fill.ScaleX-target)>.0001)Motion.To(fill,ScaleTransform.ScaleXProperty,fill.ScaleX,target,280);
             meter.Visibility=active&&!online?Visibility.Visible:Visibility.Collapsed;
-            button.IsEnabled=!stopping;
-            string action=T(online?"disconnect":active?"cancel":"connect");
+            button.IsEnabled=!stopping&&!torFetching;
+            string action=T(online?"disconnect":active?"cancel":held&&!torSystem.Live?"torRelease":"connect");
             AutomationProperties.SetName(button,action);button.ToolTip=action;
             copy.IsEnabled=online&&torProxy!=null;
             address.Text=torProxy!=null?"127.0.0.1:"+torProxy.Port:T("torPrivacy");
             mode.IsEnabled=!active;
-            get.IsEnabled=edit.IsEnabled=!active||online;
+            entry.Visibility=torOptions.Scope!=TorSystem.Tunnel&&(torUseVpn||TorEntryServer()!=null)?
+                Visibility.Visible:Visibility.Collapsed;
+            link.IsChecked=torUseVpn;
+            link.IsEnabled=!active&&!held;
+            get.IsEnabled=!torFetching&&(!active&&!held||online);
+            edit.IsEnabled=!active||online;
             mode.ToolTip=active?T("torBridgeBlocked"):null;
             if(previousMode!=torOptions.Transport){
                 previousMode=torOptions.Transport;
@@ -148,26 +170,45 @@ partial class Shell
                 T("torBridgeRunning",TorModeName(status.Transport),T(status.BuiltIn?"torBuiltIn":"torManual"),status.Count):
                 torOptions.Transport=="direct"?T("torDirectHint"):count>0?T("torConfigured",count):
                 torOptions.Transport=="webtunnel"?T("torNeedBridgeHint"):T("torAvailable");
+            scope.IsEnabled=CanChangeTorScope();
+            scope.ToolTip=scope.IsEnabled?null:T("torScopeLocked");
             choose.IsEnabled=!torOpening&&torOptions.Programs.Count<8;
-            string key=online+"|"+torOpening+"|"+string.Join("|",torOptions.Programs.Select(p=>p+":"+torWindows.ContainsKey(p)));
+            string key=torOptions.Scope+"|"+online+"|"+stopping+"|"+held+"|"+torPending+"|"+torOpening+"|"+
+                string.Join("|",torOptions.Programs.Select(p=>p+":"+torWindows.ContainsKey(p)));
             if(key==previousApps)return;
             previousApps=key;
+            string title=ScopeName(torOptions.Scope);
+            scope.Content=Between(Txt(title,13,null,true),Icons.Make("expand",15,"Hint"),6);
+            AutomationProperties.SetName(scope,T("torRoute")+" "+title);
+            hint.Text=T(browser?"torAppsHint":torOptions.Scope==TorSystem.Proxy?"torScopeProxyHint":"torScopeTunHint");
+            programs.Visibility=browser?Visibility.Visible:Visibility.Collapsed;
+            release.Visibility=held?Visibility.Visible:Visibility.Collapsed;
             rows.Children.Clear();
+            if(!browser){
+                var note=Surface(V(Txt(T(torOptions.Scope==TorSystem.Proxy?"torProxyNote":"torTunNote"),13,"Text",true,true),
+                    Gap(Detail(T("torRestoreHint")),0,5)),12,14,"Soft","Line");
+                rows.Children.Add(Gap(note,0,0,0,9));
+                return;
+            }
             if(torOptions.Programs.Count==0){
                 var empty=Surface(V(Txt(T("torAppsEmpty"),13,"Text",true,true),Gap(Txt(T("torSupport"),12,"Muted",false,true),0,5)),13,15,"Soft","Line");
                 empty.Background=new SolidColorBrush(TorColor("225A3E82","10653FAB"));
-                rows.Children.Add(empty);
+                rows.Children.Add(Gap(empty,0,9));
             }
             foreach(var path in torOptions.Programs){
                 bool open=torWindows.ContainsKey(path);
-                FrameworkElement run=open?(FrameworkElement)Badge(T(online?"torRunning":"torBlocked"),online?"Good":"Muted","Soft"):
+                bool waiting=torPending==path;
+                FrameworkElement run=open?(FrameworkElement)Badge(T(torOpening&&torWindows[path].Starting?"torOpening":online?"torRunning":"torBlocked"),online?"Good":"Muted","Soft"):
+                    waiting?Btn(T("cancel"),()=>{torPending=null;RefreshPage();}):
                     TorAccent(T("torRun"),()=>ConfirmTorProgram(path),"play");
-                run.IsEnabled=open||online&&!torOpening;
+                run.IsEnabled=open||waiting||!stopping&&!torOpening&&!torFetching&&torPending==null;
+                if(waiting)run.ToolTip=T("torAwaiting");
                 var remove=IconBtn("close",T("torRemove"),()=>RemoveTorProgram(path),29,14);
-                remove.IsEnabled=!open;
+                remove.IsEnabled=!open&&!waiting;
                 var label=Txt(TorPrograms.Name(path),13,"Text",true);
                 label.TextTrimming=TextTrimming.CharacterEllipsis;
-                rows.Children.Add(Gap(Between(label,H(run,Gap(remove,5)),6),0,3,0,5));
+                rows.Children.Add(Gap(Between(label,H(run,Gap(remove,5)),6),0,7,0,3));
+                if(waiting)rows.Children.Add(Detail(T("torAwaiting")));
             }
         };
         return new PageView(layout,about,refresh);

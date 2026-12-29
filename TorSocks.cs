@@ -20,7 +20,13 @@ sealed class TorSocks:IDisposable
     int upstream;
     bool closed;
     internal readonly int Port;
-    internal TorSocks(int preferred=9050){
+    internal readonly bool Numeric;
+#if TEST
+    internal Action<string> TestTarget {get;set;}
+#endif
+    internal bool Connected {get{lock(sync)return !closed&&upstream!=0;}}
+    internal TorSocks(int preferred=9050,bool numeric=false){
+        Numeric=numeric;
         try{listener=Listen(preferred);}
         catch(SocketException){listener=Listen(0);}
         Port=((IPEndPoint)listener.LocalEndpoint).Port;
@@ -67,7 +73,16 @@ sealed class TorSocks:IDisposable
     static async Task Send(Stream stream,params byte[] bytes){
         await stream.WriteAsync(bytes,0,bytes.Length).ConfigureAwait(false);
     }
-    static async Task<byte[]> Request(Stream input){
+    static bool External(IPAddress ip){
+        if(ip.IsIPv4MappedToIPv6)ip=ip.MapToIPv4();
+        if(IPAddress.IsLoopback(ip))return false;
+        var b=ip.GetAddressBytes();
+        if(b.Length==16)return (b[0]&0xe0)==0x20&&!TorSystem.IsFake(ip);
+        return b[0]!=0&&b[0]!=10&&b[0]!=127&&b[0]<224&&
+            !(b[0]==169&&b[1]==254)&&!(b[0]==172&&b[1]>=16&&b[1]<32)&&
+            !(b[0]==192&&b[1]==168)&&!(b[0]==100&&b[1]>=64&&b[1]<128)&&!TorSystem.IsFake(ip);
+    }
+    async Task<byte[]> Request(Stream input){
         var bytes=new byte[260];
         await Read(input,bytes,0,2).ConfigureAwait(false);
         if(bytes[0]!=5||bytes[1]==0)return null;
@@ -76,8 +91,19 @@ sealed class TorSocks:IDisposable
         if(Array.IndexOf(bytes,(byte)0,0,n)<0){await Send(input,5,255).ConfigureAwait(false);return null;}
         await Send(input,5,0).ConfigureAwait(false);
         await Read(input,bytes,0,4).ConfigureAwait(false);
-        if(bytes[0]!=5||bytes[1]!=1||bytes[2]!=0||bytes[3]!=3){
+        bool numeric=Numeric&&(bytes[3]==1||bytes[3]==4);
+        if(bytes[0]!=5||bytes[1]!=1||bytes[2]!=0||bytes[3]!=3&&!numeric){
             await Send(input,5,8,0,1,0,0,0,0,0,0).ConfigureAwait(false);return null;
+        }
+        if(numeric){
+            int size=bytes[3]==1?4:16;
+            await Read(input,bytes,4,size+2).ConfigureAwait(false);
+            var raw=new byte[size];Array.Copy(bytes,4,raw,0,size);
+            if(!External(new IPAddress(raw))||(bytes[size+4]|bytes[size+5])==0){
+                await Send(input,5,2,0,1,0,0,0,0,0,0).ConfigureAwait(false);return null;
+            }
+            Array.Resize(ref bytes,size+6);
+            return bytes;
         }
         await Read(input,bytes,4,1).ConfigureAwait(false);
         int length=bytes[4];
@@ -129,6 +155,9 @@ sealed class TorSocks:IDisposable
                     if(request==null)return;
                     await tor.ConnectAsync(IPAddress.Loopback,port).ConfigureAwait(false);
                     await Negotiate(tor.GetStream(),request).ConfigureAwait(false);
+#if TEST
+                    if(request[3]==3&&TestTarget!=null)TestTarget(Encoding.ASCII.GetString(request,5,request[4]));
+#endif
                 }
                 var conn=tor.GetStream();
                 var server=tor.Client;var browser=client.Client;
@@ -170,12 +199,15 @@ sealed class TorSocks:IDisposable
         }catch{client.Close();throw;}
     }
     sealed class Verdict {public bool IsTor{get;set;}}
-    internal static async Task<bool> Verify(int port,CancellationToken token){
+    internal static Task<bool> Verify(int port,CancellationToken token,int timeout=20000){
+        return VerifyThrough((name,ct)=>Open(port,name,443,ct),token,timeout);
+    }
+    internal static async Task<bool> VerifyThrough(Func<string,CancellationToken,Task<TcpClient>> dial,CancellationToken token,int timeout=20000){
         const string host="check.torproject.org";
         using(var deadline=CancellationTokenSource.CreateLinkedTokenSource(token)){
-            deadline.CancelAfter(20000);
+            deadline.CancelAfter(timeout);
             try{
-                using(var client=await Open(port,host,443,deadline.Token).ConfigureAwait(false))
+                using(var client=await dial(host,deadline.Token).ConfigureAwait(false))
                 using(deadline.Token.Register(client.Close))
                 using(var tls=new SslStream(client.GetStream(),false)){
                     await tls.AuthenticateAsClientAsync(host,null,SslProtocols.Tls12,false).ConfigureAwait(false);

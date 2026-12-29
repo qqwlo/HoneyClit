@@ -99,13 +99,23 @@ sealed class TorBundle:IDisposable
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true
         };
     }
-    internal static string Config(TorRoute route,int port){
+    internal static string Config(TorRoute route,int port,bool numeric=false,System.Net.IWebProxy entry=null){
         if(port<1||port>65535)throw new ArgumentOutOfRangeException();
         var text=new StringBuilder();
         text.AppendLine("ClientOnly 1").AppendLine("DataDirectory ../state").AppendLine("Log notice stdout")
-            .AppendLine("SafeLogging 1").AppendLine("AvoidDiskWrites 1").AppendLine("SafeSocks 1")
+            .AppendLine("SafeLogging 1").AppendLine("AvoidDiskWrites 1").AppendLine(numeric?"SafeSocks 0":"SafeSocks 1")
             .AppendLine("DormantCanceledByStartup 1").AppendLine("SocksPort 127.0.0.1:"+port+" IsolateSOCKSAuth")
             .AppendLine("SocksPolicy accept 127.0.0.1").AppendLine("SocksPolicy reject *");
+        if(entry!=null){
+            var proxy=entry as System.Net.WebProxy;
+            var auth=entry.Credentials as System.Net.NetworkCredential;
+            Guid password;
+            if(proxy==null||proxy.Address==null||proxy.Address.Host!="127.0.0.1"||
+                auth==null||auth.UserName!="refresh"||!Guid.TryParseExact(auth.Password,"N",out password))
+                throw new FormatException();
+            text.AppendLine("Socks5Proxy 127.0.0.1:"+proxy.Address.Port)
+                .AppendLine("Socks5ProxyUsername refresh").AppendLine("Socks5ProxyPassword "+password.ToString("N"));
+        }
         if(route.Transport!="direct"){
             if((route.Transport!="obfs4"&&route.Transport!="webtunnel"&&route.Transport!="snowflake")||route.Bridges.Length==0)
                 throw new FormatException();

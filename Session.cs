@@ -257,6 +257,10 @@ partial class Shell
     async Task StartSession(State desired,Node node,bool reselect,bool recovering=false,bool automatic=false)
     {
         if(Busy||closing)return;
+        if(torSystem!=null&&(torOptions.Scope==TorSystem.Tunnel||desired.Mode==1||desired.Mode==State.SmartMode)){
+            if(!automatic)Notify(T("torOwnsRoute"),true);
+            return;
+        }
         if(Testing||updating||serviceBusy||flowTesting||smartWriting){Notify(T("busy"),true);return;}
         if(desired.Mode!=3&&node==null&&!recovering){Notify(T("serverEmpty"),true);return;}
         CancelRetry();
@@ -442,7 +446,7 @@ partial class Shell
     {
         if(operation!=null)operation.Dispose();
         operation=null;phase="";
-        if(!closing)guard.ReleaseIfIdle(Online?running.Mode:-1);
+        if(!closing&&torSystem==null)guard.ReleaseIfIdle(Online?running.Mode:-1);
         if(!closing){UpdateCadence();Save();RefreshPage();if(Online&&!engine.Live)Lost();}
     }
     void StopSession()
@@ -451,7 +455,7 @@ partial class Shell
         pulse.Stop();health.Stop();quality.Reset();
         running=null;current=null;linkFailed=unmeasured=false;clock.Reset();samples.Clear();down=up=stamp=0;rx=tx=0;
         try{engine.Stop();}catch(Exception e){Notify(T(e.Message=="flowResume"?"flowResume":"restoreError"),true);}
-        if(!closing&&!Busy)guard.ReleaseIfIdle(-1);
+        if(!closing&&!Busy&&torSystem==null)guard.ReleaseIfIdle(-1);
     }
     void StopWork()
     {

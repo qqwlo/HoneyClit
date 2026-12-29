@@ -25,6 +25,9 @@ sealed class TorSession
     readonly TorSocks socks;
     readonly Action<TorStatus> report;
     internal Func<bool> NetworkAvailable=NetworkInterface.GetIsNetworkAvailable;
+    internal Func<CancellationToken,Task<bool>> Activate;
+    internal Node ViaVpn;
+    IWebProxy entry;
     readonly object sync=new object();
     SafeFileHandle job;
     bool aborted;
@@ -69,19 +72,25 @@ sealed class TorSession
         if(cancel.IsCancellationRequested)return "torOff";
         if(!NetworkAvailable())return "torOffline";
         using(var stop=CancellationTokenSource.CreateLinkedTokenSource(cancel)){
+            Engine helper=null;
             NetworkAvailabilityChangedEventHandler offline=(o,e)=>{if(!e.IsAvailable)try{stop.Cancel();}catch(ObjectDisposedException){}};
             NetworkChange.NetworkAvailabilityChanged+=offline;
             try{
                 using(stop.Token.Register(Abort))
                 using(var files=new TorBundle(stop.Token)){
-                    var routes=TorBridges.Routes(mode,lines,files.Defaults,lastBuiltIn);
+                    var preferred=ViaVpn!=null&&string.IsNullOrEmpty(lastBuiltIn)?"obfs4":lastBuiltIn;
+                    var routes=TorBridges.Routes(mode,lines,files.Defaults,preferred);
                     if(routes.Count==0)return "torNeedBridge";
+                    if(ViaVpn!=null){
+                        helper=new Engine();
+                        entry=await helper.StartRefreshPath(stop.Token,ViaVpn,true).ConfigureAwait(false);
+                    }
                     string error="torNoBridge";
                     for(int i=0;i<routes.Count;i++){
                         stop.Token.ThrowIfCancellationRequested();
                         if(!NetworkAvailable())return "torOffline";
                         error=await Attempt(files,routes[i],i+1,routes.Count,stop.Token).ConfigureAwait(false);
-                        if(error=="torLost"||error=="torOffline")break;
+                        if(error=="torLost"||error=="torOffline"||error=="torSystemFailed")break;
                     }
                     return error;
                 }
@@ -91,6 +100,8 @@ sealed class TorSession
             finally{
                 NetworkChange.NetworkAvailabilityChanged-=offline;
                 StopChild();
+                if(helper!=null)helper.Stop();
+                entry=null;
             }
         }
     }
@@ -128,10 +139,10 @@ sealed class TorSession
                     ownJob=job=Engine.AttachChild(p);
                 }
                 p.BeginOutputReadLine();p.BeginErrorReadLine();
-                var config=TorBundle.Config(route,port);
+                var config=TorBundle.Config(route,port,socks.Numeric,entry);
                 await p.StandardInput.WriteAsync(config).ConfigureAwait(false);
                 p.StandardInput.Close();
-                int seconds=total>1?route.Transport=="snowflake"?68:42:90;
+                int seconds=total>1?route.Transport=="snowflake"?68:route.Transport=="obfs4"&&entry!=null?95:48:100;
                 using(var bootstrap=CancellationTokenSource.CreateLinkedTokenSource(token)){
                     var done=await Task.WhenAny(ready.Task,exited.Task,Task.Delay(seconds*1000,bootstrap.Token)).ConfigureAwait(false);
                     if(done!=ready.Task&&done!=exited.Task&&Volatile.Read(ref last)>=30)
@@ -142,11 +153,27 @@ sealed class TorSession
                     if(done!=ready.Task)return route.Transport=="direct"?"torNoNetwork":"torNoBridge";
                 }
                 report(new TorStatus("torVerify",route,99,attempt,total));
-                if(!await TorSocks.Verify(port,token).ConfigureAwait(false)||p.HasExited)return "torCheckFailed";
+                int checkTimeout=route.Transport=="obfs4"?35000:20000;
+                if(!await TorSocks.Verify(port,token,checkTimeout).ConfigureAwait(false)){
+                    token.ThrowIfCancellationRequested();
+                    if(p.HasExited||!await TorSocks.Verify(port,token,checkTimeout).ConfigureAwait(false))return "torCheckFailed";
+                }
                 lock(sync){
                     token.ThrowIfCancellationRequested();
-                    if(aborted||job==null)return "torLost";
+                    if(aborted||job==null||p.HasExited)return "torLost";
                     socks.Route(port);
+                }
+                if(Activate!=null){
+                    report(new TorStatus("torApplying",route,99,attempt,total));
+                    try{if(!await Activate(token).ConfigureAwait(false))return "torSystemFailed";}
+                    catch(Exception){token.ThrowIfCancellationRequested();return "torSystemFailed";}
+                }else if(!await TorSocks.Verify(socks.Port,token,checkTimeout).ConfigureAwait(false)){
+                    token.ThrowIfCancellationRequested();
+                    if(p.HasExited||!await TorSocks.Verify(socks.Port,token,checkTimeout).ConfigureAwait(false))return "torCheckFailed";
+                }
+                lock(sync){
+                    token.ThrowIfCancellationRequested();
+                    if(aborted||job==null||p.HasExited)return "torLost";
                     report(new TorStatus("torOnline",route,100,attempt,total));
                 }
                 while(!token.IsCancellationRequested){
@@ -154,15 +181,18 @@ sealed class TorSession
                     token.ThrowIfCancellationRequested();
                     if(next==exited.Task||p.HasExited)return "torLost";
                     if(!NetworkAvailable())return "torOffline";
-                    if(!await TorSocks.Verify(port,token).ConfigureAwait(false)){
+                    if(!await (Activate==null?TorSocks.Verify(socks.Port,token):Activate(token)).ConfigureAwait(false)){
                         socks.Route(0);
                         report(new TorStatus("torRecheck",route,99,attempt,total));
                         if(!await TorSocks.Verify(port,token).ConfigureAwait(false)||p.HasExited)return "torLost";
                         lock(sync){
                             token.ThrowIfCancellationRequested();
                             if(aborted||job==null)return "torLost";
-                            socks.Route(port);report(new TorStatus("torOnline",route,100,attempt,total));
+                            socks.Route(port);
                         }
+                        if(Activate!=null&&!await Activate(token).ConfigureAwait(false))return "torSystemFailed";
+                        token.ThrowIfCancellationRequested();
+                        report(new TorStatus("torOnline",route,100,attempt,total));
                     }
                 }
                 return "torOff";

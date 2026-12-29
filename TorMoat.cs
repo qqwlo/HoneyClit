@@ -3,6 +3,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Security;
 using System.Security.Authentication;
 using System.Text;
@@ -20,6 +23,23 @@ static class TorMoat
     const string Targets="targets=https://1723079976.rsc.cdn77.org|cdn.zk.mk+www.cdn77.com";
     const string Host="bridges.torproject.org";
     const string Method="CMETHOD meek_lite socks5 127.0.0.1:";
+    // A VPN request is only made when the user explicitly selects that route.
+    // Use the existing short-lived, authenticated loopback helper so split
+    // routing cannot accidentally send a plain request through the local ISP.
+    internal static async Task<string> ViaVpn(string procedure,object payload,IWebProxy proxy,CancellationToken cancel){
+        if(proxy==null||procedure!="circumvention/settings"&&procedure!="circumvention/defaults")throw new ArgumentException();
+        var uri=new Uri("https://"+Host+"/moat/"+procedure);
+        if(proxy.IsBypassed(uri)||!proxy.GetProxy(uri).IsLoopback)throw new ArgumentException();
+        using(var client=new HttpClient(new HttpClientHandler{UseCookies=false,AllowAutoRedirect=false,UseProxy=true,Proxy=proxy})
+            {Timeout=TimeSpan.FromSeconds(22),MaxResponseContentBufferSize=131072})
+        using(var body=new ByteArrayContent(Encoding.UTF8.GetBytes(Store.Json(payload)))){
+            body.Headers.ContentType=new MediaTypeHeaderValue("application/vnd.api+json");
+            using(var response=await client.PostAsync(uri,body,cancel).ConfigureAwait(false)){
+                if(response.StatusCode!=HttpStatusCode.OK)throw new IOException();
+                return new UTF8Encoding(false,true).GetString(await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false));
+            }
+        }
+    }
     static async Task<int> Endpoint(Process transport,CancellationToken cancel){
         int port=0;
         for(int i=0;i<32;i++){
@@ -33,7 +53,7 @@ static class TorMoat
         throw new IOException("Moat transport");
     }
     internal static async Task<string> Post(string procedure,object payload,CancellationToken cancel,int activePort=0){
-        if(procedure!="circumvention/settings"&&procedure!="check"&&procedure!="fetch")throw new ArgumentException();
+        if(procedure!="circumvention/settings"&&procedure!="circumvention/defaults"&&procedure!="check"&&procedure!="fetch")throw new ArgumentException();
         using(var stop=CancellationTokenSource.CreateLinkedTokenSource(cancel)){
             stop.CancelAfter(22000);
             var token=stop.Token;

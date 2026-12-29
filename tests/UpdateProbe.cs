@@ -8,7 +8,7 @@ static class Store {
  public static T Parse<T>(string text){return new JavaScriptSerializer().Deserialize<T>(text);}
 }
 static class App {
- public const string Version="1.21-beta";
+ public const string Version="1.22-beta";
  static void Check(bool ok,string label){if(!ok)throw new Exception(label);Console.WriteLine("OK "+label);}
  static void Main(string[] args){
   try{Run(args);}catch(Exception e){Console.WriteLine(e);Environment.ExitCode=1;}
@@ -24,14 +24,14 @@ static class App {
   Directory.CreateDirectory(Store.Dir);
   string profile=Path.Combine(Store.Dir,"state");
   File.WriteAllText(profile,"fixture");
-  string tag="v1.22-beta";
+  string tag="v1.23-beta";
   string name="Honey-Clit-"+tag.Substring(1)+"-"+kind+"-x64.zip";
   string path=Path.Combine(args[0],name);
   var zip=File.ReadAllBytes(path);
   var sig=File.ReadAllBytes(path+".sig");
   var assets=new[]{new Updates.Asset{name=name},new Updates.Asset{name=name+".sig"}};
   var release=new Updates.Release{tag_name=tag,prerelease=true,assets=assets};
-  Check(Updates.Select(new[]{release})==tag&&Updates.Rank("v1.22")>Updates.Rank(tag)&&Updates.Rank("v1.22-beta")>Updates.Rank("v1.21-beta"),"versions");
+  Check(Updates.Select(new[]{release})==tag&&Updates.Rank("v1.23")>Updates.Rank(tag)&&Updates.Rank("v1.23-beta")>Updates.Rank("v1.22-beta"),"versions");
   release.draft=true;Check(Updates.Select(new[]{release})==null,"skip draft");
   Action stage=()=>{
    var dir=Path.Combine(Store.Dir,"updates-"+kind,"pending");

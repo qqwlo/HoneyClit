@@ -13,6 +13,8 @@ sealed class TorOptions
 {
     internal const string Storage="tor-settings";
     public bool Accepted;
+    public int Scope;
+    public bool Russia;
     public string Transport="auto";
     public string LastBuiltIn="";
     public string Bridges="";
@@ -21,6 +23,7 @@ sealed class TorOptions
     internal static TorOptions Load(){
         var o=Store.Read<TorOptions>(Storage);
         if(!Modes.Contains(o.Transport))o.Transport="auto";
+        if(o.Scope<TorSystem.Browser||o.Scope>TorSystem.Tunnel)o.Scope=TorSystem.Browser;
         o.Bridges=o.Bridges??"";
         if(o.Programs==null)o.Programs=new List<string>();
         o.Programs=o.Programs.Where(p=>TorPrograms.Supported(p,false)).Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList();
@@ -107,7 +110,7 @@ static class TorBridges
             if(mode=="auto"||mode==group.Key)list.Add(new TorRoute(group.Key,group.ToArray()));
         // A fixed transport with supplied bridges must use only those bridges.
         if(mode=="auto"||list.Count==0){
-            var kinds=mode=="auto"&&lastBuiltIn=="snowflake"?new[]{"snowflake","obfs4"}:new[]{"obfs4","snowflake"};
+            var kinds=mode=="auto"&&lastBuiltIn!="obfs4"?new[]{"snowflake","obfs4"}:new[]{"obfs4","snowflake"};
             foreach(var kind in kinds){
                 string[] lines;
                 if((mode=="auto"||kind==mode)&&defaults.TryGetValue(kind,out lines)&&lines.Length!=0){
@@ -145,12 +148,60 @@ static class TorBridges
     static Task<string> Post(string path,object payload,CancellationToken cancel,int port){
         return Task.Run(()=>TorMoat.Post(path,payload,cancel,port),cancel);
     }
-    internal static async Task<string> Request(string mode,CancellationToken cancel,int port=0){
-        string[] types=mode=="webtunnel"||mode=="obfs4"||mode=="snowflake"?new[]{mode}:new[]{"webtunnel","obfs4","snowflake"};
-        string json=await Post("circumvention/settings",new{transports=types},cancel,port).ConfigureAwait(false);
+    internal static string SelectBridges(string json,string[] types){
         var matches=Parse(ReadMoat(json)).Where(s=>types.Contains(s.Split(' ')[0])).ToArray();
         if(matches.Length==0)throw new FormatException();
         return string.Join(Environment.NewLine,matches);
+    }
+    internal static async Task<string> Request(string mode,CancellationToken cancel,int port=0,bool russia=false,IWebProxy vpn=null){
+        if(port!=0&&vpn!=null)throw new ArgumentException();
+        string[] types=mode=="webtunnel"||mode=="obfs4"||mode=="snowflake"?new[]{mode}:new[]{"webtunnel","obfs4","snowflake"};
+        var request=new Dictionary<string,object>{{"transports",types}};
+        if(russia)request["country"]="ru";
+        Func<string,object,Task<string>> post=(path,data)=>vpn==null?Post(path,data,cancel,port):TorMoat.ViaVpn(path,data,vpn,cancel);
+        string json=await post("circumvention/settings",request).ConfigureAwait(false);
+        try{return SelectBridges(json,types);}
+        catch(FormatException){
+            // Some exit countries have no settings. The documented defaults
+            // endpoint takes only transports, never the country parameter.
+            cancel.ThrowIfCancellationRequested();
+        }
+        return SelectBridges(await post("circumvention/defaults",new{transports=types}).ConfigureAwait(false),types);
+    }
+    internal static async Task<string> ViaVpn(string mode,Node node,CancellationToken cancel,bool russia){
+        if(node==null||node.IsWarp)throw new InvalidOperationException();
+        var relay=new Engine();
+        try{
+            var proxy=await relay.StartRefreshPath(cancel,node).ConfigureAwait(false);
+            return await Request(mode,cancel,0,russia,proxy).ConfigureAwait(false);
+        }finally{relay.Stop();}
+    }
+    // On explicit request only. An existing Tor connection must never be
+    // replaced with an unprotected request, even if it dies mid-request.
+    internal static async Task<string> Acquire(string mode,CancellationToken cancel,int port,bool russia,Action snowflake){
+        try{return await Request(mode,cancel,port,russia).ConfigureAwait(false);}
+        catch(Exception){
+            cancel.ThrowIfCancellationRequested();
+            if(port!=0||mode=="snowflake")throw;
+        }
+        snowflake();
+        using(var bootstrap=CancellationTokenSource.CreateLinkedTokenSource(cancel))
+        using(var gate=new TorSocks(0)){
+            bootstrap.CancelAfter(155000);
+            var online=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var session=new TorSession(gate,v=>{if(v.Stage=="torOnline")online.TrySetResult(true);});
+            var run=session.Run("snowflake","",bootstrap.Token);
+            string result=null;
+            try{
+                if(await Task.WhenAny(run,online.Task).ConfigureAwait(false)==online.Task)
+                    result=await Request(mode,bootstrap.Token,gate.Port,russia).ConfigureAwait(false);
+            }catch(Exception){}
+            bootstrap.Cancel();
+            await run.ConfigureAwait(false);
+            cancel.ThrowIfCancellationRequested();
+            if(string.IsNullOrEmpty(result))throw new InvalidOperationException();
+            return result;
+        }
     }
 
     // The compatibility endpoints are optional. The user must explicitly

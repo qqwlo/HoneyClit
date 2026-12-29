@@ -614,13 +614,13 @@ routeReplaceHint|Список из файла заменит текущие пр
 routeConflict|Профиль изменён в другом меню. Отмените правки, чтобы загрузить его.|The profile changed elsewhere. Revert edits to load it.
 tor|Tor|Tor
 torError|Ошибка|Error
-intro9|Резервный доступ к сайтам через локальный SOCKS5.|Backup access to websites over a local SOCKS5 proxy.
+intro9|Отдельное окно браузера, прокси Windows или весь ПК.|A separate browser window, Windows proxy or the entire PC.
 torBefore|Перед подключением|Before connecting
 torNotice|Режим Tor предназначен для резервного доступа к интернету в условиях серьёзных сетевых ограничений. Он не обеспечивает тот же уровень анонимности и защиты от отслеживания, что и Tor Browser. Используйте его на свой страх и риск. Не используйте режим для доступа к ресурсам, связанным с незаконной деятельностью.|Tor mode provides backup internet access under severe network restrictions. It does not offer the same anonymity or protection against tracking as Tor Browser. Use it at your own risk. Do not use this mode to access resources related to illegal activities.
 torAccept|Понимаю риски|I understand the risks
 torInfo|О режиме Tor|About Tor mode
-torGuide|Запустите Tor и дождитесь проверки сети. Затем выберите браузер на этой вкладке или укажите в приложении SOCKS5 с разрешением имён через прокси (socks5h). Браузеры, запущенные здесь, используют отдельный профиль. Для остальных программ проверяйте настройки DNS и запрет прямых соединений самостоятельно.|Start Tor and wait for the connection check. Choose a browser on this page or configure your app to use SOCKS5 with remote DNS (socks5h). Browsers launched here use separate profiles. For other apps, check remote DNS and disable direct fallback in the app.
-torScope|Tor не меняет системный прокси или TUN. Уже включённый VPN может влиять на путь до сети Tor.|Tor leaves the system proxy and TUN unchanged. An active VPN may affect the route to Tor.
+torGuide|Выберите режим. Кнопка «Запустить» подключит Tor и откроет отдельное окно браузера. Луковица включает Tor без запуска браузера. Для ручной настройки используйте SOCKS5 с удалённым DNS (socks5h).|Choose a mode. Launch connects to Tor and opens a separate browser window. The onion connects without opening a browser. For manual setup, use SOCKS5 with remote DNS (socks5h).
+torScope|Системный прокси действует только в программах, которые учитывают настройки Windows. «Весь ПК» использует TUN и блокирует UDP. Одновременно запустить два туннеля нельзя.|The system proxy covers only apps that use Windows proxy settings. Entire PC uses TUN and blocks UDP. Only one tunnel can run at a time.
 torOff|Tor выключен|Tor is off
 torOffHint|Нажмите на луковицу для подключения.|Select the onion to connect.
 torStarting|Подключение к сети Tor|Connecting to Tor
@@ -667,11 +667,11 @@ torAvailable|Встроены obfs4 и Snowflake|Includes obfs4 and Snowflake
 torBridgeRunning|{0} · {1} · мостов в списке {2}|{0} · {1} · {2} configured
 torBridgeBlocked|Отключите Tor, чтобы сменить транспорт.|Disconnect Tor to change the transport.
 torNextSession|Новые мосты будут использованы при следующем подключении.|New bridges will be used on the next connection.
-torMoatProtected|Запрос пойдёт через Tor. Сервис подберёт мосты по стране выходного узла. Изменения вступят в силу при следующем подключении.|The request will use Tor. Bridge suggestions depend on the exit relay’s country. Changes take effect next time you connect.
+torMoatProtected|Запрос пойдёт через Tor. Без выбора страны сервис определит её по выходному узлу. Мосты применятся при следующем подключении.|The request goes through Tor. Unless you choose a country, the service uses the exit node's location. New bridges apply on the next connection.
 torEditBridges|Мои мосты|My bridges
 torGet|Получить мосты|Get bridges
 torEditHint|Вставьте по одному мосту obfs4, Snowflake или WebTunnel на строку. Чтобы удалить все мосты, очистите поле и сохраните.|Paste one obfs4, Snowflake or WebTunnel bridge per line. To remove all bridges, clear the field and save.
-torMoatHint|Запрос к Tor Project пойдёт вне Tor. Сервис подберёт мосты по IP-адресу. Проверьте ответ перед добавлением.|This request reaches Tor Project outside Tor. It uses your IP address to suggest bridges. Review them before adding.
+torMoatHint|Первый запрос пойдёт к Tor Project вне Tor. При сбое Honey Clit попробует получить мосты через временное соединение Snowflake.|The first request goes to Tor Project outside Tor. If it fails, Honey Clit will try a temporary Snowflake connection.
 torRequest|Запросить мосты|Request bridges
 torValidate|Проверить|Submit
 torAnswer|Введите символы с картинки. Для новой картинки нажмите CAPTCHA.|Enter the characters in the image. Select CAPTCHA for another image.
@@ -687,7 +687,7 @@ torPrograms|Приложения|Applications
 torChoose|Выбрать|Choose
 torPick|Выбрать браузер|Select browser
 torPickFile|Выбрать EXE…|Choose an EXE…
-torAppsHint|Запускайте браузер отсюда. DNS пойдёт через Tor. При обрыве прямые соединения останутся заблокированы.|Start your browser here. DNS goes through Tor. Direct connections stay blocked if Tor disconnects.
+torAppsHint|«Запустить» подключит Tor и откроет отдельное окно. При обрыве доступ к сети в этом окне блокируется.|Launch connects to Tor and opens a separate window. If Tor disconnects, that window loses network access.
 torAppsEmpty|Браузер ещё не выбран|No browser selected
 torSupport|Поддерживаются Firefox, Zen, LibreWolf, Chrome, Edge, Brave, Chromium и Vivaldi.|Supports Firefox, Zen, LibreWolf, Chrome, Edge, Brave, Chromium and Vivaldi.
 torUnsupported|Выберите поддерживаемый браузер. Для других приложений настройте SOCKS5 с удалённым DNS вручную.|Select a supported browser. In other apps, set up SOCKS5 with remote DNS manually.
@@ -696,11 +696,50 @@ torRunning|Через Tor|Via Tor
 torMoatDisconnected|Соединение с Tor прервано. Запрос остановлен. Мосты можно вставить вручную.|Tor disconnected. The request stopped. You can paste bridge lines manually.
 torMoatUnavailable|Не удалось получить мосты через Tor. Попробуйте CAPTCHA или вставьте мосты вручную.|No bridges received over Tor. Try CAPTCHA or paste bridge lines manually.
 torBlocked|Доступ закрыт|Blocked
-torInUse|Закройте все окна этого браузера перед запуском через Tor.|Close all instances of this browser before starting it with Tor.
+torInUse|Не удалось изолировать этот браузер. Закройте его обычные окна и повторите запуск.|Could not isolate this browser. Close its regular windows and try again.
 torGuard|Защита соединения|Connection protection
-torGuardInfo|Браузер откроется с временным профилем. Windows может запросить права администратора для фильтра. Пока профиль открыт, прямой доступ для этого EXE заблокирован даже после отключения Tor. Закрытие Honey Clit завершит этот сеанс браузера.|The browser will use a temporary profile. Windows may ask for administrator permission to enable filtering. Direct traffic from this executable stays blocked while the profile is open, even after Tor disconnects. Exiting Honey Clit ends this browser session.
-torGuardFail|Не удалось включить защиту или запустить браузер. Проверьте права и закройте другие окна этого браузера.|Could not enable filtering or start the browser. Check permissions and close other instances of this browser.
+torGuardInfo|Браузер откроется с временным профилем. Для сетевого фильтра Windows может запросить права администратора. Если Zen или Firefox уже открыт, Honey Clit создаст временную копию программы. При выходе из Honey Clit это окно закроется.|The browser opens with a temporary profile. Windows may require administrator access for the network filter. If Zen or Firefox is already running, Honey Clit stages a temporary copy of the browser. Exiting Honey Clit closes this window.
+torGuardFail|Не удалось запустить браузер с сетевым фильтром. Проверьте права администратора.|Could not start the browser with the network filter. Check administrator permissions.
 torRemove|Убрать из списка|Remove from list
 torPrivacy|Только TCP · DNS через Tor|TCP only · DNS over Tor
 torPaused|Запущенные здесь браузеры не имеют доступа к сети.|Browsers launched here are offline.
 torReadFail|Не удалось открыть настройки Tor. Проверьте доступ к профилю.|Could not read Tor settings. Check profile access.
+torRegion|Подобрать мосты для России|Request bridges for Russia
+torRoute|Режим|Mode
+torScopeProxy|Прокси Windows|Windows proxy
+torScopeTun|Весь ПК · TUN|Entire PC · TUN
+torScopeBrowser|Браузер|Browser
+torScopeProxyHint|Через Tor пойдут HTTP и HTTPS в приложениях, которые используют системный прокси. Настройки DNS других программ не изменятся.|Tor handles HTTP and HTTPS in apps using the Windows proxy. Other apps keep their DNS settings.
+torScopeTunHint|Направляет TCP и запросы DNS через Tor. Для TUN нужны права администратора и свободный туннель. Закройте сетевые приложения перед сменой режима.|Routes TCP and DNS through Tor. TUN requires administrator access and an available tunnel. Close network apps before switching modes.
+torScopeLocked|Отключите Tor и закройте запущенные здесь окна, чтобы сменить режим.|Disconnect Tor and close the windows launched here to change modes.
+torProxyNote|Некоторые приложения игнорируют настройки Windows и подключаются напрямую.|Some apps ignore Windows settings and connect directly.
+torTunNote|Tor не передаёт UDP. Игры, звонки и трансляции могут не работать.|Tor does not carry UDP. Games, calls and streams may not work.
+torRestoreHint|При отключении Tor вручную Windows вернётся к прежним настройкам сети.|Disconnect Tor manually to restore the previous Windows network settings.
+torProxyOnline|Системный прокси проверен через Tor Project.|Tor Project verified the system proxy connection.
+torApplying|Проверка маршрута Windows|Checking Windows routing
+torSystemFailed|Маршрут Tor недоступен|Tor route unavailable
+torSystemFailedHint|Не удалось подтвердить выход через Windows. Проверьте настройки сети и повторите подключение.|Could not verify the Windows connection. Check your network settings and try again.
+torHeldHint|Доступ через Tor приостановлен. Подключитесь снова или восстановите настройки сети.|Traffic through Tor is paused. Reconnect or restore network settings.
+torRelease|Восстановить сеть|Restore network
+torConflict|Туннель занят|Tunnel in use
+torConflictHint|Оставьте VPN включённым и выберите режим «Браузер». Для режима «Весь ПК» нужен свободный туннель.|Keep your VPN on and select Browser. Entire PC needs an available tunnel.
+torProxyBusy|Системный прокси занят|System proxy in use
+torProxyBusyHint|В Windows уже задан прокси или сценарий настройки. Выберите режим «Браузер».|Windows already has a proxy or a configuration script. Select Browser.
+torAdmin|Нужны права администратора|Administrator access required
+torAdminHint|Для TUN запустите Honey Clit от имени администратора или выберите «Прокси Windows».|Run Honey Clit as administrator for TUN or select Windows proxy.
+torOwnsRoute|Tor использует сетевые настройки Windows. Сначала отключите его на вкладке Tor.|Tor is using Windows network settings. Disconnect it on the Tor page first.
+torMissingBrowser|Браузер не найден. Удалите его из списка и выберите заново.|Browser not found. Remove it from the list and choose it again.
+torCopyFailed|Не удалось создать временную копию браузера. Проверьте свободное место или закройте его обычные окна.|Could not stage a temporary browser copy. Check free disk space or close its regular windows.
+torWindowFailed|Окно браузера не открылось. Проверьте установку браузера и разрешения Windows.|The browser window did not open. Check the browser installation and Windows permissions.
+torConnectRun|Подключить и открыть|Connect and open
+torOpening|Открывается|Opening
+torAwaiting|Браузер откроется после проверки Tor.|The browser will open after Tor verification.
+torRequestSnowflake|Повторный запрос через Snowflake. Подключение может занять до двух минут.|Retrying over Snowflake. This can take up to two minutes.
+torMoatViaVpn|Запросить через текущий VPN|Get bridges through the current VPN
+torVpnRequestError|Не удалось получить мосты через VPN. Проверьте подключение или вставьте мосты вручную.|Could not obtain bridges over the VPN. Check the connection or paste the bridges manually.
+torVpnRequestHint|Запрос пойдёт только через текущий сервер VPN. Если вы в России, а сервер за рубежом, включите подбор для России.|The request will use only the current VPN server. If you are in Russia and the server is abroad, select Russia below.
+torAddConnect|Добавить и подключить|Add and connect
+torUseVpn|Подключаться к Tor через VPN|Connect to Tor through VPN
+torUseVpnHint|Для входа в Tor используется отдельное соединение с текущим сервером VPN. Оно работает до отключения Tor.|Tor uses a separate connection to the current VPN server until you disconnect Tor.
+torNoEntry|Сервер VPN недоступен|VPN server unavailable
+torNoEntryHint|Подключите VPN или отключите «Подключаться к Tor через VPN».|Connect your VPN or turn off Connect to Tor through VPN.

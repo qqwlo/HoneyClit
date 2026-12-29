@@ -13,6 +13,9 @@ static class TorPrograms
 {
     static readonly string[] Firefox={"firefox.exe","zen.exe","librewolf.exe"};
     static readonly string[] Chrome={"chrome.exe","msedge.exe","brave.exe","vivaldi.exe","chromium.exe"};
+    internal static bool Mozilla(string path){
+        return Firefox.Contains(Path.GetFileName(path).ToLowerInvariant());
+    }
     internal static bool Supported(string path,bool checkFile=true){
         try{
             if(string.IsNullOrEmpty(path)||path.Length>1024||path.IndexOf('"')>=0||path.Any(char.IsControl)||
@@ -37,6 +40,17 @@ static class TorPrograms
             foreach(var p in matches)try{
                 if(string.Equals(p.MainModule.FileName,path,StringComparison.OrdinalIgnoreCase))return true;
             }catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){return true;}
+            return false;
+        }finally{foreach(var p in matches)p.Dispose();}
+    }
+    // Firefox-family launchers may own no window themselves. An existing
+    // personal window at another path must not count as a successful launch.
+    internal static bool WindowReady(string path){
+        var matches=Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path));
+        try{
+            foreach(var p in matches)try{
+                if(p.MainWindowHandle!=IntPtr.Zero&&string.Equals(p.MainModule.FileName,path,StringComparison.OrdinalIgnoreCase))return true;
+            }catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
             return false;
         }finally{foreach(var p in matches)p.Dispose();}
     }
@@ -69,7 +83,7 @@ static class TorPrograms
     }
     internal static string Arguments(string path,string profile,int port){
         if(port<1||port>65535||profile.Contains("\""))throw new ArgumentException();
-        if(Firefox.Contains(Path.GetFileName(path).ToLowerInvariant())){
+        if(Mozilla(path)){
             var prefs=new Dictionary<string,object>{
                 {"network.proxy.type",1},{"network.proxy.socks","127.0.0.1"},{"network.proxy.socks_port",port},
                 {"network.proxy.socks_version",5},{"network.proxy.socks_remote_dns",true},{"network.proxy.socks5_remote_dns",true},
@@ -78,11 +92,14 @@ static class TorPrograms
                 {"network.trr.mode",5},{"network.http.http3.enable",false},{"network.http.speculative-parallel-limit",0},
                 {"media.peerconnection.enabled",false},{"network.prefetch-next",false},{"network.captive-portal-service.enabled",false},
                 {"network.connectivity-service.enabled",false},{"browser.shell.checkDefaultBrowser",false},
-                {"browser.privatebrowsing.autostart",true},{"browser.startup.homepage","about:blank"},{"browser.startup.page",0}
+                {"browser.privatebrowsing.autostart",true},{"browser.startup.homepage","about:blank"},{"browser.startup.page",0},
+                {"datareporting.healthreport.uploadEnabled",false},{"app.normandy.enabled",false},
+                {"browser.aboutwelcome.enabled",false},{"startup.homepage_welcome_url",""},
+                {"browser.startup.homepage_override.mstone","ignore"},{"browser.newtabpage.enabled",false}
             };
             var lines=prefs.Select(x=>"user_pref(\""+x.Key+"\", "+Store.Json(x.Value)+");");
             File.WriteAllLines(Path.Combine(profile,"user.js"),lines,new UTF8Encoding(false));
-            return "-no-remote -new-instance -profile \""+profile+"\" -private-window about:blank";
+            return "-wait-for-browser -no-remote -new-instance -profile \""+profile+"\" -private-window about:blank";
         }
         return "--user-data-dir=\""+profile+"\" --incognito --no-first-run --no-default-browser-check "+
             "--disable-background-networking --disable-quic --disable-sync --force-webrtc-ip-handling-policy=disable_non_proxied_udp "+
@@ -103,11 +120,17 @@ sealed class TorProgram:IDisposable
     EventWaitHandle release;
     SafeFileHandle job;
     TorFirewall firewall;
-    string folder;
+    string folder,launchPath;
     bool closed;
+    readonly Stopwatch startup=new Stopwatch();
+    internal bool Starting {get;private set;}
+    internal bool StartupFailed {get;private set;}
 #if TEST
     internal string TestUrl { get; set; }
     internal string TestFolder { get {return folder;} }
+    internal string TestImage { get {return launchPath;} }
+    internal bool TestIsolate {get;set;}
+    internal bool TestHeadless {get;set;}
     internal Task<bool> TestExitCheck { get;private set; }
     static async Task<bool> ReadVerdict(StreamReader input){
         var buffer=new char[12288];int count=0;
@@ -122,7 +145,7 @@ sealed class TorProgram:IDisposable
 #endif
     const string EventName=@"Local\HoneyClit.Tor.";
     internal TorProgram(string path,int proxyPort,Action<TorProgram> done){
-        PathName=path;port=proxyPort;stopped=done;
+        PathName=path;port=proxyPort;stopped=done;Starting=true;
     }
     static bool Administrator(){
         using(var user=WindowsIdentity.GetCurrent())return new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator);
@@ -153,7 +176,7 @@ sealed class TorProgram:IDisposable
         if(Administrator()){
             lock(sync){
                 if(closed)throw new OperationCanceledException();
-                firewall=new TorFirewall(PathName,port);
+                firewall=new TorFirewall(launchPath,port);
             }
             return;
         }
@@ -165,7 +188,7 @@ sealed class TorProgram:IDisposable
         using(var ready=new EventWaitHandle(false,EventResetMode.ManualReset,name+".ready"))
         using(var parent=Process.GetCurrentProcess())
         using(var exited=new ManualResetEvent(false)){
-            var worker=Process.Start(new ProcessStartInfo(App.Executable,"--tor-guard "+parent.Id+" "+port+" "+id+" \""+PathName+"\""){
+            var worker=Process.Start(new ProcessStartInfo(App.Executable,"--tor-guard "+parent.Id+" "+port+" "+id+" \""+launchPath+"\""){
                 UseShellExecute=true,Verb="runas",WindowStyle=ProcessWindowStyle.Hidden
             });
             lock(sync){
@@ -185,21 +208,36 @@ sealed class TorProgram:IDisposable
     internal void Start(CancellationToken cancel){
         try{
             if(!TorPrograms.Supported(PathName))throw new InvalidOperationException("torUnsupported");
-            if(TorPrograms.Busy(PathName))throw new InvalidOperationException("torInUse");
+            bool separate=TorPrograms.Busy(PathName);
+#if TEST
+            separate|=TestIsolate;
+#endif
+            if(separate&&!TorBrowserCopy.CanStage(PathName))throw new InvalidOperationException("torInUse");
+            cancel.ThrowIfCancellationRequested();
+            lock(sync){
+                if(closed)throw new OperationCanceledException();
+                folder=Path.Combine(Path.GetTempPath(),"Honey-Tor-"+Guid.NewGuid().ToString("N"));
+                TorBundle.PrivateDirectory(folder);
+            }
+            launchPath=separate?TorBrowserCopy.Stage(PathName,folder,cancel):PathName;
+            cancel.ThrowIfCancellationRequested();
+            string profile=Path.Combine(folder,"profile");
+            TorBundle.PrivateDirectory(profile);
             cancel.ThrowIfCancellationRequested();
             Protect(cancel);
             lock(sync){
                 cancel.ThrowIfCancellationRequested();
-                if(closed||helper!=null&&helper.HasExited||TorPrograms.Busy(PathName))throw new IOException();
-                folder=Path.Combine(Path.GetTempPath(),"Honey-Tor-"+Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(folder);
-                var info=new ProcessStartInfo(PathName,TorPrograms.Arguments(PathName,folder,port)){
-                    UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(PathName)
+                if(closed||helper!=null&&helper.HasExited)throw new IOException();
+                if(TorPrograms.Busy(launchPath))throw new InvalidOperationException("torInUse");
+                var info=new ProcessStartInfo(launchPath,TorPrograms.Arguments(launchPath,profile,port)){
+                    UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(launchPath)
                 };
 #if TEST
-                if(TestUrl!=null)info.Arguments=info.Arguments.Replace("about:blank","--disable-gpu "+TestUrl);
+                if(TestUrl!=null)info.Arguments=info.Arguments.Replace("about:blank",(TorPrograms.Mozilla(launchPath)?"":"--disable-gpu ")+TestUrl);
+                if(TestHeadless)info.Arguments="-headless "+info.Arguments;
                 if(TestUrl!=null&&TestUrl.StartsWith("--dump-dom "))info.RedirectStandardOutput=true;
 #endif
+                startup.Start();
                 child=Process.Start(info);
                 job=Engine.AttachChild(child);
 #if TEST
@@ -208,12 +246,33 @@ sealed class TorProgram:IDisposable
                 child.Exited+=OnExit;
                 child.EnableRaisingEvents=true;
             }
-        }catch{Dispose();throw;}
+#if TEST
+            if(!TestHeadless&&(TestUrl==null||!TestUrl.StartsWith("--dump-dom ",StringComparison.Ordinal)))
+#endif
+            {
+                while(!TorPrograms.WindowReady(launchPath)){
+                    lock(sync){if(closed)return;}
+                    if(startup.ElapsedMilliseconds>25000)throw new InvalidOperationException("torWindowFailed");
+                    if(cancel.WaitHandle.WaitOne(230))cancel.ThrowIfCancellationRequested();
+                }
+            }
+            Starting=false;
+        }catch{
+            Dispose();
+            if(folder!=null)Cleanup();
+            throw;
+        }
     }
     void OnExit(object sender,EventArgs args){
         // A Process callback can run while that object owns its internal lock.
         // Never wait on it or another process from inside the callback.
-        ThreadPool.QueueUserWorkItem(o=>Dispose());
+        ThreadPool.QueueUserWorkItem(o=>{
+            lock(sync){
+                if(closed)return;
+                StartupFailed=sender==helper||Starting&&startup.IsRunning;
+            }
+            Dispose();
+        });
     }
     public void Dispose(){
         lock(sync){

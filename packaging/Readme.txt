@@ -1,19 +1,24 @@
-Honey Clit   /   1.22 (beta)   /   Windows x64
+Honey Clit   /   1.23 (beta)   /   Windows x64
 Windows 10 или 11, .NET Framework 4.8. Добавьте подписку, ссылку на сервер или клиентскую конфигурацию AmneziaWG или WireGuard.
 
 Tor
-Для Tor подписка не нужна. Откройте вкладку Tor, прочитайте предупреждение и нажмите на луковицу.
-Дождитесь проверки подключения и запустите поддерживаемый браузер из этой вкладки.
-Для WebTunnel сначала добавьте мост. Можно вставить строки вручную или запросить их у Tor Project.
-При обрыве связи фильтр Windows блокирует прямой выход для EXE запущенного браузера.
-Для остальных программ настройте SOCKS5 с удалённым DNS и запретом прямого подключения в самой программе.
-Выход из Honey Clit закрывает временные сеансы браузеров. Для защиты от отслеживания используйте Tor Browser.
+По умолчанию Tor работает без подписки. Выберите режим на вкладке Tor.
+Браузер. Нажмите «Выбрать», укажите браузер и нажмите «Запустить». После проверки Tor откроется отдельное окно.
+Прокси Windows. Нажмите на луковицу. Программы, которые игнорируют системный прокси, могут подключаться напрямую.
+Весь ПК · TUN. Нужны права администратора и свободный туннель. Нажмите на луковицу. TCP и DNS идут через Tor, остальной UDP блокируется.
+Для WebTunnel запросите мосты у Tor Project или вставьте их вручную. При необходимости укажите Россию для подбора мостов.
+Включите «Подключаться к Tor через VPN», чтобы использовать выбранный сервер до отключения Tor.
+При обрыве Tor запущенный здесь браузер остаётся без доступа к сети. Чтобы снять системные настройки, нажмите «Восстановить сеть».
+Выход из Honey Clit закрывает временные окна браузеров. Для защиты от отслеживания используйте Tor Browser.
 
-Tor works without a subscription. Open Tor, read the warning, select the onion and wait for verification.
-Launch a supported browser from that tab. WebTunnel requires a bridge. Paste it or request one from Tor Project.
-The Windows filter blocks direct connections from that browser executable if Tor disconnects.
-Other apps require SOCKS5 with remote DNS and direct fallback disabled in their own settings.
-Exiting Honey Clit closes temporary browser sessions. For tracking protection, use Tor Browser.
+Tor works without a subscription by default. Choose a mode on the Tor tab.
+Browser. Choose a browser and select Launch. A separate window opens after Tor verification.
+Windows proxy. Select the onion. Programs that ignore Windows proxy settings can connect directly.
+Entire PC · TUN. Run as administrator with no other tunnel active. Select the onion. Tor handles TCP and DNS. Other UDP traffic is blocked.
+For WebTunnel, request bridges from Tor Project or paste them manually. Select Russia as the region if appropriate.
+Enable Connect to Tor through VPN to use the selected VPN server until you disconnect Tor.
+If Tor disconnects, browsers launched here lose network access. Select Restore network to release system settings.
+Exiting Honey Clit closes temporary browser windows. Use Tor Browser for tracking protection.
 
 Обновления
 Клиент проверяет GitHub через 15 секунд после запуска и каждые 6 часов.

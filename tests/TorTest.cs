@@ -64,9 +64,9 @@ partial class TorTest
         using(var files=new TorBundle(CancellationToken.None)){
             path=Path.Combine(files.Folder,"tor.exe");
             var auto=TorBridges.Routes("auto",Tunnel,files.Defaults);
-            Check(auto.Count==3&&auto[0].Transport=="webtunnel"&&auto[1].Bridges.Length==7&&auto[2].Bridges.Length==2,"three bridge types");
-            var preferred=TorBridges.Routes("auto",Tunnel,files.Defaults,"snowflake");
-            Check(preferred[0].Transport=="webtunnel"&&preferred[1].Transport=="snowflake"&&preferred[2].Transport=="obfs4","last working built-in follows private bridges");
+            Check(auto.Count==3&&auto[0].Transport=="webtunnel"&&auto[1].Bridges.Length==2&&auto[2].Bridges.Length==7,"three bridge types");
+            var preferred=TorBridges.Routes("auto",Tunnel,files.Defaults,"obfs4");
+            Check(preferred[0].Transport=="webtunnel"&&preferred[1].Transport=="obfs4"&&preferred[2].Transport=="snowflake","last working built-in follows private bridges");
             foreach(var route in auto)Verify(files,route);
             Verify(files,TorBridges.Routes("direct","",files.Defaults).Single());
             Check(TorBridges.Routes("webtunnel","",files.Defaults).Count==0,"missing WebTunnel has no fallback");
@@ -75,10 +75,22 @@ partial class TorTest
             }
             var json=Store.Json(new{settings=new[]{new{bridges=new{type="webtunnel",bridge_strings=new[]{Tunnel,"ControlPort 9051"}}}}});
             Check(TorBridges.ReadMoat(json)==Tunnel,"Moat validates transport and bridge");
+            try{TorBridges.SelectBridges(json,new[]{"obfs4"});throw new Exception("accepted wrong transport");}catch(FormatException){}
+            Check(TorBridges.SelectBridges(json,new[]{"webtunnel"})==Tunnel,"fixed transport cannot import a different kind");
+            var proxy=new System.Net.WebProxy("http://127.0.0.1:32104"){
+                Credentials=new System.Net.NetworkCredential("refresh",Guid.NewGuid().ToString("N"))};
+            Check(TorBundle.Config(auto[0],31445,false,proxy).Contains("Socks5Proxy 127.0.0.1:32104")&&
+                TorBundle.Config(auto[0],31445).Contains("SafeSocks 1")&&TorBundle.Config(auto[0],31445,true).Contains("SafeSocks 0"),
+                "authenticated local entry and numeric addresses only for TUN");
+            proxy.Address=new Uri("http://example.invalid:32104");
+            try{TorBundle.Config(auto[0],31445,false,proxy);throw new Exception("accepted public upstream listener");}catch(FormatException){}
             try{File.WriteAllText(path,"bad");throw new Exception("missing lock");}catch(IOException){}
-            var o=new TorOptions{Bridges=Tunnel,Accepted=true};
+            var o=new TorOptions{Bridges=Tunnel,Accepted=true,Scope=TorSystem.Tunnel,Russia=true};
             Store.Save(o,TorOptions.Storage);
             Check(TorOptions.Load().Accepted&&TorOptions.Load().Bridges==Tunnel&&!File.ReadAllText(Path.Combine(Store.Dir,TorOptions.Storage)).Contains("example.invalid"),"encrypted profile");
+            Check(TorOptions.Load().Scope==TorSystem.Tunnel&&TorOptions.Load().Russia,"mode and bridge region persist");
+            o.Scope=7;Store.Save(o,TorOptions.Storage);
+            Check(TorOptions.Load().Scope==TorSystem.Browser,"unknown scope cannot change Windows settings");
         }
         File.WriteAllText(path,"broken");
         using(var files=new TorBundle(CancellationToken.None))Check(new FileInfo(path).Length>10000000,"repair damaged runtime");

@@ -18,6 +18,8 @@ using Map=System.Collections.Generic.Dictionary<string,object>;
 class ProxyBackup {
  internal const string BackupFile="restore";
  public string Server,Own;
+ public string Exceptions;
+ public bool ClearExceptions;
  public int Enabled;
  const string InternetSettings=@"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
 #if TEST
@@ -29,6 +31,20 @@ class ProxyBackup {
   using(var k=Registry.CurrentUser.OpenSubKey(PathKey))
    return k!=null&&!String.IsNullOrWhiteSpace(k.GetValue("AutoConfigURL") as string);
  }
+ public static bool InUse(){
+  using(var k=Registry.CurrentUser.OpenSubKey(PathKey)){
+   return k==null||!String.IsNullOrWhiteSpace(k.GetValue("AutoConfigURL") as string)||
+      !object.Equals(k.GetValue("ProxyEnable",0),0);
+  }
+ }
+ internal static bool OwnsExclusive(int port){
+  using(var k=Registry.CurrentUser.OpenSubKey(PathKey)){
+   return k!=null&&object.Equals(k.GetValue("ProxyEnable"),1)&&
+      object.Equals(k.GetValue("ProxyServer"),"127.0.0.1:"+port)&&
+      String.IsNullOrWhiteSpace(k.GetValue("AutoConfigURL") as string)&&
+      String.IsNullOrWhiteSpace(k.GetValue("ProxyOverride") as string);
+  }
+ }
  [DllImport("wininet.dll")]static extern bool InternetSetOption(IntPtr h,int option,IntPtr data,int len);
  static void Notify(){
 #if TEST
@@ -36,12 +52,18 @@ class ProxyBackup {
 #endif
   foreach(int i in new[]{39,37})InternetSetOption(IntPtr.Zero,i,IntPtr.Zero,0);
  }
- public static void Apply(int port){
+ public static void Apply(int port,bool exclusive=false){
   using(var k=Registry.CurrentUser.OpenSubKey(PathKey,true)){
-   if(!String.IsNullOrEmpty(k.GetValue("AutoConfigURL") as string))throw new InvalidOperationException();
-   var b=new ProxyBackup{Server=k.GetValue("ProxyServer") as string,Enabled=(int)k.GetValue("ProxyEnable",-1),Own="127.0.0.1:"+port};
+   if(!String.IsNullOrEmpty(k.GetValue("AutoConfigURL") as string)||exclusive&&
+     (InUse()||File.Exists(Path.Combine(Store.Dir,BackupFile))))throw new InvalidOperationException();
+   var b=new ProxyBackup{Server=k.GetValue("ProxyServer") as string,Enabled=(int)k.GetValue("ProxyEnable",-1),Own="127.0.0.1:"+port,
+     Exceptions=exclusive?(string)k.GetValue("ProxyOverride"):null,ClearExceptions=exclusive};
    Store.Save(b,BackupFile);
-   k.SetValue("ProxyServer",b.Own);k.SetValue("ProxyEnable",1);Notify();
+   try{
+    k.SetValue("ProxyServer",b.Own);
+    if(exclusive)k.SetValue("ProxyOverride","");
+    k.SetValue("ProxyEnable",1);Notify();
+   }catch{Restore();throw;}
   }
  }
  public static void Restore(){
@@ -50,6 +72,9 @@ class ProxyBackup {
   var b=Store.Read<ProxyBackup>(BackupFile);
   using(var k=Registry.CurrentUser.OpenSubKey(PathKey,true)){
    if((string)k.GetValue("ProxyServer")==b.Own){
+    if(b.ClearExceptions&&String.Equals(k.GetValue("ProxyOverride") as string,"",StringComparison.Ordinal)){
+     if(b.Exceptions==null)k.DeleteValue("ProxyOverride",false);else k.SetValue("ProxyOverride",b.Exceptions);
+    }
     if(b.Server==null)k.DeleteValue("ProxyServer",false);else k.SetValue("ProxyServer",b.Server);
     if(b.Enabled==-1)k.DeleteValue("ProxyEnable",false);else k.SetValue("ProxyEnable",b.Enabled);
     Notify();
@@ -385,13 +410,13 @@ partial class Engine {
  // In TUN mode UseProxy=false alone still follows the broken adapter.
  // The authenticated loopback listener lives only for the refresh request.
  // Subscription recovery uses local, a smart-list bootstrap can use a chosen server.
- internal async Task<IWebProxy> StartRefreshPath(CancellationToken token,Node via=null){
+ internal async Task<IWebProxy> StartRefreshPath(CancellationToken token,Node via=null,bool allowSocks=false){
   if(via!=null&&via.IsWarp)throw new InvalidOperationException();
   Prepare();
   int port=FreePort();while(port==Api)port=FreePort();
   string password=Guid.NewGuid().ToString("N");
   var cfg=Config(new State{Mode=via==null?3:0},via,Api,secret);
-  cfg["inbounds"]=new[]{new{type="http",listen="127.0.0.1",listen_port=port,
+  cfg["inbounds"]=new[]{new{type=allowSocks?"mixed":"http",listen="127.0.0.1",listen_port=port,
     users=new[]{new{username="refresh",password=password}}}};
   cfg["route"]=new{auto_detect_interface=true,final=via==null?"local":"via",default_domain_resolver="os"};
   await LaunchCore(cfg,()=>{},token);

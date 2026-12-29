@@ -1,3 +1,17 @@
+**v1.23-beta — Не опубликовано / Unreleased**
+
+### Русский
+
+- На вкладке Tor можно выбрать браузер, системный прокси Windows или режим «Весь ПК · TUN». В режиме TUN через Tor идут TCP и запросы DNS. Остальной UDP блокируется.
+- Кнопка «Запустить» подключает Tor и открывает браузер после проверки связи. Если установленный в Program Files Zen уже запущен, Honey Clit открывает отдельную копию с временным профилем.
+- Мосты Tor Project можно запросить через текущий VPN и указать Россию для подбора мостов.
+
+### English
+
+- The Tor tab now offers Browser, Windows proxy and Entire PC · TUN. TUN routes TCP and DNS through Tor and blocks other UDP traffic.
+- Launch connects to Tor and opens the browser after the connection check. If Zen installed in Program Files is already running, Honey Clit starts a separate copy with a temporary profile.
+- You can request Tor Project bridges through the active VPN and select Russia as the region.
+
 **v1.22-beta — 29.12.2026**
 
 ### Русский

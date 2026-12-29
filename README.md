@@ -1,8 +1,8 @@
 ![Honey Clit for Windows x64](cover.svg)
 
-[Русский](#русский) · [English](#english) · [1.22 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.22-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
+[Русский](#русский) · [English](#english) · [1.23 beta](https://github.com/qqwlo/HoneyClit/releases/tag/v1.23-beta) · [Changelog](CHANGELOG.md) · [Build](BUILD.md)
 
-[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.22-beta/Honey-Clit-1.22-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.22-beta/Honey-Clit-1.22-beta-Portable-x64.zip)
+[Windows x64 · Setup](https://github.com/qqwlo/HoneyClit/releases/download/v1.23-beta/Honey-Clit-1.23-beta-Setup-x64.exe)　 [Windows x64 · Portable](https://github.com/qqwlo/HoneyClit/releases/download/v1.23-beta/Honey-Clit-1.23-beta-Portable-x64.zip)
 
 ## Русский
 
@@ -81,14 +81,13 @@ Honey Clit использует отдельный ID для каждого ад
 
 ![Вкладка Tor](ru-9.png)
 
-1. Откройте **Tor** и прочитайте предупреждение. Для подключения нажмите на луковицу. Дождитесь сообщения «Tor подключён». Проверка проходит через [сервис Tor Project](https://check.torproject.org/).
-2. В «Приложениях» выберите браузер. Закройте его обычные окна и нажмите «Запустить». Поддерживаются Firefox, Zen, LibreWolf, Chrome, Edge, Brave, Chromium и Vivaldi. Браузер откроется с временным профилем. Windows может запросить права администратора для фильтра.
-3. Открывайте обычные сайты и адреса `.onion` в этом окне. Браузер передаёт имена через SOCKS5. При обрыве связи фильтр блокирует прямые соединения этого EXE, пока открыт временный профиль. Выход из Honey Clit закрывает этот сеанс браузера.
-4. Автовыбор сначала проверяет добавленные мосты, затем встроенные obfs4 и Snowflake. Первым из встроенных проверяется последний рабочий транспорт. Для WebTunnel добавьте мост. В «Получить мосты» запросите настройки Tor Project или CAPTCHA. В «Мои мосты» можно вставить строки вручную, по одной в строке. [Другие способы получить мосты](https://support.torproject.org/tor-browser/circumvention/getting-bridges/).
+- **Браузер**. Нажмите «Выбрать», укажите браузер и нажмите «Запустить». Окно откроется после проверки соединения через [Tor Project](https://check.torproject.org/). Если Zen из Program Files уже открыт, Honey Clit запустит временную копию. При обрыве связи фильтр Windows блокирует прямое подключение из этого окна.
+- **Прокси Windows**. Нажмите на луковицу. Программы, которые учитывают системный прокси, будут отправлять HTTP и HTTPS через Tor. Остальные могут подключаться напрямую.
+- **Весь ПК · TUN**. Запустите Honey Clit от имени администратора. Закройте приложения с открытыми соединениями. Для TUN нужен свободный туннель. Через Tor идут TCP и запросы DNS. Остальной UDP блокируется.
 
-Пока Tor выключен, запрос мостов выполняется вне сети Tor. Если сервис недоступен, подключитесь через Snowflake и повторите запрос. При активном соединении он пойдёт через Tor. Новые мосты применяются при следующем подключении.
+Для WebTunnel нажмите «Получить мосты». Если вы находитесь в России и используете зарубежный VPN, включите «Подобрать мосты для России». Можно запросить мосты через VPN или вставить их вручную. Когда Tor подключён, запросы мостов идут только через Tor. [Способы получения мостов](https://support.torproject.org/tor-browser/circumvention/getting-bridges/).
 
-В других приложениях укажите адрес из поля «Локальный SOCKS5», включите разрешение имён на прокси (`socks5h`) и отключите прямое подключение. Автоматический фильтр действует только на браузеры, запущенные с этой вкладки. Поддерживается TCP. Системный прокси и адаптеры не меняются. Включённый VPN может влиять на путь до Tor. Для защиты от отслеживания используйте [Tor Browser](https://www.torproject.org/download/).
+Выйдите из Honey Clit, чтобы закрыть временные окна браузеров. Для защиты от отслеживания используйте [Tor Browser](https://www.torproject.org/download/).
 
 </details>
 
@@ -201,14 +200,13 @@ Paste a client key or import a .vpn, .json or .conf file. AmneziaWG and WireGuar
 
 ![Tor tab](en-9.png)
 
-1. Open **Tor**, read the warning and select the onion. Wait for “Tor is connected”. Honey Clit checks the connection using the [Tor Project service](https://check.torproject.org/).
-2. Choose a browser under Applications. Close its regular windows and select Launch. Firefox, Zen, LibreWolf, Chrome, Edge, Brave, Chromium and Vivaldi are supported. The browser uses a temporary profile. Windows may ask for administrator permission to apply the filter.
-3. Open regular sites and `.onion` addresses in that window. The browser passes hostnames to SOCKS5. If Tor disconnects, the filter blocks direct connections from that executable while the temporary profile remains open. Exiting Honey Clit closes that browser session.
-4. Automatic selection tries your bridges first and then the built-in obfs4 and Snowflake transports, starting with the last one that worked. WebTunnel requires a bridge. Open Get bridges to request settings or a CAPTCHA from Tor Project. In My bridges, paste one bridge per line. [Other ways to get bridges](https://support.torproject.org/tor-browser/circumvention/getting-bridges/).
+- **Browser**. Choose a browser and select Launch. The window opens after [Tor Project](https://check.torproject.org/) verifies the connection. If Zen installed in Program Files is already open, Honey Clit runs a temporary copy. A Windows filter blocks direct connections from that window if Tor disconnects.
+- **Windows proxy**. Select the onion. Apps that follow Windows proxy settings send HTTP and HTTPS through Tor. Other apps can connect directly.
+- **Entire PC · TUN**. Run Honey Clit as administrator and close apps with active connections. This mode needs an available tunnel. It routes TCP and DNS through Tor and blocks other UDP traffic.
 
-When Tor is off, the bridge request goes outside Tor. If the service is unreachable, connect using Snowflake and try again. Once connected, requests go through Tor. New bridges take effect the next time you connect.
+For WebTunnel, select Get bridges. If you are in Russia and use a VPN server abroad, select Russia as the region. You can request bridges through the VPN or paste them manually. Once Tor connects, bridge requests go through Tor only. [Ways to get bridges](https://support.torproject.org/tor-browser/circumvention/getting-bridges/).
 
-For other applications, use the displayed local SOCKS5 address, enable remote DNS (`socks5h`) and turn off direct fallback in the application. Automatic filtering applies only to browsers launched from this tab. The proxy supports TCP. Tor leaves the system proxy and adapters unchanged. An active VPN may affect the route to Tor. For tracking protection, use [Tor Browser](https://www.torproject.org/download/).
+Exiting Honey Clit closes temporary browser windows. Use [Tor Browser](https://www.torproject.org/download/) for tracking protection.
 
 </details>
 
